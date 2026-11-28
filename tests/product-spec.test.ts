@@ -49,3 +49,12 @@ test("PRODUCT-SPEC.md names the live host of every playable project", () => {
     );
   }
 });
+
+test("PRODUCT-SPEC.md stays within its 80-line cap", () => {
+  const text = readSpec();
+  const lineCount = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+  assert.ok(
+    lineCount <= 80,
+    `PRODUCT-SPEC.md is ${lineCount} lines, over the 80-line cap; trim section 5 first`,
+  );
+});
