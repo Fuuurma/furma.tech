@@ -9,6 +9,7 @@ import {
   ProjectTrustRow,
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
+import { liveUrlFor } from "@/lib/home-projects";
 import { getOgImageUrl } from "@/lib/metadata";
 
 export const metadata: Metadata = {
@@ -66,11 +67,11 @@ const underneath = [
   },
 ];
 
+const LIVE = liveUrlFor("tic-tac-toe");
+
 export default function TicTacToePage() {
   return (
-    <ProjectLayout
-      live={{ href: "https://tic-tac-toe-1ou.pages.dev", label: "Play" }}
-    >
+    <ProjectLayout live={{ href: LIVE, label: "Play" }}>
       <ProjectHero
         label="Games"
         title="Tic-Tac-Toe Disappear"
@@ -80,7 +81,7 @@ export default function TicTacToePage() {
       >
         <p className="pt-5 m-0">
           <a
-            href="https://tic-tac-toe-1ou.pages.dev"
+            href={LIVE}
             target="_blank"
             rel="noreferrer"
             className="plastic-open"
@@ -174,7 +175,7 @@ export default function TicTacToePage() {
       <ProjectCTA
         title="Three pieces. Make them count."
         description="It is live and free to play: quick match against a stranger, a private room with a friend, or the Hard AI if you want to be told the truth about your forks."
-        primaryHref="https://tic-tac-toe-1ou.pages.dev"
+        primaryHref={LIVE}
         primaryLabel="Play Tic-Tac-Toe Disappear"
         secondaryHref="/portfolio"
         secondaryLabel="Back to Portfolio"
