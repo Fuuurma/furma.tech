@@ -924,7 +924,7 @@ html.light {
 /* The index is one word about the studio, set as the page's title: the kind of
    work it means this moment, changing at a walk's pace. The slot is as wide as
    the longest kind, so the centred word never shifts sideways, and its clip is
-   taller than the line box so Syne's ascenders and descenders are never cut. */
+   taller than the line box so the display face's ascenders and descenders are never cut. */
 .plastic-index {
   display: flex;
   flex-direction: column;
@@ -2284,7 +2284,7 @@ a.studio-chrome__view-link:hover {
 }
 
 /*
-  Word masks need overflow:hidden for the reveal, but Syne descenders
+  Word masks need overflow:hidden for the reveal, but descenders
   (g, y, p, q, j) sit below the tight line box — pad the mask so they show.
 */
 .split-reveal__unit {

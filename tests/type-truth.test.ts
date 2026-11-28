@@ -40,6 +40,23 @@ test("the styleguide typography line still names Cormorant and JetBrains Mono", 
   );
 });
 
+test("globals.css gives no Syne rationale", () => {
+  assert.doesNotMatch(
+    read("src/app/globals.css"),
+    /Syne/i,
+    "globals.css still names Syne, a face that no longer ships",
+  );
+});
+
+test("the repo root holds no screenshots of the retired hero", () => {
+  for (const file of ["hero-annotated.png", "hero-comparison.png"]) {
+    assert.ok(
+      !existsSync(new URL(`../${file}`, import.meta.url)),
+      `${file} shows the retired hero and must not return to the repo root`,
+    );
+  }
+});
+
 test("the face the copy names is the face that ships", () => {
   assert.ok(
     existsSync(
