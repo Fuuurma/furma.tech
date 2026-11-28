@@ -33,9 +33,9 @@ export default function PrivacyPage() {
       <PageHeader
         label="Legal"
         title="Privacy policy"
-        description="How we collect, use, and protect your data when you use Furma.tech products and services."
+        description="What the furma.tech studio site collects, what it does with it, and how to ask about it."
       >
-        <p className="plastic-label">Last updated · March 2026</p>
+        <p className="plastic-label">Last updated · November 2026</p>
       </PageHeader>
 
       <section className="px-6 md:px-12 py-16 md:py-20 border-b border-foreground/10">
@@ -45,9 +45,13 @@ export default function PrivacyPage() {
               <div className="border border-foreground/10 p-6 bg-foreground/[0.02]">
                 <p className="font-mono text-small leading-relaxed text-foreground/70 m-0">
                   <span className="text-foreground font-semibold">TL;DR — </span>
-                  We collect minimal data, encrypt your API keys, never sell your
-                  information, and delete everything when you leave. Your data is
-                  yours.
+                  This notice covers the furma.tech studio site. Writing to the
+                  studio sends your name, your email address, your subject,
+                  your message and the product interest you selected to the
+                  contact provider the studio has configured, and to nowhere
+                  else. Your light or dark preference stays in your own
+                  browser. The site measures how it is used and how fast it
+                  loads.
                 </p>
               </div>
             </ScrollReveal>
@@ -73,224 +77,157 @@ export default function PrivacyPage() {
 
             <ScrollReveal>
               <div>
-                <SectionHeading>2. Data we collect</SectionHeading>
+                <SectionHeading>2. What this notice covers</SectionHeading>
                 <Body>
-                  We collect minimal data necessary to provide our services:
+                  This notice covers the furma.tech studio site: the pages you
+                  are reading now, and the contact form on them. Some of the
+                  studio&apos;s products live on their own addresses. Those are
+                  separate destinations with their own privacy notices, and
+                  this page does not speak for them.
                 </Body>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-foreground/10 border border-foreground/10 list-none p-0 m-0">
-                  {[
-                    { label: "Account data", desc: "Email, name (when you sign up)" },
-                    { label: "Usage data", desc: "How you use our products (anonymized)" },
-                    { label: "API keys", desc: "Your provided API keys (encrypted)" },
-                    {
-                      label: "Payment data",
-                      desc: "Processed via Stripe (we don't store card details)",
-                    },
-                  ].map((item) => (
-                    <li key={item.label} className="bg-background p-5">
-                      <p className="font-sans text-body font-semibold mb-1">
-                        {item.label}
-                      </p>
-                      <p className="font-mono text-meta text-foreground/60 leading-relaxed">
-                        {item.desc}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
               </div>
             </ScrollReveal>
 
             <ScrollReveal>
               <div>
-                <SectionHeading>3. BYOK — Your keys, your data</SectionHeading>
-                <Body>
-                  For Aitlas products (Nova, Nexus, Agents), you may provide your
-                  own API keys. Here&apos;s how we handle them:
-                </Body>
-                <ul className="space-y-3 list-none p-0 m-0 border border-foreground/10 p-6">
-                  {[
-                    "Keys are encrypted with AES-256-GCM before storage",
-                    "Keys are never stored in plain text",
-                    "Keys are decrypted only in memory during execution",
-                    "We never see or use your keys for our own purposes",
-                    "You can delete your keys at any time",
-                  ].map((item) => (
-                    <li
-                      key={item}
-                      className="font-mono text-meta text-foreground/65 leading-relaxed"
-                    >
-                      ✓ {item}
-                    </li>
-                  ))}
+                <SectionHeading>3. What your letter sends</SectionHeading>
+                <Body>The contact form sends five things:</Body>
+                <ul className="grid grid-cols-1 gap-px bg-foreground/10 border border-foreground/10 list-none p-0 m-0 mb-6">
+                  <li className="bg-background p-5">
+                    <p className="font-sans text-body font-semibold mb-1">
+                      Name
+                    </p>
+                    <p className="font-sans text-small text-foreground/65 leading-relaxed">
+                      Who is writing.
+                    </p>
+                  </li>
+                  <li className="bg-background p-5">
+                    <p className="font-sans text-body font-semibold mb-1">
+                      Email address
+                    </p>
+                    <p className="font-sans text-small text-foreground/65 leading-relaxed">
+                      Where the reply should go.
+                    </p>
+                  </li>
+                  <li className="bg-background p-5">
+                    <p className="font-sans text-body font-semibold mb-1">
+                      Subject
+                    </p>
+                    <p className="font-sans text-small text-foreground/65 leading-relaxed">
+                      What the letter is about.
+                    </p>
+                  </li>
+                  <li className="bg-background p-5">
+                    <p className="font-sans text-body font-semibold mb-1">
+                      Message
+                    </p>
+                    <p className="font-sans text-small text-foreground/65 leading-relaxed">
+                      What you want to say.
+                    </p>
+                  </li>
+                  <li className="bg-background p-5">
+                    <p className="font-sans text-body font-semibold mb-1">
+                      Product interest
+                    </p>
+                    <p className="font-sans text-small text-foreground/65 leading-relaxed">
+                      Which product you were writing about, if you arrived from
+                      one.
+                    </p>
+                  </li>
                 </ul>
+                <Body>
+                  The studio reads them to handle your enquiry and to reply to
+                  the address you gave. On this site they are used for that and
+                  for the two limits described below, and for nothing else.
+                </Body>
               </div>
             </ScrollReveal>
 
             <ScrollReveal>
               <div>
-                <SectionHeading>4. How we use your data</SectionHeading>
-                <Body>We use your data solely to:</Body>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-foreground/10 border border-foreground/10 list-none p-0 m-0 mb-6">
-                  {[
-                    "Provide and improve our services",
-                    "Process payments",
-                    "Communicate with you about your account",
-                    "Comply with legal obligations",
-                  ].map((item) => (
-                    <li
-                      key={item}
-                      className="bg-background p-4 font-mono text-meta text-foreground/65"
-                    >
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-                <div className="bg-foreground text-background p-5">
-                  <p className="font-sans text-body font-medium m-0">
-                    We never sell your data. Your data is yours.
-                  </p>
-                </div>
-              </div>
-            </ScrollReveal>
-
-            <ScrollReveal>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                <div>
-                  <SectionHeading>5. Data retention</SectionHeading>
-                  <Body>
-                    We retain your data only as long as your account is active.
-                    You can request deletion anytime at hello@furma.tech. We
-                    delete within 30 days.
-                  </Body>
-                </div>
-                <div>
-                  <SectionHeading>6. Security</SectionHeading>
-                  <ul className="space-y-2 list-none p-0 m-0 font-mono text-meta text-foreground/65">
-                    <li>• Encryption at rest (AES-256-GCM for API keys)</li>
-                    <li>• Encryption in transit (TLS 1.2+)</li>
-                    <li>• Access controls and authentication</li>
-                    <li>• Regular security reviews</li>
-                  </ul>
-                </div>
+                <SectionHeading>4. Where your letter goes</SectionHeading>
+                <Body>
+                  The form does not deliver mail itself. Your submission is
+                  sent by this site&apos;s server to the contact delivery
+                  provider the studio has configured for the site: the
+                  endpoint that records your message so the studio can read
+                  it and answer it. The form only reports that your message
+                  was sent when that provider confirms it recorded the
+                  message. Otherwise it says so, and points you at the email
+                  address above. Write to us if you want to know which
+                  provider is configured at the time.
+                </Body>
               </div>
             </ScrollReveal>
 
             <ScrollReveal>
               <div>
-                <SectionHeading>7. Your rights</SectionHeading>
+                <SectionHeading>5. Limiting abuse</SectionHeading>
                 <Body>
-                  Under GDPR and other privacy regulations, you have the right
-                  to:
+                  Submissions are rate-limited, so the form cannot be used to
+                  send spam. Two limits run on every submission: one on the
+                  email address you write from, and one on the origin of the
+                  request, which is the network address the browser connects
+                  from. Both are checked before anything is recorded, and a
+                  refused attempt is answered with a note telling you to write
+                  to hello@furma.tech instead.
                 </Body>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-foreground/10 border border-foreground/10 list-none p-0 m-0 mb-4">
-                  {[
-                    { label: "Access", desc: "Request a copy of your data" },
-                    {
-                      label: "Rectification",
-                      desc: "Request correction of inaccurate data",
-                    },
-                    { label: "Erasure", desc: "Request deletion of your data" },
-                    {
-                      label: "Portability",
-                      desc: "Request data in machine-readable format",
-                    },
-                    {
-                      label: "Objection",
-                      desc: "Object to processing of your data",
-                    },
-                  ].map((item) => (
-                    <li key={item.label} className="bg-background p-5">
-                      <p className="font-sans text-body font-semibold mb-1">
-                        {item.label}
-                      </p>
-                      <p className="font-mono text-meta text-foreground/60">
-                        {item.desc}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-                <p className="font-mono text-meta text-foreground/60">
-                  Contact:{" "}
-                  <Link
-                    href="mailto:hello@furma.tech"
-                    className="text-foreground border-b border-foreground/25"
-                  >
-                    hello@furma.tech
-                  </Link>
-                </p>
               </div>
             </ScrollReveal>
 
             <ScrollReveal>
               <div>
-                <SectionHeading>8. Third-party services</SectionHeading>
+                <SectionHeading>6. How the site measures itself</SectionHeading>
                 <Body>
-                  We use third-party services to operate our products:
+                  Two Vercel integrations run on every page of this site.
                 </Body>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-foreground/10 border border-foreground/10 list-none p-0 m-0">
-                  {[
-                    { name: "Vercel", desc: "Hosting and infrastructure" },
-                    { name: "Neon (Supabase)", desc: "PostgreSQL database" },
-                    { name: "Stripe", desc: "Payment processing" },
-                    {
-                      name: "Your AI providers",
-                      desc: "OpenAI, Anthropic, DeepSeek",
-                    },
-                  ].map((item) => (
-                    <li key={item.name} className="bg-background p-5">
-                      <p className="font-sans text-body font-semibold mb-1">
-                        {item.name}
-                      </p>
-                      <p className="font-mono text-meta text-foreground/60">
-                        {item.desc}
-                      </p>
-                    </li>
-                  ))}
+                <ul className="grid grid-cols-1 gap-px bg-foreground/10 border border-foreground/10 list-none p-0 m-0 mb-6">
+                  <li className="bg-background p-5">
+                    <p className="font-sans text-body font-semibold mb-1">
+                      Vercel Web Analytics
+                    </p>
+                    <p className="font-sans text-small text-foreground/65 leading-relaxed">
+                      Counts visits and page views, so the studio can see which
+                      pages are read and which are not.
+                    </p>
+                  </li>
+                  <li className="bg-background p-5">
+                    <p className="font-sans text-body font-semibold mb-1">
+                      Vercel Speed Insights
+                    </p>
+                    <p className="font-sans text-small text-foreground/65 leading-relaxed">
+                      Measures how fast the pages load, so the studio can work
+                      on what is slow.
+                    </p>
+                  </li>
                 </ul>
-              </div>
-            </ScrollReveal>
-
-            <ScrollReveal>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                <div>
-                  <SectionHeading>9. Children&apos;s privacy</SectionHeading>
-                  <Body>
-                    Our services are not intended for children under 16. We do
-                    not knowingly collect data from children.
-                  </Body>
-                </div>
-                <div>
-                  <SectionHeading>10. Changes to this policy</SectionHeading>
-                  <Body>
-                    We may update this policy from time to time. We&apos;ll
-                    notify you of significant changes via email or through our
-                    website.
-                  </Body>
-                </div>
+                <Body>
+                  Your light or dark preference is stored locally in your
+                  browser, so the site keeps it between visits. It is not sent
+                  to the studio, and it says nothing about who you are.
+                </Body>
               </div>
             </ScrollReveal>
 
             <ScrollReveal>
               <div>
-                <SectionHeading>11. Contact us</SectionHeading>
+                <SectionHeading>7. Questions about your data</SectionHeading>
                 <Body>
-                  If you have questions about this privacy policy, please
-                  contact us:
+                  Ask. Write to hello@furma.tech and we will answer: what we
+                  hold about you, correct anything that is wrong, or delete
+                  it on request. The contact form on the home page reaches
+                  the same address.
                 </Body>
-                <div className="border border-foreground/10 p-6 space-y-2">
-                  <p className="font-mono text-small text-foreground/65 m-0">
-                    Email:{" "}
-                    <Link
-                      href="mailto:hello@furma.tech"
-                      className="text-foreground border-b border-foreground/25"
-                    >
-                      hello@furma.tech
-                    </Link>
-                  </p>
-                  <p className="font-mono text-small text-foreground/65 m-0">
-                    Address: Furma.tech OÜ, Estonia (e-Residency)
-                  </p>
-                </div>
+              </div>
+            </ScrollReveal>
+
+            <ScrollReveal>
+              <div>
+                <SectionHeading>8. Changes to this notice</SectionHeading>
+                <Body>
+                  We update this page when the site changes what it collects.
+                  The date at the top says when it last changed.
+                </Body>
               </div>
             </ScrollReveal>
           </div>

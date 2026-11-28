@@ -1,13 +1,13 @@
 /**
- * Studio identity copy contract.
+ * Studio copy contract: the shared identity, and the privacy notice.
  *
  * Zero-dependency (node:test). DESIGN.md retired the two-vertical story —
  * "industry-grade SaaS tools and the Aitlas AI ecosystem", "Two verticals:
  * B2B SaaS + Aitlas AI ecosystem", "Bootstrapped venture studio" — for a
- * digital studio building games, tools and civic tech. This suite pins the
- * shared STUDIO_* constants in src/lib/metadata.ts and their wiring into
- * every public surface that repeats the identity: root metadata and
- * JSON-LD, the OG card, the site footer, privacy and the styleguide demo.
+ * digital studio building games, tools and civic tech. The first half pins
+ * the shared STUDIO_* constants in src/lib/metadata.ts and their wiring
+ * into every public surface that repeats the identity; the second pins
+ * /privacy: what a letter sends, where it lands, and what must stay gone.
  *
  * Run: `node --test tests/studio-copy.test.ts`
  */
@@ -119,4 +119,72 @@ test("every surface is wired to the shared studio constants", () => {
 
   const styleguide = readFileSync("src/app/styleguide/page.tsx", "utf8");
   assert.ok(styleguide.includes("STUDIO_DESCRIPTION_SHORT"));
+});
+
+const PRIVACY_SOURCE = readFileSync("src/app/privacy/page.tsx", "utf8");
+
+function visibleText(source: string): string {
+  return source
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\{[^}]*\}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const PRIVACY_TEXT = visibleText(PRIVACY_SOURCE);
+
+const OBSOLETE_SECTIONS = [
+  { label: "payments", pattern: /stripe|payment/i },
+  { label: "API keys", pattern: /api[ -]?keys?\b|byok|aes-256/i },
+  {
+    label: "vendors the studio site does not use",
+    pattern: /neon|supabase|openai|anthropic|deepseek/i,
+  },
+  { label: "the fixed deletion promise", pattern: /\b30 days\b/i },
+  { label: "studio-site accounts", pattern: /\baccounts?\b|sign[ -]?up/i },
+];
+
+test("the privacy notice says what a letter sends and where it is delivered", () => {
+  assert.match(PRIVACY_TEXT, /\bname\b/i, "the notice must name the sender");
+  assert.match(PRIVACY_TEXT, /\bemail\b/i, "the notice must name the address");
+  assert.match(PRIVACY_TEXT, /\bmessage\b/i, "the notice must name the message");
+  assert.match(PRIVACY_TEXT, /\bsubject\b/i, "the notice must name the subject");
+  assert.match(PRIVACY_TEXT, /interest/i, "the notice must name the interest");
+  assert.match(PRIVACY_TEXT, /reply/i, "the notice must say why we use it");
+  assert.match(PRIVACY_TEXT, /deliver/i, "the notice must say it is delivered");
+  assert.match(PRIVACY_TEXT, /provider/i, "the notice must name the delivery provider");
+});
+
+test("the privacy notice says how a submission is limited", () => {
+  assert.match(PRIVACY_TEXT, /rate[- ]?limit/i, "the notice must say submissions are limited");
+  assert.match(PRIVACY_TEXT, /email address/i, "the notice must name the address scope");
+  assert.match(PRIVACY_TEXT, /origin/i, "the notice must name the request origin scope");
+});
+
+test("the privacy notice names both analytics integrations and the stored theme setting", () => {
+  assert.match(PRIVACY_TEXT, /Vercel Web Analytics/i, "the notice must name Web Analytics");
+  assert.match(PRIVACY_TEXT, /Vercel Speed Insights/i, "the notice must name Speed Insights");
+  assert.match(PRIVACY_TEXT, /preference/i, "the notice must name the preference");
+  assert.match(PRIVACY_TEXT, /browser/i, "the notice must say where it is kept");
+  assert.match(PRIVACY_TEXT, /\blight\b/i, "the notice must name the light side");
+  assert.match(PRIVACY_TEXT, /\bdark\b/i, "the notice must name the dark side");
+  assert.match(PRIVACY_TEXT, /locally|stored/i, "the notice must say it is stored locally");
+});
+
+test("the privacy notice drops the obsolete sections", () => {
+  for (const { label, pattern } of OBSOLETE_SECTIONS) {
+    assert.doesNotMatch(
+      PRIVACY_SOURCE,
+      pattern,
+      `the privacy notice still carries ${label}`,
+    );
+  }
+});
+
+test("the privacy notice keeps the studio's identity, address and way back", () => {
+  assert.match(PRIVACY_SOURCE, /STUDIO_WHO_WE_ARE/, "the studio identity must stay");
+  assert.match(PRIVACY_SOURCE, /mailto:hello@furma\.tech/, "the privacy address must stay");
+  assert.match(PRIVACY_SOURCE, /href="\/#contact"/, "the contact navigation must stay");
+  assert.match(PRIVACY_SOURCE, /canonical:\s*"\/privacy"/, "the canonical must stay");
+  assert.match(PRIVACY_SOURCE, /title:\s*"Privacy Policy/, "the title must stay");
 });
