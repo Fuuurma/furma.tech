@@ -1,0 +1,57 @@
+# PRODUCT-SPEC.md — furma.tech
+
+The planning contract for this site: audience, value, journeys and design
+bar, written once so a planning pass reads this instead of re-deriving the
+product from DESIGN.md's change history. DESIGN.md stays the authority on
+the visual contract; `src/lib/home-projects.ts` (`HOME_PROJECTS`) stays the
+authority on what is advertised — `tests/product-spec.test.ts` holds this
+file to that catalogue.
+
+## 1. Target user
+
+Prospective clients of a bootstrapped Estonian software studio — an OÜ, 0%
+VC, profitable before flashy, "build software that works". They are hiring
+proof, not promises: the studio's own products are the evidence, and the
+site's job is to get a stranger to open them and then to write.
+
+## 2. Core value
+
+Proof the studio ships working software. Every advertised product is real
+enough to inspect, and each is evidenced from its own project record — the
+`/portfolio/[project]` case page, plus the live deployment where a stranger
+can open it today.
+
+- Playable betas: Tic-Tac-Toe (`tic-tac-toe`, tic-tac-toe-1ou.pages.dev)
+  and Gambit Deck (`gambit-deck`, gambit-deck.pages.dev).
+- In development: Pond (`pond`), QArt (`qart`), Renfe (`putarenfe`).
+- Prototype: Bloxs (`bloxs`).
+
+## 3. Key journeys
+
+- **Entry** — `/` opens on one centred line: the studio's name, "Digital
+  studio" beneath it, and the two ways in at the foot of the plate — See
+  projects (the tour) and Contact (the form).
+- **Work** — the contents index states what the studio builds, project
+  slides carry each product's plate, `/portfolio` lists the catalogue, and
+  `/portfolio/[project]` is the case page. If a stranger can open the
+  product, the page's action opens it.
+- **Contact** — `/#contact` is the letter form; success is claimed only on
+  the provider's receipt, never before.
+- **Films** — `/showcase` plays the recorded product films.
+- **Privacy** — `/privacy` states what the site collects.
+
+## 4. UX bar
+
+The DESIGN.md hard contract in brief: quiet mono editorial (Instrument
+Sans / Cormorant / JetBrains Mono, B/W). One home direction on `/`; `/v2`
+is an alternate concept, not the public face. Monochrome chrome — colour
+lives only inside a product's own picture. All chrome type comes from the
+four-step ladder (`--text-label`, `--text-meta`, `--text-small`,
+`--text-body`). Reduced motion is honoured wherever motion exists.
+
+## 5. Simplify before add
+
+The site deliberately does not have: a dual public identity; a door that
+does not open (no live link, no Play button); invented numbers or claims;
+or advertised paused work — archived projects keep their pages reachable
+but leave the catalogue, the footers and the sitemap.

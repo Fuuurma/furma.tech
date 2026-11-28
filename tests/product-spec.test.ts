@@ -1,0 +1,51 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
+
+const specUrl = new URL("../PRODUCT-SPEC.md", import.meta.url);
+
+function readSpec(): string {
+  return readFileSync(specUrl, "utf8");
+}
+
+test("PRODUCT-SPEC.md exists at the repo root", () => {
+  assert.ok(
+    existsSync(specUrl),
+    "PRODUCT-SPEC.md must exist at the repository root",
+  );
+});
+
+test("PRODUCT-SPEC.md names every advertised project id from HOME_PROJECTS", () => {
+  const text = readSpec();
+  for (const project of HOME_PROJECTS) {
+    assert.ok(
+      text.includes(project.id),
+      `PRODUCT-SPEC.md must name the catalogue id ${project.id} (${project.name})`,
+    );
+  }
+});
+
+test("PRODUCT-SPEC.md names the portfolio index and the contact anchor", () => {
+  const text = readSpec();
+  assert.ok(
+    text.includes("/portfolio"),
+    "PRODUCT-SPEC.md must name /portfolio",
+  );
+  assert.ok(
+    text.includes("/#contact"),
+    "PRODUCT-SPEC.md must name /#contact",
+  );
+});
+
+test("PRODUCT-SPEC.md names the live host of every playable project", () => {
+  const text = readSpec();
+  for (const project of HOME_PROJECTS) {
+    if (!project.live) continue;
+    const host = new URL(project.live).host;
+    assert.ok(
+      text.includes(host),
+      `PRODUCT-SPEC.md must name ${host} for ${project.name}`,
+    );
+  }
+});
