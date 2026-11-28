@@ -12,6 +12,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -42,4 +43,15 @@ test("the site's metadata names the designed card (F99)", () => {
   assert.ok(!/Digital Venture Studio/.test(code), "the retired studio template must not ride the share card");
   const metadata = readFileSync(here("../src/lib/metadata.ts"), "utf8");
   assert.ok(!/og-image\.svg/.test(metadata), "no metadata may point at the SVG");
+});
+
+test("the card is the current identity, not the retired render", () => {
+  const digest = createHash("sha256")
+    .update(readFileSync(here("../public/og.png")))
+    .digest("hex");
+  assert.equal(
+    digest,
+    "d3c9b461e9f9a2fcf736df26d77770c66354322954fbff98d0fdf9e255438787",
+    "og.png must be the render of the hero as it stands — re-render from the hero and re-pin this hash when its look changes (DESIGN.md)",
+  );
 });

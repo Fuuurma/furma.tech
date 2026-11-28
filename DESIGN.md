@@ -93,6 +93,16 @@ the real hero, not a generated image. The dynamic `/og` route stays for
 per-title cards (product pages, Aitlas); the root card must not re-render the
 retired "Digital Venture Studio" template (F99).
 
+Re-render it when the hero's look changes: `pnpm build && pnpm start`, then
+in headless Chromium (Playwright, kept out of the dependencies) open
+http://127.0.0.1:3080 at a 1200×630 viewport, deviceScaleFactor 1, with
+`prefers-reduced-motion: reduce` emulated and `furma-theme=dark` in
+localStorage before load; inject `.plastic-entry-theme` and
+`.plastic-entry-foot` as `display: none`, wait ~800 ms, nudge the viewport one
+pixel and back so the wave's still frame repaints against the settled type,
+and screenshot the viewport to `public/og.png` — a 1200×630 PNG under
+600,000 bytes — then pin its sha256 in `tests/share-image.test.ts`.
+
 ## The JSON-LD payload is escaped to unicode sequences (2026-11-21)
 
 The `application/ld+json` payload in the root layout is rewritten to
