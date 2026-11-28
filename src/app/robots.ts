@@ -16,6 +16,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: [
           '/api/',
           '/styleguide',
+          '/v2',
         ],
       },
       // Be more restrictive with AI crawlers
@@ -68,6 +69,7 @@ export default function robots(): MetadataRoute.Robots {
           '/api/',
           '/styleguide',
           '/brand',
+          '/v2',
         ],
       },
     ],

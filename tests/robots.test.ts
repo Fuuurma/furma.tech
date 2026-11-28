@@ -43,9 +43,15 @@ test("robots: no rule blocks /node_modules/, which production never serves", () 
 
 test("robots: the retained rules are pinned", () => {
   assert.deepEqual(disallowBlocks(), [
-    ["/api/", "/styleguide"],
-    ["/api/", "/styleguide", "/brand"],
+    ["/api/", "/styleguide", "/v2"],
+    ["/api/", "/styleguide", "/brand", "/v2"],
   ]);
+});
+
+test("robots: /v2 is disallowed for every agent rule", () => {
+  for (const block of disallowBlocks()) {
+    assert.ok(block.includes("/v2"), "a disallow block dropped /v2");
+  }
 });
 
 test("robots: the site is still allowed, and sitemap and host are named", () => {
