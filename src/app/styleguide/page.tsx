@@ -202,7 +202,7 @@ function TypographySection() {
   return (
     <Section id="typography">
       <Container size="full">
-        <SectionHeader label="01 / Foundation" title="Typography" description="Syne (UI), Cormorant (headlines), JetBrains Mono (data)." />
+        <SectionHeader label="01 / Foundation" title="Typography" description="Instrument Sans (UI), Cormorant (headlines), JetBrains Mono (data)." />
         <div className="space-y-16 mt-12">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 items-start">
             <div className="font-mono text-label text-grey-400 uppercase tracking-widest pt-2">Serif</div>

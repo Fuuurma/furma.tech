@@ -208,7 +208,7 @@ export default function LogoPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-px bg-foreground/10 border border-foreground/10">
             <div className="lg:col-span-8 bg-background p-8 space-y-8">
               <div>
-                <p className="plastic-label mb-3">Syne — headlines & UI</p>
+                <p className="plastic-label mb-3">Instrument Sans — headlines & UI</p>
                 <p className="font-sans text-[clamp(28px,4vw,48px)] font-medium tracking-[-0.03em] leading-tight">
                   The quick brown fox
                 </p>
@@ -230,7 +230,7 @@ export default function LogoPage() {
               <p className="plastic-label mb-4">Usage</p>
               <ul className="space-y-3 list-none p-0 m-0 font-mono text-meta text-foreground/65 leading-relaxed">
                 <li>
-                  <span className="text-foreground">Sans (Syne)</span> for
+                  <span className="text-foreground">Sans (Instrument Sans)</span> for
                   headlines, body, and UI
                 </li>
                 <li>
