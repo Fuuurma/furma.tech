@@ -55,9 +55,13 @@ test("every listed film ships an mp4 and a poster", () => {
   }
 });
 
-test("the showcase page renders CURRENT_SHOWCASE, not the full index", () => {
-  assert.ok(pageSource.includes("CURRENT_SHOWCASE"));
-  assert.ok(!pageSource.includes("SHOWCASE_INDEX"));
+test("the showcase page renders CURRENT_SHOWCASE only", () => {
+  assert.ok(pageSource.includes("CURRENT_SHOWCASE.map"));
+  assert.equal(pageSource.match(/<ProjectFilm\b/g)?.length, 1);
+  for (const banned of ["STUDIO_REEL", "SHOWCASE_INDEX"]) {
+    assert.ok(!pageSource.includes(banned), `page still references ${banned}`);
+  }
+  assert.ok(!/studio[- ]reel/i.test(pageSource));
 });
 
 test("the page h1 and the smoke gate agree on the heading", () => {

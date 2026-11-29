@@ -1,6 +1,6 @@
 /**
- * Showcase film contracts: every portfolio case page that passes a
- * projectId has a film, and every registered film ships all three files.
+ * Showcase film contracts: case pages resolve projectIds to films, and
+ * public/showcase ships only the catalogue pairs.
  *
  * Run: `node --test tests/showcase-films.test.ts`
  */
@@ -8,16 +8,32 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { SHOWCASE_FILMS, SHOWCASE_INDEX, STUDIO_REEL } from "../src/lib/showcase-films.ts";
+import { CURRENT_SHOWCASE, SHOWCASE_FILMS } from "../src/lib/showcase-films.ts";
 
 const publicFile = (p: string) => new URL(`../public${p}`, import.meta.url);
+const srcDir = new URL("../src/", import.meta.url);
+const showcaseDir = new URL("../public/showcase/", import.meta.url);
 
-test("every registered film ships an mp4 and a poster", () => {
-  for (const film of [
+const KEEP_SLUGS = [
+  "aitlas",
+  "financehub",
+  "guidetours",
+  "linkup",
+  "onetomany",
+  "opengovern",
+  "pickstracker",
+  "puta-renfe",
+  "qart",
+  "restauramanager",
+  "tictactoe",
+];
+
+test("every film the site references ships an mp4 and a poster", () => {
+  const films = [
     ...Object.values(SHOWCASE_FILMS),
-    ...SHOWCASE_INDEX.map((e) => e.film),
-    STUDIO_REEL,
-  ]) {
+    ...CURRENT_SHOWCASE.map((entry) => entry.film),
+  ];
+  for (const film of films) {
     for (const p of [film.mp4, film.poster]) {
       assert.ok(existsSync(publicFile(p)), `missing public${p}`);
     }
@@ -35,16 +51,29 @@ test("every case page projectId has a showcase film", () => {
   }
 });
 
-test("SHOWCASE_INDEX records every case-page film and links each case study", () => {
-  const listed = new Set(SHOWCASE_INDEX.map((e) => e.film.mp4));
-  for (const film of Object.values(SHOWCASE_FILMS)) {
-    assert.ok(listed.has(film.mp4), `${film.mp4} missing from SHOWCASE_INDEX`);
-  }
-  for (const e of SHOWCASE_INDEX.filter((e) => e.href)) {
-    const slug = e.href!.replace("/portfolio/", "");
-    assert.ok(
-      existsSync(new URL(`../src/app/portfolio/${slug}/page.tsx`, import.meta.url)),
-      `${e.name} links to missing ${e.href}`,
-    );
-  }
+test("production source has no studio reel or dead showcase index", () => {
+  const offenders: string[] = [];
+  const walk = (dir: URL): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const child = new URL(
+        entry.isDirectory() ? `${entry.name}/` : entry.name,
+        dir,
+      );
+      if (entry.isDirectory()) {
+        walk(child);
+      } else if (/\.(ts|tsx)$/.test(entry.name)) {
+        const source = readFileSync(child, "utf8");
+        if (/STUDIO_REEL|SHOWCASE_INDEX|studio[- ]reel/i.test(source)) {
+          offenders.push(child.pathname);
+        }
+      }
+    }
+  };
+  walk(srcDir);
+  assert.deepEqual(offenders, []);
+});
+
+test("public/showcase holds exactly the catalogue film pairs", () => {
+  const expected = KEEP_SLUGS.flatMap((slug) => [`${slug}.jpg`, `${slug}.mp4`]).sort();
+  assert.deepEqual(readdirSync(showcaseDir).sort(), expected);
 });

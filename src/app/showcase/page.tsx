@@ -3,13 +3,13 @@ import Link from "next/link";
 import { ProjectFilm } from "@/components/ui/project/ProjectFilm";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SplitReveal } from "@/components/motion/SplitReveal";
-import { CURRENT_SHOWCASE, STUDIO_REEL } from "@/lib/showcase-films";
+import { CURRENT_SHOWCASE } from "@/lib/showcase-films";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/showcase" },
   title: "Showcase — Furma.tech",
   description:
-    "The current catalogue in motion: each product film the studio has, plus the studio reel.",
+    "The current catalogue in motion: one short film for each product that has one.",
 };
 
 export default function ShowcasePage() {
@@ -33,18 +33,12 @@ export default function ShowcasePage() {
               <ScrollReveal delay={280}>
                 <p className="plastic-paragraph text-foreground/65 max-w-lg mt-4">
                   The current catalogue&apos;s films: one short film for each
-                  product that has one, plus the studio reel. Where a film
-                  shows example numbers, they are illustrative.
+                  product that has one. Where a film shows example numbers,
+                  they are illustrative.
                 </p>
               </ScrollReveal>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section aria-label="Studio reel" className="border-b border-foreground/10">
-        <div className="max-w-[1280px] mx-auto px-6 md:px-12 py-10 md:py-14">
-          <ProjectFilm film={STUDIO_REEL} caption="Studio reel - the studio's work in one cut" />
         </div>
       </section>
 
