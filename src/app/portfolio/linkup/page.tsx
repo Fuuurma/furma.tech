@@ -6,18 +6,18 @@ import { getOgImageUrl } from '@/lib/metadata';
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: 'LinkUp — Furma.tech',
-  description: 'Random & contact-based professional matching via short video profiles. Chat, video, voice with privacy control.',
+  description: 'LinkUp was a planned professional-matching app built on short video profiles — with chat, video, and voice and per-contact privacy settings. Archived; kept for existing links.',
   openGraph: {
     title: 'LinkUp',
-    description: 'Professional matching via short video. Chat, video, voice with privacy control.',
+    description: 'A planned professional-matching app built on short video profiles. Archived.',
     images: [getOgImageUrl({ title: 'LinkUp', subtitle: 'Professional Network', variant: 'product' })],
   },
 };
 
 const highlights = [
-  { icon: Video, title: 'Short Video Profiles', desc: 'Introduce yourself in 30 seconds. Let your personality do the talking.' },
-  { icon: Shuffle, title: 'Random Matching', desc: 'Omegle-style professional connections. Meet someone new with every tap.' },
-  { icon: Shield, title: 'Privacy Controls', desc: 'You choose who sees what. Chat, video, and voice with full privacy management.' },
+  { icon: Video, title: 'Short Video Profiles', desc: 'Designed around a short recorded introduction in place of a written profile.' },
+  { icon: Shuffle, title: 'Random Matching', desc: 'Planned to pair a visitor with another person at random, alongside matching through saved contacts.' },
+  { icon: Shield, title: 'Privacy Controls', desc: 'Designed to let each member decide who can see a profile and open a chat, video, or voice channel.' },
 ];
 
 export default function LinkUpPage() {
@@ -26,7 +26,7 @@ export default function LinkUpPage() {
       <ProjectHero
         label="Social"
         title="LinkUp"
-        description="A social communication platform featuring random stranger connections (Omegle-style), contact-based connections, and multi-modal communication including chat, video, and voice with privacy controls."
+        description="LinkUp was an attempt to match people through short video introductions, with chat, video, and voice and per-contact privacy settings — it was archived before it shipped."
         status={{ label: 'Archived', variant: 'archived' }}
         projectId="linkup"
       >
