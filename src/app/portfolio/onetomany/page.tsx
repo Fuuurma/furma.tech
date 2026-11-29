@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { Target, Users, Trophy } from 'lucide-react';
-import { ProjectLayout, ProjectHero, ProjectStatusPlaceholder } from '@/components/ui/ProjectLayout';
+import { ProjectLayout, ProjectHero, ProjectArchiveNotice, ProjectSection, ProjectFeatures } from '@/components/ui/ProjectLayout';
 import { getOgImageUrl } from '@/lib/metadata';
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/portfolio/onetomany" },
+  robots: { index: false, follow: false },
   title: 'OneToMany — Furma.tech',
   description: 'Goal-oriented social platform. Create missions with numeric targets, post evidence, community voting validates progress.',
   openGraph: {
@@ -27,10 +27,20 @@ export default function OneToManyPage() {
         label="Productivity"
         title="OneToMany"
         description="A goal-oriented social platform where users create groups with numeric targets (e.g., 'Drink 100 Beers', 'Complete 1000 Reps'). Members contribute toward goals through validated posts with community voting and approval mechanisms."
-        status={{ label: 'Paused', variant: 'paused' }}
+        status={{ label: 'Archived', variant: 'archived' }}
         projectId="onetomany"
-      />
-      <ProjectStatusPlaceholder status="paused" highlights={highlights} />
+      >
+        <ProjectArchiveNotice />
+      </ProjectHero>
+      <ProjectSection>
+        <ProjectFeatures
+          label="Archive"
+          title="What it was"
+          description="The feature set as it stood when the project was last active."
+          features={highlights}
+          columns={3}
+        />
+      </ProjectSection>
     </ProjectLayout>
   );
 }

@@ -14,13 +14,13 @@ import {
   ProjectSectionHeader,
   ProjectFeatures,
   ProjectTrustRow,
-  ProjectCTA,
+  ProjectArchiveNotice,
 } from "@/components/ui/ProjectLayout";
 import { StaggerReveal } from "@/components/motion/StaggerReveal";
 import { getOgImageUrl } from "@/lib/metadata";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/portfolio/guidetours" },
+  robots: { index: false, follow: false },
   title: "GuideTours — Tour Operator Platform | Furma.tech",
   description:
     "Multi-tenant SaaS for tour operators. CRM, staff scheduling, real-time availability, Viator & GetYourGuide sync.",
@@ -87,9 +87,10 @@ export default function GuideToursPage() {
         label="Tourism"
         title="GuideTours"
         description="Multi-tenant SaaS platform for tour operators. CRM, staff scheduling, real-time availability, and OTA integrations. Built for operators, designed to scale worldwide."
-        status={{ label: "In Development", variant: "beta" }}
+        status={{ label: "Archived", variant: "archived" }}
         projectId="guidetours"
       >
+        <ProjectArchiveNotice />
         <ProjectTrustRow items={["Viator ready", "EU based", "GDPR compliant"]} />
       </ProjectHero>
 
@@ -119,15 +120,6 @@ export default function GuideToursPage() {
           ))}
         </StaggerReveal>
       </ProjectSection>
-
-      <ProjectCTA
-        title="Ready to unify your tours?"
-        description="Book a personalized demo. See how GuideTours can save an estimated 8+ hours per week and increase your bookings."
-        primaryHref="/#contact"
-        primaryLabel="Book Your Demo"
-        secondaryHref="/portfolio"
-        secondaryLabel="Back to Portfolio"
-      />
     </ProjectLayout>
   );
 }

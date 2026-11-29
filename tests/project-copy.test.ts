@@ -78,11 +78,10 @@ test("QArt detail badge says In Development with no expired date", () => {
   assert.match(qartDetail, /label: "In Development", variant: "soon"/);
 });
 
-// FT-CONTENT-03: numeric marketing claims must read as labeled
-// estimates/targets unless a measurement backs them. Neither claim has
-// one: guides-tours has no time-savings study, and FinanceHub is a
-// parked gh-only repo — so both stay on the page as qualified claims,
-// never bare facts.
+// FT-CONTENT-03: numeric marketing claims must not stand as bare facts.
+// GuideTours and FinanceHub are archived now, so the unmeasured savings
+// and cache claims leave the pages entirely — an archive keeps history,
+// not promises.
 
 const guidetoursDetail = readFileSync(
   new URL("../src/app/portfolio/guidetours/page.tsx", import.meta.url),
@@ -93,15 +92,14 @@ const financehubDetail = readFileSync(
   "utf8",
 );
 
-test("GuideTours hours claim reads as an estimate", () => {
-  assert.doesNotMatch(guidetoursDetail, /save you 8\+ hours per week/);
-  assert.match(guidetoursDetail, /estimated 8\+ hours per week/i);
+test("GuideTours detail drops the unmeasured hours-savings claim", () => {
+  assert.doesNotMatch(guidetoursDetail, /hours per week/i);
+  assert.doesNotMatch(guidetoursDetail, /8\+ hours/i);
 });
 
-test("FinanceHub cache claim reads as a target, not a measured rate", () => {
-  assert.doesNotMatch(financehubDetail, /achieving 85-95% hit rate/);
-  assert.doesNotMatch(financehubDetail, /with 85-95% hit rate/);
-  assert.match(financehubDetail, /target(ing|ed)?[^.]{0,40}85-95% hit rate/i);
+test("FinanceHub detail drops the unmeasured cache hit-rate claim", () => {
+  assert.doesNotMatch(financehubDetail, /85-95%/);
+  assert.doesNotMatch(financehubDetail, /hit rate/i);
 });
 
 // The index is one word about what the studio builds, set as the page's title.

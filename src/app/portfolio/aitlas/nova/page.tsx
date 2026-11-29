@@ -4,7 +4,6 @@ import {
   Brain,
   Zap,
   Shield,
-  ArrowRight,
   AlertCircle,
   Monitor,
   Smartphone,
@@ -23,15 +22,14 @@ import {
   ProjectSection,
   ProjectSectionHeader,
   ProjectFeatures,
-  ProjectTrustRow,
-  ProjectCTA,
+  ProjectArchiveNotice,
 } from "@/components/ui/ProjectLayout";
 import { StaggerReveal } from "@/components/motion/StaggerReveal";
 import { getOgImageUrl } from "@/lib/metadata";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/portfolio/aitlas/nova" },
+  robots: { index: false, follow: false },
   title: "Nova — AI Workspace | Aitlas | Furma.tech",
   description:
     "Your AI command center. Bring your own API keys and access multiple LLM providers without vendor lock-in.",
@@ -120,15 +118,11 @@ export default function NovaPage() {
         label="AI Workspace"
         title="Nova Workspace"
         description="The unified AI workspace where you bring your own API keys and access multiple LLM providers without vendor lock-in. One interface, infinite possibilities."
-        status={{ label: "Public Beta", variant: "beta" }}
+        status={{ label: "Archived", variant: "archived" }}
         projectId="aitlas"
       >
-        <ProjectTrustRow items={["No credit card", "Free tier", "Your keys"]} />
-        <div className="flex flex-wrap items-center gap-6 mt-8">
-          <Link href="/#contact" className="plastic-cta motion-link">
-            Try Nova Free
-            <ArrowRight className="w-3 h-3" aria-hidden />
-          </Link>
+        <ProjectArchiveNotice />
+        <div className="flex flex-wrap items-center gap-6 mt-6">
           <Link
             href="#features"
             className="plastic-label motion-link-subtle hover:text-foreground"
@@ -195,19 +189,10 @@ export default function NovaPage() {
         <ProjectFeatures
           label="Availability"
           title="Works everywhere"
-          description="Access Nova from any device, anywhere."
+          description="Nova was designed to run on desktop and mobile, in any modern browser."
           features={devices}
         />
       </ProjectSection>
-
-      <ProjectCTA
-        title="Ready to own your AI?"
-        description="Join the beta and start using Nova today. No credit card required."
-        primaryHref="/#contact"
-        primaryLabel="Start Free"
-        secondaryHref="/portfolio/aitlas"
-        secondaryLabel="Back to Aitlas"
-      />
     </ProjectLayout>
   );
 }

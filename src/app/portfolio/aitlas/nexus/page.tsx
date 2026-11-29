@@ -5,7 +5,6 @@ import {
   Zap,
   Shield,
   Database,
-  ArrowRight,
   CheckCircle2,
   Code2,
   RefreshCcw,
@@ -22,14 +21,13 @@ import {
   ProjectSectionHeader,
   ProjectFeatures,
   ProjectStats,
-  ProjectPricing,
-  ProjectCTA,
+  ProjectArchiveNotice,
 } from "@/components/ui/ProjectLayout";
 import { StaggerReveal } from "@/components/motion/StaggerReveal";
 import { getOgImageUrl } from "@/lib/metadata";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/portfolio/aitlas/nexus" },
+  robots: { index: false, follow: false },
   title: "Nexus — Durable Agent Runtime | Aitlas | Furma.tech",
   description:
     "Execute long-running autonomous AI tasks without server timeouts. Built for reliable, production-grade workflows.",
@@ -132,49 +130,6 @@ const architecture = [
   { icon: Database, title: "PostgreSQL", desc: "State Persistence" },
 ];
 
-const tiers = [
-  {
-    name: "Hobby",
-    subtitle: "For experimentation",
-    price: "Free",
-    period: "",
-    features: [
-      "100 credits/month",
-      "1 concurrent task",
-      "Basic task queue",
-      "Community support",
-    ],
-  },
-  {
-    name: "Pro",
-    subtitle: "For developers",
-    price: "€29",
-    period: "/mo",
-    features: [
-      "Everything in Hobby",
-      "5,000 credits/month",
-      "10 concurrent tasks",
-      "Priority execution",
-      "Webhooks & callbacks",
-      "Email support",
-    ],
-  },
-  {
-    name: "Scale",
-    subtitle: "For production",
-    price: "€99",
-    period: "/mo",
-    features: [
-      "Everything in Pro",
-      "25,000 credits/month",
-      "100 concurrent tasks",
-      "Custom retry policies",
-      "Dedicated worker",
-      "Priority support",
-    ],
-  },
-];
-
 const stats = [
   { value: "∞", label: "No Timeouts" },
   { value: "100%", label: "State Safe" },
@@ -188,14 +143,11 @@ export default function NexusPage() {
         label="Aitlas Runtime"
         title="Nexus Runtime"
         description="Durable execution for autonomous AI agents. Run long-running tasks without server timeouts. Built for production-grade reliability."
-        status={{ label: "In Development", variant: "beta" }}
+        status={{ label: "Archived", variant: "archived" }}
         projectId="aitlas"
       >
-        <div className="flex flex-wrap items-center gap-6">
-          <Link href="/#contact" className="plastic-cta motion-link">
-            Join Waitlist
-            <ArrowRight className="w-3 h-3" aria-hidden />
-          </Link>
+        <ProjectArchiveNotice />
+        <div className="flex flex-wrap items-center gap-6 mt-6">
           <Link
             href="#how-it-works"
             className="plastic-label motion-link-subtle hover:text-foreground"
@@ -209,7 +161,7 @@ export default function NexusPage() {
       <ProjectSection>
         <ProjectFeatures
           label="Architecture"
-          title="Built for sovereignty."
+          title="Built for ownership."
           features={architecture}
           columns={3}
         />
@@ -259,24 +211,6 @@ export default function NexusPage() {
           columns={2}
         />
       </ProjectSection>
-
-      <ProjectSection>
-        <ProjectSectionHeader
-          label="Pricing"
-          title="Credits that scale"
-          description="Start free. Upgrade when your agents need more runtime."
-        />
-        <ProjectPricing tiers={tiers} />
-      </ProjectSection>
-
-      <ProjectCTA
-        title="Ready to run forever?"
-        description="Join the waitlist for Nexus. Get early access and 500 free credits when we launch."
-        primaryHref="/#contact"
-        primaryLabel="Join Waitlist"
-        secondaryHref="/portfolio/aitlas"
-        secondaryLabel="Back to Aitlas"
-      />
     </ProjectLayout>
   );
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { ArrowRight, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { StaggerReveal } from "@/components/motion/StaggerReveal";
+import { ProjectArchiveNotice } from "@/components/ui/project/ProjectArchiveNotice";
 import { ProjectCTA } from "@/components/ui/project/ProjectCTA";
 import { ProjectLive } from "@/components/ui/project/ProjectLive";
 import { ProjectCoverVisual } from "@/components/ui/project/ProjectCoverVisual";
@@ -33,7 +33,7 @@ interface ProjectHeroProps {
   description: string;
   status?: {
     label: string;
-    variant: "live" | "beta" | "soon" | "roadmap" | "paused";
+    variant: "live" | "beta" | "soon" | "roadmap" | "paused" | "archived";
   };
   children?: ReactNode;
   visual?: ReactNode;
@@ -79,6 +79,7 @@ export {
   ProjectSectionHeader,
   ProjectCTA,
   ProjectCoverVisual,
+  ProjectArchiveNotice,
 };
 
 interface Feature {
@@ -262,74 +263,5 @@ export function ProjectPricing({ tiers }: ProjectPricingProps) {
         </div>
       ))}
     </StaggerReveal>
-  );
-}
-
-interface ProjectStatusPlaceholderProps {
-  status: "paused" | "roadmap" | "soon" | "development";
-  highlights?: { icon: LucideIcon; title: string; desc: string }[];
-}
-
-export function ProjectStatusPlaceholder({
-  status,
-  highlights,
-}: ProjectStatusPlaceholderProps) {
-  const statusMessages = {
-    paused: {
-      label: "Paused",
-      message:
-        "This project is on hold while we focus on active products. Development will resume when the time is right.",
-    },
-    roadmap: {
-      label: "On the Roadmap",
-      message:
-        "We're planning this product carefully. It will be built when the market and our resources align.",
-    },
-    soon: {
-      label: "Coming Soon",
-      message: "We're actively working on this. Stay tuned for updates.",
-    },
-    development: {
-      label: "In Development",
-      message: "We're actively building this. Stay tuned for updates.",
-    },
-  };
-
-  const { label, message } = statusMessages[status];
-
-  return (
-    <ProjectSection>
-      <div className="grid grid-cols-12 gap-x-0 gap-y-8 md:gap-x-8">
-        <div className="col-span-12 md:col-span-8 md:col-start-4 lg:col-start-5">
-          <p className="plastic-label mb-6">{label}</p>
-          <p className="plastic-paragraph text-foreground/70 mb-12">{message}</p>
-
-          {highlights && highlights.length > 0 && (
-            <StaggerReveal className="grid grid-cols-1 md:grid-cols-3 gap-px bg-foreground/10 border border-foreground/10 mb-12">
-              {highlights.map((highlight) => (
-                <div key={highlight.title} className="motion-card bg-background p-6">
-                  <highlight.icon
-                    className="w-5 h-5 text-foreground/45 mb-4"
-                    strokeWidth={1.5}
-                    aria-hidden
-                  />
-                  <h3 className="font-sans text-body font-semibold mb-2">
-                    {highlight.title}
-                  </h3>
-                  <p className="font-mono text-meta text-foreground/60 leading-relaxed">
-                    {highlight.desc}
-                  </p>
-                </div>
-              ))}
-            </StaggerReveal>
-          )}
-
-          <Link href="/#contact" className="plastic-cta motion-link">
-            Notify me
-            <ArrowRight className="w-3 h-3" aria-hidden />
-          </Link>
-        </div>
-      </div>
-    </ProjectSection>
   );
 }

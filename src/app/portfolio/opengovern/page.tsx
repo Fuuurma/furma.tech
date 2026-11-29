@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { Building2, Vote, MessageSquare } from 'lucide-react';
-import { ProjectLayout, ProjectHero, ProjectStatusPlaceholder } from '@/components/ui/ProjectLayout';
+import { ProjectLayout, ProjectHero, ProjectArchiveNotice, ProjectSection, ProjectFeatures } from '@/components/ui/ProjectLayout';
 import { getOgImageUrl } from '@/lib/metadata';
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/portfolio/opengovern" },
+  robots: { index: false, follow: false },
   title: 'OpenGovern — Furma.tech',
   description: 'Decentralized governance via polls, forums (Agora), and discussions. Community decision-making made transparent.',
   openGraph: {
@@ -27,10 +27,20 @@ export default function OpenGovernPage() {
         label="Civic Tech"
         title="OpenGovern"
         description="A governance platform where communities make decisions together through polls, forums (Agora), and meaningful discussions — unlike traditional social media's hot takes."
-        status={{ label: 'In Development', variant: 'beta' }}
+        status={{ label: 'Archived', variant: 'archived' }}
         projectId="opengovern"
-      />
-      <ProjectStatusPlaceholder status="development" highlights={highlights} />
+      >
+        <ProjectArchiveNotice />
+      </ProjectHero>
+      <ProjectSection>
+        <ProjectFeatures
+          label="Archive"
+          title="What it was"
+          description="The feature set as it stood when the project was last active."
+          features={highlights}
+          columns={3}
+        />
+      </ProjectSection>
     </ProjectLayout>
   );
 }

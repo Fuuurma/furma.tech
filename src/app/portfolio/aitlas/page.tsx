@@ -17,23 +17,23 @@ import {
   ProjectSectionHeader,
   ProjectFeatures,
   ProjectStats,
-  ProjectCTA,
+  ProjectArchiveNotice,
 } from "@/components/ui/ProjectLayout";
 import { StaggerReveal } from "@/components/motion/StaggerReveal";
 import { getOgImageUrl } from "@/lib/metadata";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/portfolio/aitlas" },
-  title: "Aitlas — Sovereign AI Ecosystem | Furma.tech",
+  robots: { index: false, follow: false },
+  title: "Aitlas — AI agent platform | Furma.tech",
   description:
     "A modular agentic operating system. Nova workspace, Nexus runtime, and an Agents marketplace for autonomous workflows. BYOK architecture.",
   openGraph: {
-    title: "Aitlas — Sovereign AI Ecosystem",
+    title: "Aitlas — AI agent platform",
     description: "A modular agentic operating system for autonomous workflows.",
     images: [
       getOgImageUrl({
         title: "Aitlas",
-        subtitle: "Sovereign AI Ecosystem",
+        subtitle: "AI agent platform",
         variant: "aitlas",
       }),
     ],
@@ -48,7 +48,7 @@ const pillars = [
     description:
       "Your AI command center. Bring your own API keys and access multiple LLM providers without vendor lock-in.",
     features: ["BYOK Architecture", "Multi-Provider", "MCP Tools", "Persistent Threads"],
-    status: "Beta",
+    status: "Archived",
     href: "/portfolio/aitlas/nova",
   },
   {
@@ -58,7 +58,7 @@ const pillars = [
     description:
       "Durable execution for autonomous agents. Run long-running tasks without server timeouts.",
     features: ["No Timeouts", "State Persistence", "Task Queue", "MCP Compatible"],
-    status: "Beta",
+    status: "Archived",
     href: "/portfolio/aitlas/nexus",
   },
   {
@@ -66,9 +66,9 @@ const pillars = [
     name: "Agents",
     tagline: "Marketplace",
     description:
-      "Hire pre-built AI agents. Crypto Quant, Code Guardian, Support Bot — each with curated skills.",
-    features: ["70/30 Revenue Share", "Trial Credits", "Version Lock", "Creator Economy"],
-    status: "Beta",
+      "A planned marketplace for pre-built AI agents — Crypto Quant, Code Guardian, Support Bot — each with curated skills.",
+    features: ["Version Lock", "MCP Native", "Curated Catalog", "Specialist Agents"],
+    status: "Archived",
     href: "/portfolio/aitlas/agents",
   },
 ];
@@ -81,7 +81,7 @@ const principles = [
   },
   {
     icon: Shield,
-    title: "Sovereign by Design",
+    title: "Self-Hosted by Design",
     desc: "Every component designed for self-hosting.",
   },
   {
@@ -108,12 +108,13 @@ export default function AitlasPage() {
     <ProjectLayout>
       <ProjectHero
         label="AI Infrastructure"
-        title="Aitlas Ecosystem"
+        title="Aitlas"
         description="A modular agentic operating system where you own your keys, connect tools via MCP, and run autonomous agents without trust compromises."
-        status={{ label: "In Development", variant: "beta" }}
+        status={{ label: "Archived", variant: "archived" }}
         projectId="aitlas"
       >
-        <div className="flex flex-wrap items-center gap-6">
+        <ProjectArchiveNotice />
+        <div className="flex flex-wrap items-center gap-6 mt-6">
           <Link
             href="/portfolio/aitlas/nova"
             className="plastic-cta motion-link"
@@ -134,7 +135,7 @@ export default function AitlasPage() {
       <ProjectSection>
         <ProjectFeatures
           label="Architecture"
-          title="Built for sovereignty."
+          title="Built for ownership."
           features={principles}
           columns={4}
         />
@@ -195,15 +196,6 @@ export default function AitlasPage() {
           ))}
         </StaggerReveal>
       </ProjectSection>
-
-      <ProjectCTA
-        title="Own your Intelligence."
-        description="Join the waitlist for the sovereign AI beta. Control your nodes, connect your tools, automate with zero compromises."
-        primaryHref="/#contact"
-        primaryLabel="Join Beta Access"
-        secondaryLabel="Back to Portfolio"
-        secondaryHref="/portfolio"
-      />
     </ProjectLayout>
   );
 }

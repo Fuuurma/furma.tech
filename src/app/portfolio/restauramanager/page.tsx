@@ -11,16 +11,14 @@ import {
   ProjectLayout,
   ProjectHero,
   ProjectSection,
-  ProjectSectionHeader,
   ProjectFeatures,
-  ProjectPricing,
   ProjectTrustRow,
-  ProjectCTA,
+  ProjectArchiveNotice,
 } from "@/components/ui/ProjectLayout";
 import { getOgImageUrl } from "@/lib/metadata";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/portfolio/restauramanager" },
+  robots: { index: false, follow: false },
   title: "restauManager — Restaurant Management | Furma.tech",
   description:
     "Complete restaurant management platform with TheFork integration. Floor plans, reservations, and staff coordination.",
@@ -71,35 +69,6 @@ const features = [
   },
 ];
 
-const tiers = [
-  {
-    name: "restauManager",
-    subtitle: "For restaurants",
-    price: "€99",
-    period: "/mo",
-    annual: "€990/year (2 months free)",
-    features: [
-      "Unlimited reservations",
-      "TheFork integration",
-      "Floor plan editor",
-      "Staff management",
-    ],
-  },
-  {
-    name: "Professional",
-    subtitle: "For multi-location",
-    price: "€149",
-    period: "/mo",
-    annual: "€1,490/year (2 months free)",
-    features: [
-      "Everything in Standard",
-      "Multi-location support",
-      "Advanced analytics",
-      "Priority support",
-    ],
-  },
-];
-
 export default function RestauManagerPage() {
   return (
     <ProjectLayout>
@@ -107,33 +76,16 @@ export default function RestauManagerPage() {
         label="Hospitality"
         title="restauManager"
         description="Complete restaurant management platform with TheFork integration. Floor plans, reservations, staff coordination, and analytics. Built for busy service, designed to scale."
-        status={{ label: "In Development", variant: "beta" }}
+        status={{ label: "Archived", variant: "archived" }}
         projectId="restauramanager"
       >
+        <ProjectArchiveNotice />
         <ProjectTrustRow items={["TheFork ready", "EU based", "GDPR compliant"]} />
       </ProjectHero>
 
       <ProjectSection>
         <ProjectFeatures label="Features" title="Everything you need" features={features} />
       </ProjectSection>
-
-      <ProjectSection variant="muted">
-        <ProjectSectionHeader
-          label="Pricing"
-          title="Simple, transparent"
-          description="No setup fees. No hidden costs. Cancel anytime."
-        />
-        <ProjectPricing tiers={tiers} />
-      </ProjectSection>
-
-      <ProjectCTA
-        title="Ready to optimize your restaurant?"
-        description="Book a personalized demo. See how restauManager can save you 10+ hours per week and increase your revenue."
-        primaryHref="/#contact"
-        primaryLabel="Book Your Demo"
-        secondaryHref="/portfolio"
-        secondaryLabel="Back to Portfolio"
-      />
     </ProjectLayout>
   );
 }

@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { Trophy, Users, TrendingUp } from 'lucide-react';
-import { ProjectLayout, ProjectHero, ProjectStatusPlaceholder } from '@/components/ui/ProjectLayout';
+import { ProjectLayout, ProjectHero, ProjectArchiveNotice, ProjectSection, ProjectFeatures } from '@/components/ui/ProjectLayout';
 import { getOgImageUrl } from '@/lib/metadata';
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/portfolio/pickstracker" },
+  robots: { index: false, follow: false },
   title: 'PicksTracker — Furma.tech',
   description: 'Track your sports predictions, compete with friends, and build your track record with social prediction features.',
   openGraph: {
@@ -27,10 +27,20 @@ export default function PicksTrackerPage() {
         label="Sports"
         title="PicksTracker"
         description="Track your sports predictions across multiple sports, compete with friends, and build your track record with detailed analytics and social prediction features."
-        status={{ label: 'Roadmap', variant: 'roadmap' }}
+        status={{ label: 'Archived', variant: 'archived' }}
         projectId="pickstracker"
-      />
-      <ProjectStatusPlaceholder status="roadmap" highlights={highlights} />
+      >
+        <ProjectArchiveNotice />
+      </ProjectHero>
+      <ProjectSection>
+        <ProjectFeatures
+          label="Archive"
+          title="What it was"
+          description="The feature set as it stood when the project was last active."
+          features={highlights}
+          columns={3}
+        />
+      </ProjectSection>
     </ProjectLayout>
   );
 }

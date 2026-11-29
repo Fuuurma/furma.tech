@@ -14,6 +14,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { getOgImageUrl, constructMetadata } from "../src/lib/metadata.ts";
+import { ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
 
 test("getOgImageUrl returns the PNG /og route, never SVG (F99: per-title cards keep the dynamic route)", () => {
   const url = getOgImageUrl({ title: "OpenGovern", subtitle: "Direct Democracy", variant: "product" });
@@ -85,4 +86,38 @@ test("og-image.svg is no longer referenced anywhere", () => {
   const appSrc = readFileSync("src/lib/metadata.ts", "utf8") + readFileSync("src/app/layout.tsx", "utf8");
   assert.ok(!appSrc.includes("og-image.svg"));
   assert.equal(existsSync("public/og-image.svg"), false);
+});
+
+test("every archived route is noindex and declares no canonical", () => {
+  const archivedPages = ARCHIVED_PROJECTS.flatMap((project) => {
+    const dir = join("src/app", project.href);
+    const walk = (d: string): string[] =>
+      readdirSync(d, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(d, entry.name);
+        if (entry.isDirectory()) return walk(path);
+        return entry.name === "page.tsx" ? [path] : [];
+      });
+    return walk(dir);
+  });
+  assert.ok(
+    archivedPages.length >= 11,
+    "the archived route set must cover Aitlas and its nested pages",
+  );
+  for (const file of archivedPages) {
+    const src = readFileSync(file, "utf8");
+    assert.match(
+      src,
+      /robots:\s*\{[^}]*index:\s*false/,
+      `${file} must be noindex`,
+    );
+    assert.match(
+      src,
+      /robots:\s*\{[^}]*follow:\s*false/,
+      `${file} must be nofollow`,
+    );
+    assert.ok(
+      !/alternates:\s*\{\s*canonical/.test(src),
+      `${file} is noindex and must not declare a canonical`,
+    );
+  }
 });
