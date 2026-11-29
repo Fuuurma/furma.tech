@@ -55,7 +55,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     name: "Pond",
     category: "Productivity",
     description:
-      "Capture-first library and planner: whatever you save becomes scheduled work, without a filing system to maintain first.",
+      "Capture-first library and planner being built around one loop: save it now, keep it readable, and give it a day when the time comes.",
     status: "In Development",
     href: "/portfolio/pond",
     layout: "editorial-left",
@@ -65,7 +65,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     name: "QArt",
     category: "Marketing",
     description:
-      "AI-generated QR codes that look like art — scannable, beautiful, and fully customizable.",
+      "AI-generated QR code art being built with one acceptance test: the code stays machine-readable while the visual treatment carries the brand.",
     status: "In Development",
     href: "/portfolio/qart",
     layout: "stacked",
@@ -75,7 +75,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     name: "Bloxs",
     category: "Design Tools",
     description:
-      "A component library built the other way round: every piece is studied from a named source, rebuilt from scratch, and shipped with its provenance.",
+      "A prototype component library built the other way round: each piece is studied from a named source, rebuilt from scratch, and keeps its provenance.",
     status: "Prototype",
     href: "/portfolio/bloxs",
     layout: "stacked",
@@ -85,7 +85,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     name: "Renfe",
     category: "Civic Tech",
     description:
-      "A civic dashboard that measures Renfe service from the operator's own feeds — cancellations, delays and the routes that quietly stop running.",
+      "A civic dashboard in development for measuring Renfe service from open feeds — cancellations, delays and the routes that quietly stop running.",
     status: "In Development",
     href: "/portfolio/putarenfe",
     layout: "editorial-right",

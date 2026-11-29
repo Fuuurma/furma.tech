@@ -225,3 +225,74 @@ test("Renfe metadata description carries a real apostrophe, not an entity", () =
   assert.doesNotMatch(metadata, /&apos;/);
   assert.match(metadata, /operator's own open-data feeds/);
 });
+
+const EXPECTED_HOME_DESCRIPTIONS: Record<string, string> = {
+  pond:
+    "Capture-first library and planner being built around one loop: save it now, keep it readable, and give it a day when the time comes.",
+  qart:
+    "AI-generated QR code art being built with one acceptance test: the code stays machine-readable while the visual treatment carries the brand.",
+  bloxs:
+    "A prototype component library built the other way round: each piece is studied from a named source, rebuilt from scratch, and keeps its provenance.",
+  putarenfe:
+    "A civic dashboard in development for measuring Renfe service from open feeds — cancellations, delays and the routes that quietly stop running.",
+};
+
+const EXPECTED_V2_NOTES: Record<string, string> = {
+  pond:
+    "Capture-first library and planner — being built so saved things can be read later and given a day.",
+  qart:
+    "AI-generated QR art — being built with scannability as the acceptance test.",
+  bloxs:
+    "Prototype component library — rebuilt from named sources, with provenance kept beside each piece.",
+  putarenfe:
+    "Civic dashboard in development for measuring Renfe service from open feeds.",
+};
+
+for (const [id, expected] of Object.entries(EXPECTED_HOME_DESCRIPTIONS)) {
+  test(`home card ${id} description matches its case page`, () => {
+    assert.equal(
+      HOME_PROJECTS.find((p) => p.id === id)?.description,
+      expected,
+    );
+  });
+}
+
+for (const [id, expected] of Object.entries(EXPECTED_V2_NOTES)) {
+  test(`v2 index note ${id} matches its case page`, () => {
+    assert.equal(V2_PROJECTS.find((p) => p.id === id)?.note, expected);
+  });
+}
+
+const BANNED_NON_LIVE_COPY = [
+  /fully customizable/i,
+  /beautiful/i,
+  /shipped with its provenance/i,
+  /every piece ships/i,
+  /whatever you save becomes scheduled work/i,
+];
+
+const liveIds = new Set(
+  HOME_PROJECTS.filter((p) => p.live).map((p) => p.id),
+);
+
+test("non-live home descriptions claim nothing already shipped", () => {
+  for (const project of HOME_PROJECTS) {
+    if (liveIds.has(project.id)) continue;
+    for (const banned of BANNED_NON_LIVE_COPY) {
+      assert.doesNotMatch(
+        project.description,
+        banned,
+        `${project.id}: ${banned}`,
+      );
+    }
+  }
+});
+
+test("non-live v2 notes claim nothing already shipped", () => {
+  for (const project of V2_PROJECTS) {
+    if (liveIds.has(project.id)) continue;
+    for (const banned of BANNED_NON_LIVE_COPY) {
+      assert.doesNotMatch(project.note, banned, `${project.id}: ${banned}`);
+    }
+  }
+});
