@@ -17,10 +17,15 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { buildSitemap } from "../src/lib/sitemap.ts";
-import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
+import {
+  ARCHIVED_PROJECTS,
+  HOME_PROJECTS,
+} from "../src/lib/home-projects.ts";
 
 const BASE = "https://furma.tech";
+const sitemapRoute = readFileSync("src/app/sitemap.ts", "utf8");
 
 test("sitemap: no entry claims a lastModified date", () => {
   for (const entry of buildSitemap(BASE, HOME_PROJECTS)) {
@@ -56,4 +61,33 @@ test("sitemap: the change frequencies and priorities are preserved", () => {
     byUrl.get(`${BASE}/portfolio/${HOME_PROJECTS[1].id}`)?.priority,
     0.7,
   );
+});
+
+test("sitemap: the route feeds buildSitemap HOME_PROJECTS and nothing wider", () => {
+  assert.match(
+    sitemapRoute,
+    /import \{ HOME_PROJECTS \} from "@\/lib\/home-projects"/,
+    "src/app/sitemap.ts must import HOME_PROJECTS from @/lib/home-projects",
+  );
+  assert.match(
+    sitemapRoute,
+    /buildSitemap\([^)]*HOME_PROJECTS/,
+    "src/app/sitemap.ts must call buildSitemap with HOME_PROJECTS",
+  );
+  assert.doesNotMatch(
+    sitemapRoute,
+    /ARCHIVED_PROJECTS|ALL_PROJECTS/,
+    "src/app/sitemap.ts must not reach for the archived or combined catalogues",
+  );
+});
+
+test("sitemap: the built URL set carries no archived project page", () => {
+  const urls = buildSitemap(BASE, HOME_PROJECTS).map((entry) => entry.url);
+  assert.equal(urls.length, 4 + HOME_PROJECTS.length);
+  for (const project of ARCHIVED_PROJECTS) {
+    assert.ok(
+      !urls.includes(`${BASE}${project.href}`),
+      `${project.href} is archived but still submitted to crawlers`,
+    );
+  }
 });
