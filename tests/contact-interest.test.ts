@@ -11,12 +11,10 @@ const root = (path: string) =>
 
 const read = (path: string) => readFileSync(root(path), "utf8");
 
-const DETAIL_PAGES = [
-  ["src/app/portfolio/pond/page.tsx", "pond"],
-  ["src/app/portfolio/qart/page.tsx", "qart"],
-  ["src/app/portfolio/bloxs/page.tsx", "bloxs"],
-  ["src/app/portfolio/putarenfe/page.tsx", "putarenfe"],
-] as const;
+const DETAIL_PAGES = HOME_PROJECTS.filter((p) => !p.live).map((p) => ({
+  path: `src/app${p.href}/page.tsx`,
+  id: p.id,
+}));
 
 const VALID_CONTACT = {
   name: "Ada Lovelace",
@@ -25,7 +23,7 @@ const VALID_CONTACT = {
 };
 
 test("each in-development detail CTA carries its own interest", () => {
-  for (const [path, id] of DETAIL_PAGES) {
+  for (const { path, id } of DETAIL_PAGES) {
     assert.match(
       read(path),
       new RegExp(`primaryHref="/#contact\\?interest=${id}"`),
