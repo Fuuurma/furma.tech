@@ -49,6 +49,20 @@ const SALES_PHRASES = [
 
 const AVAILABILITY_LABELS = [/\bAvailable\b/, /\bComing soon\b/] as const;
 
+const METADATA_DESCRIPTION_RE = /description:\s*(?:'([^']+)'|"([^"]+)")/;
+const HERO_DESCRIPTION_RE = /description="([^"]+)"/;
+
+function metadataDescription(source: string): string | undefined {
+  const match = METADATA_DESCRIPTION_RE.exec(source);
+  return match?.[1] ?? match?.[2];
+}
+
+function heroDescription(source: string): string | undefined {
+  const heroStart = source.indexOf("<ProjectHero");
+  if (heroStart === -1) return undefined;
+  return HERO_DESCRIPTION_RE.exec(source.slice(heroStart))?.[1];
+}
+
 test("archived pages render no trust row or stats block", () => {
   const files = archivedPageFiles();
   assert.ok(files.length >= 11, "the archived route set must stay covered");
@@ -90,6 +104,38 @@ test("each rich archive page carries an Archive-labelled section", () => {
       readFileSync(root(path), "utf8"),
       /label=["']Archive["']/,
       `${path} must label at least one section Archive`,
+    );
+  }
+});
+
+test("archived pages frame their metadata description as an archive", () => {
+  for (const file of archivedPageFiles()) {
+    const description = metadataDescription(readFileSync(file, "utf8"));
+    assert.ok(description, `${file} must declare a metadata description`);
+    assert.ok(
+      description.includes("Archived"),
+      `${file} metadata description must say Archived`,
+    );
+    assert.ok(
+      description.includes(" was "),
+      `${file} metadata description must be written in the past tense`,
+    );
+    assert.doesNotMatch(
+      description,
+      /\d/,
+      `${file} metadata description must carry no invented quantities`,
+    );
+  }
+});
+
+test("archived pages carry no present-tense hero pitch", () => {
+  for (const file of archivedPageFiles()) {
+    const description = heroDescription(readFileSync(file, "utf8"));
+    assert.ok(description, `${file} must declare a hero description`);
+    assert.match(
+      description,
+      /was|planned/,
+      `${file} hero description must be written as an archived project`,
     );
   }
 });

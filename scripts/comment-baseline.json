@@ -1,5 +1,5 @@
 {
-  "total": 2308,
+  "total": 2318,
   "files": {
     "eslint.config.mjs": 4,
     "scripts/check-comments.mjs": 21,
@@ -72,6 +72,7 @@
     "src/lib/v2-projects.ts": 7,
     "src/lib/water.ts": 154,
     "src/lib/wave-field.ts": 45,
+    "tests/closed-door.test.ts": 11,
     "tests/comment-ratchet.test.ts": 12,
     "tests/contact-provider.test.ts": 38,
     "tests/floating-cards.test.ts": 12,
@@ -85,7 +86,7 @@
     "tests/next-type-imports.test.ts": 15,
     "tests/og-metadata.test.ts": 12,
     "tests/phone-grids.test.ts": 18,
-    "tests/project-copy.test.ts": 33,
+    "tests/project-copy.test.ts": 32,
     "tests/project-plate.test.ts": 16,
     "tests/rate-limit-scopes.test.ts": 41,
     "tests/robots.test.ts": 16,
@@ -105,5 +106,5 @@
     "tests/type-ladder.test.ts": 20,
     "tests/water-volume.test.ts": 22
   },
-  "updatedAt": "2026-11-22T10:34:02.424Z"
+  "updatedAt": "2026-11-29T10:42:15.988Z"
 }
