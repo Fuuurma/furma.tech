@@ -84,6 +84,49 @@ test("archived pages carry no sales phrases or availability labels", () => {
   }
 });
 
+// The archive frame the rich pages already use: "X was a planned …", closed by
+// "Archived; kept for existing links." A follower reads the page as an archive.
+const METADATA_DESCRIPTION = /description:\s*(['"])([\s\S]*?)\1/;
+
+function metadataDescription(source: string, file: string): string {
+  const match = source.match(METADATA_DESCRIPTION);
+  assert.ok(match, `${file} declares no metadata description`);
+  return match[2];
+}
+
+test("archived pages frame their metadata description as an archive", () => {
+  for (const file of archivedPageFiles()) {
+    const description = metadataDescription(readFileSync(file, "utf8"), file);
+    assert.ok(
+      description.includes("Archived"),
+      `${file} metadata description must say the project is archived`,
+    );
+    assert.ok(
+      description.includes(" was "),
+      `${file} metadata description must be written in the past tense`,
+    );
+    assert.doesNotMatch(
+      description,
+      /\d/,
+      `${file} metadata description must carry no invented numbers`,
+    );
+  }
+});
+
+test("archived pages carry no present-tense hero pitch", () => {
+  for (const file of archivedPageFiles()) {
+    const source = readFileSync(file, "utf8");
+    const hero = source.slice(source.indexOf("<ProjectHero"));
+    assert.ok(hero.length > 0, `${file} renders no ProjectHero`);
+    const description = hero.match(/description="([^"]+)"/)?.[1];
+    assert.ok(description, `${file} gives ProjectHero no description`);
+    assert.ok(
+      description.includes("was") || description.includes("planned"),
+      `${file} hero pitch must be written in the past tense`,
+    );
+  }
+});
+
 test("each rich archive page carries an Archive-labelled section", () => {
   for (const path of RICH_ARCHIVE_PAGES) {
     assert.match(

@@ -6,18 +6,19 @@ import { getOgImageUrl } from '@/lib/metadata';
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: 'FinanceHub — Furma.tech',
-  description: 'Track stocks, crypto, ETFs with 18 data providers, real-time WebSocket streaming, technical analytics, and custom alerts.',
+  description:
+    'FinanceHub was a planned portfolio-monitoring dashboard for stocks, crypto and ETFs — market data, quotes, technical indicators and alerts in one place. Archived; kept for existing links.',
   openGraph: {
     title: 'FinanceHub',
-    description: 'Track stocks, crypto, ETFs. 18 data providers, real-time streaming, technical analytics.',
+    description: 'A planned portfolio-monitoring dashboard for stocks, crypto and ETFs. Archived before it shipped.',
     images: [getOgImageUrl({ title: 'FinanceHub', subtitle: 'Market Data', variant: 'product' })],
   },
 };
 
 const highlights = [
-  { icon: TrendingUp, title: '18 Data Providers', desc: 'Aggregate stocks, crypto, ETFs, and indices from multiple data sources in one dashboard.' },
-  { icon: Zap, title: 'Real-time Streaming', desc: 'WebSocket-powered live data with multi-tier caching.' },
-  { icon: BarChart3, title: 'Technical Analytics', desc: '10+ technical indicators with custom alerting and portfolio tracking.' },
+  { icon: TrendingUp, title: 'Data Providers', desc: 'Planned to aggregate stocks, crypto, ETFs and indices from several market-data sources into one dashboard.' },
+  { icon: Zap, title: 'Real-time Streaming', desc: 'Designed around WebSocket feeds with multi-tier caching, so quotes would arrive without a refresh.' },
+  { icon: BarChart3, title: 'Technical Analytics', desc: 'Was meant to chart price with a set of technical indicators, custom alerts and portfolio tracking.' },
 ];
 
 export default function FinanceHubPage() {
@@ -26,7 +27,7 @@ export default function FinanceHubPage() {
       <ProjectHero
         label="Finance"
         title="FinanceHub"
-        description="Track stocks, crypto, ETFs and more with 18 data providers integrated. Real-time WebSocket streaming, multi-tier caching, and 10+ technical indicators."
+        description="FinanceHub was an attempt to put stocks, crypto and ETFs on one dashboard — market data from several providers, live quotes, technical indicators and alerts. It was archived before it shipped."
         status={{ label: 'Archived', variant: 'archived' }}
         projectId="financehub"
       >

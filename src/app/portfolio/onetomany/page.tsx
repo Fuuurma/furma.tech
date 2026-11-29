@@ -6,18 +6,19 @@ import { getOgImageUrl } from '@/lib/metadata';
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: 'OneToMany — Furma.tech',
-  description: 'Goal-oriented social platform. Create missions with numeric targets, post evidence, community voting validates progress.',
+  description:
+    'OneToMany was a planned goal-tracking social app — group missions with numeric targets, evidence posts, and community voting to confirm progress. Archived; kept for existing links.',
   openGraph: {
     title: 'OneToMany',
-    description: 'Goal-oriented social platform with numeric targets and community validation.',
+    description: 'A planned goal-tracking social app with numeric targets and community validation. Archived before it shipped.',
     images: [getOgImageUrl({ title: 'OneToMany', subtitle: 'Goal Tracking', variant: 'product' })],
   },
 };
 
 const highlights = [
-  { icon: Target, title: 'Numeric Goals', desc: 'Create missions with real targets — "Drink 100 Beers", "Complete 1000 Reps". Numbers don\'t lie.' },
-  { icon: Users, title: 'Community Validation', desc: 'Members verify progress through evidence posts and community voting. Social accountability.' },
-  { icon: Trophy, title: 'Achievement System', desc: 'Track milestones, earn badges, and celebrate reaching your targets together.' },
+  { icon: Target, title: 'Numeric Goals', desc: 'Was designed around a mission with a countable target, so progress could be measured rather than described.' },
+  { icon: Users, title: 'Community Validation', desc: 'Planned to have members post evidence and vote on whether a target had been reached.' },
+  { icon: Trophy, title: 'Achievement System', desc: 'Was meant to mark milestones with badges once a group reached its target.' },
 ];
 
 export default function OneToManyPage() {
@@ -26,7 +27,7 @@ export default function OneToManyPage() {
       <ProjectHero
         label="Productivity"
         title="OneToMany"
-        description="A goal-oriented social platform where users create groups with numeric targets (e.g., 'Drink 100 Beers', 'Complete 1000 Reps'). Members contribute toward goals through validated posts with community voting and approval mechanisms."
+        description="OneToMany was an attempt at goal tracking that leaned on a group — missions with numeric targets, progress posted as evidence, and community voting to confirm what had been done. It was archived before it shipped."
         status={{ label: 'Archived', variant: 'archived' }}
         projectId="onetomany"
       >

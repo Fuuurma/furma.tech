@@ -6,18 +6,19 @@ import { getOgImageUrl } from '@/lib/metadata';
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: 'LinkUp — Furma.tech',
-  description: 'Random & contact-based professional matching via short video profiles. Chat, video, voice with privacy control.',
+  description:
+    'LinkUp was a planned short-video professional matching app — video introductions, contact-based matching, and chat, video and voice calls under privacy controls. Archived; kept for existing links.',
   openGraph: {
     title: 'LinkUp',
-    description: 'Professional matching via short video. Chat, video, voice with privacy control.',
+    description: 'A planned short-video professional matching app with chat, video and voice. Archived before it shipped.',
     images: [getOgImageUrl({ title: 'LinkUp', subtitle: 'Professional Network', variant: 'product' })],
   },
 };
 
 const highlights = [
-  { icon: Video, title: 'Short Video Profiles', desc: 'Introduce yourself in 30 seconds. Let your personality do the talking.' },
-  { icon: Shuffle, title: 'Random Matching', desc: 'Omegle-style professional connections. Meet someone new with every tap.' },
-  { icon: Shield, title: 'Privacy Controls', desc: 'You choose who sees what. Chat, video, and voice with full privacy management.' },
+  { icon: Video, title: 'Short Video Profiles', desc: 'Was designed around a short recorded introduction, so a person could present themselves before a conversation.' },
+  { icon: Shuffle, title: 'Random Matching', desc: 'Planned to pair people at random, alongside connections added by contact.' },
+  { icon: Shield, title: 'Privacy Controls', desc: 'Was meant to let a person decide who saw their profile, with chat, video and voice carried under that choice.' },
 ];
 
 export default function LinkUpPage() {
@@ -26,7 +27,7 @@ export default function LinkUpPage() {
       <ProjectHero
         label="Social"
         title="LinkUp"
-        description="A social communication platform featuring random stranger connections (Omegle-style), contact-based connections, and multi-modal communication including chat, video, and voice with privacy controls."
+        description="LinkUp was an attempt at professional matching through short video — random introductions, contact-based connections, and chat, video and voice under privacy controls. It was archived before it shipped."
         status={{ label: 'Archived', variant: 'archived' }}
         projectId="linkup"
       >

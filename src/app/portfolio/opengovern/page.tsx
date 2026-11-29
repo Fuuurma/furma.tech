@@ -6,18 +6,19 @@ import { getOgImageUrl } from '@/lib/metadata';
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: 'OpenGovern — Furma.tech',
-  description: 'Decentralized governance via polls, forums (Agora), and discussions. Community decision-making made transparent.',
+  description:
+    'OpenGovern was a planned direct-democracy tool for municipalities — citizen proposals, transparent voting, and open forums for discussion. Archived; kept for existing links.',
   openGraph: {
     title: 'OpenGovern',
-    description: 'Decentralized governance via polls, forums, and discussions.',
+    description: 'A planned direct-democracy platform with proposals, polls and open forums. Archived before it shipped.',
     images: [getOgImageUrl({ title: 'OpenGovern', subtitle: 'Direct Democracy', variant: 'product' })],
   },
 };
 
 const highlights = [
-  { icon: MessageSquare, title: 'Agora Forums', desc: 'Structured discussions that lead to actionable outcomes, not just hot takes.' },
-  { icon: Vote, title: 'Community Polls', desc: 'Transparent voting with real outcomes. Every voice weighted, every decision tracked.' },
-  { icon: Building2, title: 'Municipal Ready', desc: 'Designed for real civic engagement. From neighborhood to city-wide governance.' },
+  { icon: MessageSquare, title: 'Agora Forums', desc: 'Was designed around threaded forums meant to carry a discussion towards a decision, rather than to host reactions.' },
+  { icon: Vote, title: 'Community Polls', desc: 'Planned to put a vote in the open, with the tally and the outcome visible to everyone.' },
+  { icon: Building2, title: 'Municipal Scope', desc: 'Was intended for civic bodies, from a neighbourhood to a city council.' },
 ];
 
 export default function OpenGovernPage() {
@@ -26,7 +27,7 @@ export default function OpenGovernPage() {
       <ProjectHero
         label="Civic Tech"
         title="OpenGovern"
-        description="A governance platform where communities make decisions together through polls, forums (Agora), and meaningful discussions — unlike traditional social media's hot takes."
+        description="OpenGovern was an attempt at direct democracy as software — proposals, polls and forum threads where a community could see how a decision had been made. It was archived before it shipped."
         status={{ label: 'Archived', variant: 'archived' }}
         projectId="opengovern"
       >
