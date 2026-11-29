@@ -1,14 +1,14 @@
 /**
- * Studio copy contract: the shared identity, and the privacy notice.
+ * Studio copy contract: the shared identity, the closing surfaces, /privacy.
  *
  * Zero-dependency (node:test). DESIGN.md retired the two-vertical story —
  * "industry-grade SaaS tools and the Aitlas AI ecosystem", "Two verticals:
  * B2B SaaS + Aitlas AI ecosystem", "Bootstrapped venture studio" — for a
  * digital studio building games, tools and civic tech. The first half pins
  * the shared STUDIO_* constants in src/lib/metadata.ts and their wiring
- * into every public surface that repeats the identity; the second pins
- * /privacy: what a letter sends, where it lands, and what must stay gone.
- *
+ * into every public surface; the middle pins the closing surfaces — water
+ * footer, contact lede, brand page; the last pins /privacy: what a letter
+ * sends, where it lands, and what must stay gone.
  * Run: `node --test tests/studio-copy.test.ts`
  */
 
@@ -119,6 +119,90 @@ test("every surface is wired to the shared studio constants", () => {
 
   const styleguide = readFileSync("src/app/styleguide/page.tsx", "utf8");
   assert.ok(styleguide.includes("STUDIO_DESCRIPTION_SHORT"));
+});
+
+const CLOSING_SURFACES = [
+  "src/components/studio/StudioWaterFooter.tsx",
+  "src/components/home/PlasticHome.tsx",
+  "src/app/brand/page.tsx",
+] as const;
+
+const RETIRED_POSITIONING = [
+  "sovereign digital futures",
+  "industry saas",
+  "autonomous ai ecosystems",
+  "integrating sovereign ai",
+] as const;
+
+test("the closing surfaces carry no sovereign-AI, SaaS or ecosystem positioning", () => {
+  for (const file of CLOSING_SURFACES) {
+    const source = readFileSync(file, "utf8").toLowerCase();
+    for (const phrase of RETIRED_POSITIONING) {
+      assert.ok(
+        !source.includes(phrase),
+        `${file} still contains the retired phrase "${phrase}"`,
+      );
+    }
+    assert.doesNotMatch(
+      source,
+      /sovereign|saas|ecosystem/,
+      `${file} still carries sovereign, SaaS or ecosystem positioning`,
+    );
+  }
+});
+
+test("the water footer headlines working software and shares its supporting line", () => {
+  const footer = readFileSync(
+    "src/components/studio/StudioWaterFooter.tsx",
+    "utf8",
+  );
+  assert.ok(
+    footer.includes('text="We build software that works."'),
+    "the footer must headline the studio's working-software line",
+  );
+  assert.match(
+    footer,
+    /import\s*\{\s*STUDIO_FOOTER_LINE\s*\}\s*from\s*"@\/lib\/metadata"/,
+    "the footer must import the shared supporting line",
+  );
+  assert.ok(
+    footer.includes("{STUDIO_FOOTER_LINE}"),
+    "the footer must render the shared supporting line",
+  );
+});
+
+test("the contact lede invites products, collaboration and second opinions", () => {
+  const home = readFileSync("src/components/home/PlasticHome.tsx", "utf8");
+  const lede = home.match(/One person reads this[\s\S]*?why it matters\./);
+  assert.ok(lede, "the contact lede must carry the studio's invitation");
+  const text = lede[0]
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&apos;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+  assert.equal(
+    text,
+    "One person reads this. Products, a collaboration, or a second opinion on something you're shipping — say what you are making and why it matters.",
+  );
+});
+
+test("the brand page speaks monochrome craft, not sovereignty", () => {
+  const brand = readFileSync("src/app/brand/page.tsx", "utf8");
+  assert.match(
+    brand,
+    /Minimalist, clean, and restrained\./,
+    "the brand metadata must drop the sovereign claim",
+  );
+  assert.match(
+    brand,
+    /monochrome identity for software that works/,
+    "the brand header must speak working software",
+  );
+  assert.match(
+    brand,
+    /const restraint = true;/,
+    "the mono specimen must drop the sovereignty pun",
+  );
 });
 
 const PRIVACY_SOURCE = readFileSync("src/app/privacy/page.tsx", "utf8");

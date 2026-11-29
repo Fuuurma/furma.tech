@@ -595,8 +595,9 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
               trigger={isActive}
             />
             <p className="plastic-letter__lede">
-              One person reads this. Products, a collaboration, or integrating
-              sovereign AI — say what you are making and why it matters.
+              One person reads this. Products, a collaboration, or a second
+              opinion on something you&apos;re shipping — say what you are
+              making and why it matters.
             </p>
           </SlideReveal>
 

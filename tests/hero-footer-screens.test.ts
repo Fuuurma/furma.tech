@@ -127,7 +127,7 @@ test("the footer is one plate: the type in the sky, the water in its own zone", 
 
   // The type is above the sea, and the colophon is set on it.
   const sea = footer.indexOf("ref={seaRef}");
-  const type = footer.indexOf("We build sovereign digital futures.");
+  const type = footer.indexOf("We build software that works.");
   const colophon = footer.indexOf("© 2026 Furma.tech");
   assert.ok(type > 0 && sea > type, "the type must be set above the sea");
   assert.ok(colophon > sea, "the colophon must be set on the sea");

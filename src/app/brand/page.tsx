@@ -8,7 +8,7 @@ import { StaggerReveal } from "@/components/motion/StaggerReveal";
 export const metadata: Metadata = {
   title: "Brand Assets | Furma.tech",
   description:
-    "Official Furma.tech logo files and brand guidelines. Minimalist, clean, and sovereign.",
+    "Official Furma.tech logo files and brand guidelines. Minimalist, clean, and restrained.",
   robots: { index: false, follow: false },
 };
 
@@ -45,7 +45,7 @@ export default function LogoPage() {
       <PageHeader
         label="Brand"
         title="Brand assets"
-        description="A minimalist, monochrome identity for high-stakes software. Strict black and white. Professional. Sovereign."
+        description="A minimalist, monochrome identity for software that works. Strict black and white. Professional. Restrained."
       >
         <Link
           href="/"
@@ -222,7 +222,7 @@ export default function LogoPage() {
               <div>
                 <p className="plastic-label mb-3">JetBrains Mono — labels</p>
                 <p className="font-mono text-small">
-                  const sovereignty = true;
+                  const restraint = true;
                 </p>
               </div>
             </div>

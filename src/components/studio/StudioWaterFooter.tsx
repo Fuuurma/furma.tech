@@ -23,6 +23,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { HOME_PROJECTS } from "@/lib/home-projects";
+import { STUDIO_FOOTER_LINE } from "@/lib/metadata";
 import { LiquidAscii } from "@/components/liquid-ascii-tw";
 import { SlideReveal } from "@/components/motion/SlideReveal";
 import { SplitReveal } from "@/components/motion/SplitReveal";
@@ -132,7 +133,7 @@ export function StudioWaterFooter({
                 </p>
                 <SplitReveal
                   as="h2"
-                  text="We build sovereign digital futures."
+                  text="We build software that works."
                   className="font-sans text-[clamp(28px,4vw,48px)] font-medium leading-[1.1] tracking-[-0.03em] studio-plate__ink block mb-4 md:mb-6 [@media(max-height:700px)]:mb-2"
                   trigger={isActive}
                   delay={40}
@@ -142,8 +143,7 @@ export function StudioWaterFooter({
                   className="font-sans text-body studio-plate__dim max-w-sm leading-relaxed [@media(max-height:700px)]:hidden"
                   data-screen-reserve
                 >
-                  Digital studio for industry SaaS and autonomous AI
-                  ecosystems.
+                  {STUDIO_FOOTER_LINE}
                 </p>
               </div>
               <div className="space-y-3 md:space-y-4">
