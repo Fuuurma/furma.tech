@@ -48,3 +48,48 @@ test("liveUrlFor throws for a project without live and for an unknown id", () =>
   assert.throws(() => liveUrlFor("pond"), /pond/);
   assert.throws(() => liveUrlFor("no-such-project"), /no-such-project/);
 });
+
+test("non-live catalogue pages have no external link and no playable chip", () => {
+  for (const project of HOME_PROJECTS) {
+    if (project.live) continue;
+    const pageUrl = new URL(
+      `../src/app${project.href}/page.tsx`,
+      import.meta.url,
+    );
+    assert.ok(
+      existsSync(pageUrl),
+      `${project.href}/page.tsx must exist for ${project.id}`,
+    );
+    const source = readFileSync(pageUrl, "utf8");
+    assert.doesNotMatch(
+      source,
+      /https?:\/\//,
+      `${project.href}/page.tsx must not contain an external URL: ${project.id} has no live door`,
+    );
+    assert.doesNotMatch(
+      source,
+      /variant:\s*"beta"/,
+      `${project.href}/page.tsx must not claim a playable beta chip: ${project.id} has no live door`,
+    );
+  }
+});
+
+test("live catalogue pages keep the playable beta chip", () => {
+  for (const project of HOME_PROJECTS) {
+    if (!project.live) continue;
+    const pageUrl = new URL(
+      `../src/app${project.href}/page.tsx`,
+      import.meta.url,
+    );
+    assert.ok(
+      existsSync(pageUrl),
+      `${project.href}/page.tsx must exist for ${project.id}`,
+    );
+    const source = readFileSync(pageUrl, "utf8");
+    assert.match(
+      source,
+      /variant:\s*"beta"/,
+      `${project.href}/page.tsx must keep the playable beta chip: ${project.id} is live`,
+    );
+  }
+});
