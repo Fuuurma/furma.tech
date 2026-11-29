@@ -55,9 +55,8 @@ export function V2Contact() {
             works<span className="text-[var(--v2-accent)]">.</span>
           </h2>
           <p className="mt-8 max-w-[42ch] text-[clamp(0.95rem,1.2vw,1.1rem)] leading-[1.65] text-[var(--v2-cream-60)]">
-            Partnerships, product demos, early Aitlas access — or just a second
-            opinion on something you&apos;re shipping. The workshop door is
-            open.
+            Product demos, partnerships, or a second opinion on something
+            you&apos;re shipping. The workshop door is open.
           </p>
           <a
             href="mailto:hello@furma.tech"
@@ -82,7 +81,8 @@ export function V2Contact() {
                 Your message is on the workbench.
               </p>
               <p className="v2-label v2-label--cream mt-4">
-                Ref {state.messageId ?? "—"} · we reply within 48h
+                {state.messageId ? `Ref ${state.messageId} · ` : ""}
+                we reply within 48h
               </p>
             </div>
           ) : (

@@ -35,7 +35,7 @@ export function V2Footer() {
                 href="/portfolio"
                 className="v2-link-line text-[0.9rem] font-medium text-[var(--v2-ink-60)]"
               >
-                All 11 →
+                All {V2_PROJECTS.length} →
               </Link>
             </li>
           </ul>

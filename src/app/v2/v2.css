@@ -57,11 +57,6 @@ body:has(.v2-root) {
   -webkit-text-stroke: clamp(1px, 0.14vw, 2px) var(--v2-ink);
 }
 
-.v2-display-outline--cream {
-  color: transparent;
-  -webkit-text-stroke: clamp(1px, 0.14vw, 2px) var(--v2-cream-on-dark);
-}
-
 .v2-serif-accent {
   font-family: var(--v2-font-serif);
   font-style: italic;

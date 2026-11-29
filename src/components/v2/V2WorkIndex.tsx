@@ -180,7 +180,8 @@ export function V2WorkIndex() {
             <span className="text-[var(--v2-accent-deep)]">§02</span> — The index
           </p>
           <h2 className="v2-display text-[clamp(2.6rem,7vw,6rem)]">
-            10 products<span className="text-[var(--v2-accent)]">,</span>
+            {V2_PROJECTS.length} products
+            <span className="text-[var(--v2-accent)]">,</span>
             <br />
             one workshop
           </h2>

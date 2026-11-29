@@ -7,7 +7,6 @@ import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 const NAV_LINKS = [
   { href: "#workshop", label: "Workshop" },
   { href: "#index", label: "Index" },
-  { href: "#verticals", label: "Verticals" },
   { href: "#contact", label: "Contact" },
 ] as const;
 

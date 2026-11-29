@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import {
   ARCHIVED_PROJECTS,
   HOME_PROJECTS,
@@ -66,4 +67,61 @@ test("V2_STATS product count equals HOME_PROJECTS.length", () => {
   const products = V2_STATS.find((s) => s.label === "Products in the workshop");
   assert.ok(products, "V2_STATS has no products stat");
   assert.equal(products.value, HOME_PROJECTS.length);
+});
+
+const repoFile = (path: string) => new URL(`../${path}`, import.meta.url);
+
+const V2_SURFACE_FILES = ["src/app/v2", "src/components/v2"].flatMap((dir) =>
+  readdirSync(repoFile(dir)).map((name) => `${dir}/${name}`),
+);
+
+test("no v2 surface names an archived project", () => {
+  for (const file of V2_SURFACE_FILES) {
+    const source = readFileSync(repoFile(file), "utf8");
+    for (const project of ARCHIVED_PROJECTS) {
+      assert.ok(
+        !source.includes(project.name),
+        `${file} names archived project "${project.name}"`,
+      );
+    }
+  }
+});
+
+test("no v2 surface carries the retired counts or early-access copy", () => {
+  const retired = [
+    "two verticals",
+    "11 products",
+    "10 products",
+    "all 11",
+    "eleven products",
+    "early aitlas access",
+  ];
+  for (const file of V2_SURFACE_FILES) {
+    const source = readFileSync(repoFile(file), "utf8").toLowerCase();
+    for (const phrase of retired) {
+      assert.ok(
+        !source.includes(phrase),
+        `${file} still carries retired copy "${phrase}"`,
+      );
+    }
+  }
+});
+
+test("the verticals section is neither rendered nor linked", () => {
+  const page = readFileSync(repoFile("src/app/v2/page.tsx"), "utf8");
+  assert.ok(
+    !page.includes("V2Verticals"),
+    "src/app/v2/page.tsx still renders V2Verticals",
+  );
+  for (const file of V2_SURFACE_FILES) {
+    const source = readFileSync(repoFile(file), "utf8");
+    assert.ok(
+      !source.includes("#verticals") && !source.includes('id="verticals"'),
+      `${file} still links or anchors the verticals section`,
+    );
+  }
+  assert.ok(
+    !existsSync(repoFile("src/components/v2/V2Verticals.tsx")),
+    "src/components/v2/V2Verticals.tsx should be deleted",
+  );
 });

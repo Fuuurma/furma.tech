@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { V2_PROJECTS } from "@/lib/v2-projects";
 import "./v2.css";
 
 const archivo = localFont({
@@ -33,7 +34,7 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   title: "Furma.tech v2 — The Workshop",
   description:
-    "Alternate UI/UX concept for Furma.tech: a warm, industrial-editorial studio showcase. 11 products, 0% VC, software that works.",
+    `Alternate UI/UX concept for Furma.tech: a warm, industrial-editorial studio showcase. ${V2_PROJECTS.length} products, 0% VC, software that works.`,
   robots: { index: false, follow: false },
 };
 

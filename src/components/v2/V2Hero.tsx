@@ -1,8 +1,19 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
+import { V2_PROJECTS, type V2Project } from "@/lib/v2-projects";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
+
+const stageCount = (status: V2Project["status"]) =>
+  V2_PROJECTS.filter((p) => p.status === status).length;
+
+const HERO_STATS = [
+  ["Products", V2_PROJECTS.length],
+  ["In development", stageCount("in-dev")],
+  ["In beta", stageCount("beta")],
+  ["Prototype", stageCount("prototype")],
+] as const;
 
 const lineVariants = {
   hidden: { y: "110%" },
@@ -106,8 +117,10 @@ export function V2Hero() {
             className="max-w-[42ch] text-[clamp(1rem,1.4vw,1.2rem)] leading-[1.55] font-medium text-[var(--v2-ink-60)]"
           >
             A bootstrapped studio forging{" "}
-            <span className="text-[var(--v2-ink)]">11 products</span> across AI,
-            SaaS, games and civic tech. No pitch decks. No burn rate.{" "}
+            <span className="text-[var(--v2-ink)]">
+              {V2_PROJECTS.length} products
+            </span>{" "}
+            across games, tools and civic tech. No pitch decks. No burn rate.{" "}
             <span className="v2-serif-accent text-[1.1em] text-[var(--v2-ink)]">
               Profitable before flashy.
             </span>
@@ -133,9 +146,9 @@ export function V2Hero() {
               </span>
             </a>
             <span className="v2-label hidden sm:block">
-              10 products
+              {V2_PROJECTS.length} products
               <br />
-              2 verticals
+              one workshop
             </span>
           </motion.div>
         </div>
@@ -147,12 +160,7 @@ export function V2Hero() {
           transition={{ duration: 0.8, delay: 1.3 }}
           className="mt-10 grid grid-cols-2 gap-px border-t border-[var(--v2-line)] pt-5 md:grid-cols-4"
         >
-          {[
-            ["Products", "11"],
-            ["In development", "04"],
-            ["Venture capital", "0%"],
-            ["Headcount", "Small on purpose"],
-          ].map(([label, value]) => (
+          {HERO_STATS.map(([label, value]) => (
             <div key={label} className="flex flex-col gap-1 pr-4">
               <span className="v2-label">{label}</span>
               <span className="font-[family-name:var(--v2-font-display)] text-[clamp(1.1rem,1.8vw,1.5rem)] font-bold tracking-[-0.01em] [font-stretch:110%]">

@@ -7,9 +7,9 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
+import { V2_PROJECTS } from "@/lib/v2-projects";
 
-const CREED =
-  "We don't chase unicorns. We forge tools that operators actually use — then charge money for them. Eleven products, two verticals, zero investors. Every line of code pays its rent.";
+const CREED = `We don't chase unicorns. We forge tools that operators actually use — then charge money for them. ${V2_PROJECTS.length} products, zero investors. Every line of code pays its rent.`;
 
 const PRINCIPLES = [
   {
