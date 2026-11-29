@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/putarenfe" },
   title: "Renfe — Furma.tech",
   description:
-    "A public Renfe reliability dashboard: delays, cancellations and skipped stops measured every day from the operator&apos;s own open-data feeds.",
+    "A public Renfe reliability dashboard: delays, cancellations and skipped stops measured every day from the operator's own open-data feeds.",
   openGraph: {
     title: "Renfe",
     description:

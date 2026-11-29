@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { Palette, ScanLine, SlidersHorizontal } from "lucide-react";
 import {
   ProjectLayout,
   ProjectHero,
   ProjectSection,
+  ProjectSectionHeader,
   ProjectFeatures,
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
@@ -12,10 +14,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/qart" },
   title: "QArt — AI QR Code Generator | Furma.tech",
   description:
-    "AI-generated QR codes that look like art. Transform any QR code into stunning visual art while maintaining full scannability.",
+    "QArt is in development: a QR code stays machine-readable while its visual treatment is generated and art-directed.",
   openGraph: {
     title: "QArt — AI QR Code Generator",
-    description: "AI-generated QR codes that look like art.",
+    description:
+      "A QR code stays scannable while its look is generated and art-directed.",
     images: [
       getOgImageUrl({
         title: "QArt",
@@ -28,16 +31,19 @@ export const metadata: Metadata = {
 
 const features = [
   {
-    title: "AI Art Generation",
-    desc: "Our AI creates unique, beautiful QR codes that look like commissioned artwork.",
+    icon: ScanLine,
+    title: "Scannability is the bar",
+    desc: "Every camera, print run and screen size is the acceptance test. Readability is what the generator is being built toward, not a shipped claim.",
   },
   {
-    title: "100% Scannable",
-    desc: "Every generated QR maintains full functionality. We guarantee readability.",
+    icon: Palette,
+    title: "The look is generated",
+    desc: "The idea: a plain QR code painted into a visual treatment — pattern, palette, texture — while the modules underneath stay machine-readable.",
   },
   {
-    title: "Brand Customization",
-    desc: "Match your brand colors, styles, and themes. Complete creative control.",
+    icon: SlidersHorizontal,
+    title: "Brand fit, art-directed",
+    desc: "Color, style and composition are what the art direction is for — a code that can carry a brand's look instead of fighting it.",
   },
 ];
 
@@ -47,24 +53,37 @@ export default function QArtPage() {
       <ProjectHero
         label="Marketing"
         title="QArt"
-        description="Transform any QR code into stunning visual art. AI-powered design generation while maintaining 100% scannability. Perfect for brands and marketing."
-        status={{ label: "In Development", variant: "beta" }}
+        description="A QR code stays machine-readable while its visual treatment is generated and art-directed — the quality bar is scannability first, brand fit second."
+        status={{ label: "In Development", variant: "soon" }}
         projectId="qart"
       />
 
       <ProjectSection>
         <ProjectFeatures
-          label="Features"
-          title="What you get"
+          label="Direction"
+          title="What the bar is"
           features={features}
         />
       </ProjectSection>
 
+      <ProjectSection variant="muted">
+        <ProjectSectionHeader
+          label="State"
+          title="In development"
+          description="QArt is being built now and is not public yet — there is no signup, no waitlist and no launch date to quote."
+        />
+        <p className="plastic-paragraph max-w-[62ch]">
+          The premise is narrow on purpose: a QR code remains machine-readable
+          while its visual treatment is generated. Everything on this page is
+          the quality bar being built toward, not a shipped capability.
+        </p>
+      </ProjectSection>
+
       <ProjectCTA
-        title="Be first in line"
-        description="AI-generated QR codes that look like art while maintaining 100% scannability. Request early access."
+        title="Not public yet"
+        description="QArt is in development. Write if you want to be told when it opens."
         primaryHref="/#contact?interest=qart"
-        primaryLabel="Request Access"
+        primaryLabel="Get updates"
         secondaryHref="/portfolio"
         secondaryLabel="Back to Portfolio"
       />

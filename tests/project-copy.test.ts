@@ -75,7 +75,7 @@ test("QArt home card says In Development", () => {
 test("QArt detail badge says In Development with no expired date", () => {
   assert.doesNotMatch(qartDetail, /Q2 2026/);
   assert.doesNotMatch(qartDetail, /Coming Soon/);
-  assert.match(qartDetail, /label: "In Development", variant: "beta"/);
+  assert.match(qartDetail, /label: "In Development", variant: "soon"/);
 });
 
 // FT-CONTENT-03: numeric marketing claims must read as labeled
@@ -179,4 +179,51 @@ test("Tic-tac-toe detail links the live game as inspectable proof", () => {
   assert.match(tttDetail, /liveUrlFor\("tic-tac-toe"\)/);
   assert.match(tttDetail, /href=\{LIVE\}/);
   assert.match(tttDetail, /Play a game/);
+});
+
+const putarenfeDetail = readFileSync(
+  new URL("../src/app/portfolio/putarenfe/page.tsx", import.meta.url),
+  "utf8",
+);
+
+test("QArt detail drops launch-page slogans and guarantees", () => {
+  for (const banned of [
+    /100% scannable/i,
+    /we guarantee readability/i,
+    /complete creative control/i,
+    /stunning/i,
+    /commissioned artwork/i,
+    /perfect for brands and marketing/i,
+    /be first in line/i,
+    /request access/i,
+  ]) {
+    assert.doesNotMatch(qartDetail, banned);
+  }
+});
+
+test("QArt detail states the not-public state like its in-dev siblings", () => {
+  assert.match(qartDetail, /label="State"/);
+  assert.match(qartDetail, /title="In development"/);
+  assert.match(qartDetail, /not public yet/i);
+});
+
+test("QArt copy frames scannability and brand fit as the bar being built", () => {
+  assert.match(qartDetail, /quality bar/i);
+});
+
+test("QArt CTA keeps the interest link but asks for updates", () => {
+  assert.match(qartDetail, /primaryHref="\/#contact\?interest=qart"/);
+  assert.match(qartDetail, /primaryLabel="Get updates"/);
+});
+
+test("Renfe metadata description carries a real apostrophe, not an entity", () => {
+  const metadata = putarenfeDetail.slice(
+    putarenfeDetail.indexOf("export const metadata"),
+    putarenfeDetail.indexOf(
+      "};",
+      putarenfeDetail.indexOf("export const metadata"),
+    ),
+  );
+  assert.doesNotMatch(metadata, /&apos;/);
+  assert.match(metadata, /operator's own open-data feeds/);
 });
