@@ -12,7 +12,6 @@ import {
   ProjectHero,
   ProjectSection,
   ProjectFeatures,
-  ProjectTrustRow,
   ProjectArchiveNotice,
 } from "@/components/ui/ProjectLayout";
 import { getOgImageUrl } from "@/lib/metadata";
@@ -21,11 +20,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: "restauManager — Restaurant Management | Furma.tech",
   description:
-    "Complete restaurant management platform with TheFork integration. Floor plans, reservations, and staff coordination.",
+    "restauManager was a planned restaurant operations platform — TheFork integration, floor plans, reservations, and staff coordination. Archived; kept for existing links.",
   openGraph: {
     title: "restauManager",
     description:
-      "Complete restaurant management platform with TheFork integration.",
+      "A planned restaurant operations platform with TheFork integration. Archived.",
     images: [
       getOgImageUrl({
         title: "restauManager",
@@ -40,32 +39,32 @@ const features = [
   {
     icon: Calendar,
     title: "TheFork Integration",
-    desc: "Real-time sync with TheFork. Reservations appear instantly. No more double bookings or manual entry.",
+    desc: "Designed to sync reservations with TheFork in real time — double-booking prevention and no manual entry were the goals.",
   },
   {
     icon: MapPin,
     title: "Floor Plan Editor",
-    desc: "Interactive drag-and-drop floor plan. Assign tables, track occupancy, and optimize seating in real-time.",
+    desc: "An interactive drag-and-drop floor plan was planned: assign tables, track occupancy, and optimize seating.",
   },
   {
     icon: Users,
     title: "Staff Coordination",
-    desc: "Assign sections, track service progress, and communicate with your team. Everyone stays in sync.",
+    desc: "Meant to assign sections, track service progress, and keep the team in sync.",
   },
   {
     icon: BarChart3,
     title: "Analytics Dashboard",
-    desc: "Track covers, revenue, peak hours, and customer preferences. Data-driven decisions for your restaurant.",
+    desc: "Planned to track covers, revenue, peak hours, and customer preferences.",
   },
   {
     icon: Clock,
     title: "Reservation Management",
-    desc: "View all reservations in one place. Filter by date, time, or party size. Send confirmations automatically.",
+    desc: "Designed to gather reservations in one place — filter by date, time, or party size, with automatic confirmations.",
   },
   {
     icon: Shield,
     title: "Customer Database",
-    desc: "Build your customer profile database. Track preferences, allergies, and visit history for personalized service.",
+    desc: "Intended to build customer profiles — preferences, allergies, visit history — for personalized service.",
   },
 ];
 
@@ -75,16 +74,20 @@ export default function RestauManagerPage() {
       <ProjectHero
         label="Hospitality"
         title="restauManager"
-        description="Complete restaurant management platform with TheFork integration. Floor plans, reservations, staff coordination, and analytics. Built for busy service, designed to scale."
+        description="restauManager was a planned restaurant operations platform — TheFork integration, an interactive floor plan, staff coordination, and analytics — designed for busy service. It never shipped; the archive below is the design record."
         status={{ label: "Archived", variant: "archived" }}
         projectId="restauramanager"
       >
         <ProjectArchiveNotice />
-        <ProjectTrustRow items={["TheFork ready", "EU based", "GDPR compliant"]} />
       </ProjectHero>
 
       <ProjectSection>
-        <ProjectFeatures label="Features" title="Everything you need" features={features} />
+        <ProjectFeatures
+          label="Archive"
+          title="What it was"
+          description="The feature set as it stood when the project was last active."
+          features={features}
+        />
       </ProjectSection>
     </ProjectLayout>
   );

@@ -16,7 +16,6 @@ import {
   ProjectSection,
   ProjectSectionHeader,
   ProjectFeatures,
-  ProjectStats,
   ProjectArchiveNotice,
 } from "@/components/ui/ProjectLayout";
 import { StaggerReveal } from "@/components/motion/StaggerReveal";
@@ -26,10 +25,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: "Aitlas — AI agent platform | Furma.tech",
   description:
-    "A modular agentic operating system. Nova workspace, Nexus runtime, and an Agents marketplace for autonomous workflows. BYOK architecture.",
+    "Aitlas was a planned agentic operating system — a Nova workspace, a Nexus runtime, and an agents marketplace designed around bring-your-own-keys and MCP. Archived; the pages remain for existing links.",
   openGraph: {
     title: "Aitlas — AI agent platform",
-    description: "A modular agentic operating system for autonomous workflows.",
+    description:
+      "A planned agentic operating system: Nova workspace, Nexus runtime, and an agents marketplace. Archived before launch.",
     images: [
       getOgImageUrl({
         title: "Aitlas",
@@ -46,7 +46,7 @@ const pillars = [
     name: "Nova",
     tagline: "AI Workspace",
     description:
-      "Your AI command center. Bring your own API keys and access multiple LLM providers without vendor lock-in.",
+      "The planned AI command center: bring your own API keys and reach multiple LLM providers without vendor lock-in.",
     features: ["BYOK Architecture", "Multi-Provider", "MCP Tools", "Persistent Threads"],
     status: "Archived",
     href: "/portfolio/aitlas/nova",
@@ -56,8 +56,8 @@ const pillars = [
     name: "Nexus",
     tagline: "Agent Runtime",
     description:
-      "Durable execution for autonomous agents. Run long-running tasks without server timeouts.",
-    features: ["No Timeouts", "State Persistence", "Task Queue", "MCP Compatible"],
+      "The planned durable runtime for autonomous agents, designed to run long tasks outside serverless request limits.",
+    features: ["Durable Execution", "State Persistence", "Task Queue", "MCP Compatible"],
     status: "Archived",
     href: "/portfolio/aitlas/nexus",
   },
@@ -77,30 +77,23 @@ const principles = [
   {
     icon: Key,
     title: "Bring Your Own Keys",
-    desc: "You control your API keys. We never touch your tokens.",
+    desc: "The design kept API keys with the user — Furma was never meant to touch tokens.",
   },
   {
     icon: Shield,
     title: "Self-Hosted by Design",
-    desc: "Every component designed for self-hosting.",
+    desc: "Every component was intended to run on infrastructure the team controlled.",
   },
   {
     icon: Cloud,
     title: "MCP Protocol",
-    desc: "Connect any tool, any agent, any provider.",
+    desc: "The plan was to connect any tool, any agent, any provider through MCP.",
   },
   {
     icon: Cpu,
     title: "Durable Execution",
-    desc: "Long-running tasks survive restarts.",
+    desc: "Long-running tasks were meant to survive restarts.",
   },
-];
-
-const stats = [
-  { value: "3", label: "Core Products" },
-  { value: "BYOK", label: "Ownership" },
-  { value: "0%", label: "Vendor Lock" },
-  { value: "MCP", label: "Native" },
 ];
 
 export default function AitlasPage() {
@@ -109,33 +102,26 @@ export default function AitlasPage() {
       <ProjectHero
         label="AI Infrastructure"
         title="Aitlas"
-        description="A modular agentic operating system where you own your keys, connect tools via MCP, and run autonomous agents without trust compromises."
+        description="Aitlas was a planned modular agentic operating system — a place to own your keys, connect tools via MCP, and run autonomous agents without trust compromises. It never shipped; what remains is the design record."
         status={{ label: "Archived", variant: "archived" }}
         projectId="aitlas"
       >
         <ProjectArchiveNotice />
         <div className="flex flex-wrap items-center gap-6 mt-6">
           <Link
-            href="/portfolio/aitlas/nova"
-            className="plastic-cta motion-link"
-          >
-            Explore Nova
-            <ArrowRight className="w-3 h-3" aria-hidden />
-          </Link>
-          <Link
             href="#pillars"
             className="plastic-label motion-link-subtle hover:text-foreground"
           >
-            View architecture
+            Read the pillar archives
           </Link>
         </div>
-        <ProjectStats stats={stats} />
       </ProjectHero>
 
       <ProjectSection>
         <ProjectFeatures
-          label="Architecture"
-          title="Built for ownership."
+          label="Archive"
+          title="What it was designed around"
+          description="Four principles shaped the Aitlas concept before it was shelved."
           features={principles}
           columns={4}
         />
@@ -143,9 +129,9 @@ export default function AitlasPage() {
 
       <ProjectSection id="pillars">
         <ProjectSectionHeader
-          label="Products"
-          title="Three pillars."
-          description="Nova for conversation, Nexus for execution, Agents for specialization. Each works standalone. Together they're an operating system."
+          label="Archive"
+          title="Three pillars, none shipped"
+          description="Nova for conversation, Nexus for execution, Agents for specialization. Each was designed to work standalone and together as an operating system — the plan is what remains."
         />
 
         <StaggerReveal className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-foreground/10 border border-foreground/10">
@@ -188,8 +174,8 @@ export default function AitlasPage() {
                 ))}
               </ul>
 
-              <span className="inline-flex items-center gap-2 plastic-cta motion-link">
-                View details
+              <span className="inline-flex items-center gap-2 plastic-label motion-link-subtle group-hover:text-foreground transition-colors">
+                Read the {product.name} archive
                 <ArrowRight className="w-3 h-3" aria-hidden />
               </span>
             </Link>

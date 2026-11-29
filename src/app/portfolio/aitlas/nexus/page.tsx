@@ -20,7 +20,6 @@ import {
   ProjectSection,
   ProjectSectionHeader,
   ProjectFeatures,
-  ProjectStats,
   ProjectArchiveNotice,
 } from "@/components/ui/ProjectLayout";
 import { StaggerReveal } from "@/components/motion/StaggerReveal";
@@ -30,11 +29,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: "Nexus — Durable Agent Runtime | Aitlas | Furma.tech",
   description:
-    "Execute long-running autonomous AI tasks without server timeouts. Built for reliable, production-grade workflows.",
+    "Nexus was the planned durable runtime for Aitlas agents — designed to execute long-running autonomous tasks outside serverless request limits. Archived before launch.",
   openGraph: {
     title: "Nexus — Agent Runtime",
     description:
-      "Execute long-running autonomous AI tasks without server timeouts.",
+      "A planned durable runtime for long-running autonomous AI tasks. Archived.",
     images: [
       getOgImageUrl({
         title: "Nexus",
@@ -49,32 +48,32 @@ const features = [
   {
     icon: RefreshCcw,
     title: "Durable Execution",
-    desc: "Tasks survive server restarts, cold starts, and timeouts. Your agents pick up exactly where they left off.",
+    desc: "Designed so tasks would survive server restarts, cold starts, and timeouts, resuming where they left off.",
   },
   {
     icon: Workflow,
     title: "Task Queue",
-    desc: "Enqueue tasks with priorities. Scale from one agent to hundreds without infrastructure changes.",
+    desc: "Planned to enqueue tasks with priorities and scale from one agent to hundreds without infrastructure changes.",
   },
   {
     icon: Database,
     title: "State Persistence",
-    desc: "Full conversation history, tool states, and context persist across sessions automatically.",
+    desc: "Designed to persist full conversation history, tool states, and context across sessions.",
   },
   {
     icon: Clock,
-    title: "No Timeouts",
-    desc: "Run tasks for hours or days. Vercel's 60s limit doesn't apply to Nexus workers.",
+    title: "Long-Running Tasks",
+    desc: "The design goal was tasks measured in hours or days, outside the reach of a serverless request timeout.",
   },
   {
     icon: Shield,
-    title: "Production Ready",
-    desc: "Built for reliability. Automatic retries, error handling, and state recovery.",
+    title: "Reliability by Design",
+    desc: "Automatic retries, error handling, and state recovery were the intended behaviors — goals, not shipped guarantees.",
   },
   {
     icon: Zap,
     title: "MCP Native",
-    desc: "Seamlessly integrates with Nova and Agents. Connect tools and data sources via MCP.",
+    desc: "Designed to integrate with Nova and Agents, connecting tools and data sources via MCP.",
   },
 ];
 
@@ -82,22 +81,22 @@ const howItWorks = [
   {
     step: "01",
     title: "Submit Task",
-    desc: "Your app sends a task to Nexus via API. Task enters PENDING state.",
+    desc: "An app was meant to send a task to Nexus via API, entering a PENDING state.",
   },
   {
     step: "02",
     title: "Queue & Execute",
-    desc: "Nexus worker picks up the task. Decrypts BYOK key. Executes LLM/MCP logic.",
+    desc: "A Nexus worker would pick up the task, decrypt the BYOK key, and execute the LLM/MCP logic.",
   },
   {
     step: "03",
     title: "State Updates",
-    desc: "Task state persists to PostgreSQL. COMPLETED when finished.",
+    desc: "Task state was designed to persist to PostgreSQL, marked COMPLETED at the end.",
   },
   {
     step: "04",
     title: "Results Delivered",
-    desc: "Your app polls or receives webhook. Results ready for use.",
+    desc: "The app would poll or receive a webhook with the results.",
   },
 ];
 
@@ -105,22 +104,22 @@ const useCases = [
   {
     icon: Search,
     title: "Research Agents",
-    desc: "Run deep research tasks that take hours. Nexus keeps the agent running while you sleep.",
+    desc: "The intended use: deep research tasks measured in hours, with the agent meant to keep running.",
   },
   {
     icon: Mail,
     title: "Support Automation",
-    desc: "Process ticket queues in the background. Handle dozens of concurrent conversations.",
+    desc: "Planned to process ticket queues in the background, many conversations at once.",
   },
   {
     icon: Code2,
     title: "Code Review",
-    desc: "Automated PR reviews with dual-LLM verification. Run overnight for large codebases.",
+    desc: "Meant to run automated PR reviews with dual-LLM verification, including overnight runs.",
   },
   {
     icon: Terminal,
     title: "Data Pipelines",
-    desc: "ETL workflows with AI. Extract, transform, and load data across multiple sources.",
+    desc: "Designed for ETL workflows with AI across multiple sources.",
   },
 ];
 
@@ -130,19 +129,13 @@ const architecture = [
   { icon: Database, title: "PostgreSQL", desc: "State Persistence" },
 ];
 
-const stats = [
-  { value: "∞", label: "No Timeouts" },
-  { value: "100%", label: "State Safe" },
-  { value: "MCP", label: "Native" },
-];
-
 export default function NexusPage() {
   return (
     <ProjectLayout>
       <ProjectHero
         label="Aitlas Runtime"
         title="Nexus Runtime"
-        description="Durable execution for autonomous AI agents. Run long-running tasks without server timeouts. Built for production-grade reliability."
+        description="Nexus was the planned durable runtime for Aitlas agents — designed to execute long-running autonomous tasks outside serverless request limits. It never shipped; the archive below is the design record."
         status={{ label: "Archived", variant: "archived" }}
         projectId="aitlas"
       >
@@ -152,16 +145,16 @@ export default function NexusPage() {
             href="#how-it-works"
             className="plastic-label motion-link-subtle hover:text-foreground"
           >
-            How it works
+            See the intended flow
           </Link>
         </div>
-        <ProjectStats stats={stats} className="md:grid-cols-3" />
       </ProjectHero>
 
       <ProjectSection>
         <ProjectFeatures
-          label="Architecture"
-          title="Built for ownership."
+          label="Design"
+          title="The intended architecture"
+          description="Three components were meant to carry the runtime."
           features={architecture}
           columns={3}
         />
@@ -180,14 +173,17 @@ export default function NexusPage() {
 
       <ProjectSection variant="muted">
         <ProjectFeatures
-          label="Features"
-          title="Built for reliability"
+          label="Archive"
+          title="What it was designed to do"
           features={features}
         />
       </ProjectSection>
 
       <ProjectSection id="how-it-works">
-        <ProjectSectionHeader label="How It Works" title="Simple architecture" />
+        <ProjectSectionHeader
+          label="Archive"
+          title="How it was meant to work"
+        />
         <StaggerReveal className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-foreground/10 border border-foreground/10">
           {howItWorks.map((step) => (
             <div key={step.step} className="motion-card bg-background p-6 md:p-8">
@@ -205,8 +201,8 @@ export default function NexusPage() {
 
       <ProjectSection variant="muted">
         <ProjectFeatures
-          label="Use Cases"
-          title="What you can build"
+          label="Archive"
+          title="What it was meant to run"
           features={useCases}
           columns={2}
         />

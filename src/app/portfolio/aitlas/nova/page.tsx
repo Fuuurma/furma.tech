@@ -4,7 +4,6 @@ import {
   Brain,
   Zap,
   Shield,
-  AlertCircle,
   Monitor,
   Smartphone,
   Globe,
@@ -14,7 +13,6 @@ import {
   Code,
   FileText,
   Settings,
-  CheckCircle2,
 } from "lucide-react";
 import {
   ProjectLayout,
@@ -26,17 +24,16 @@ import {
 } from "@/components/ui/ProjectLayout";
 import { StaggerReveal } from "@/components/motion/StaggerReveal";
 import { getOgImageUrl } from "@/lib/metadata";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: "Nova — AI Workspace | Aitlas | Furma.tech",
   description:
-    "Your AI command center. Bring your own API keys and access multiple LLM providers without vendor lock-in.",
+    "Nova was the planned AI workspace within Aitlas — a single interface designed to reach multiple LLM providers through bring-your-own-keys. Archived before launch.",
   openGraph: {
     title: "Nova — AI Workspace",
     description:
-      "Your AI command center. Bring your own API keys and access multiple LLM providers.",
+      "A planned AI workspace: bring-your-own-keys access to multiple LLM providers. Archived.",
     images: [
       getOgImageUrl({
         title: "Nova",
@@ -51,63 +48,63 @@ const features = [
   {
     icon: Key,
     title: "Bring Your Own Keys",
-    desc: "Connect your OpenAI, Anthropic, or DeepSeek API keys directly. We never store or profit from your tokens.",
+    desc: "Designed to connect OpenAI, Anthropic, or DeepSeek keys directly — Furma was never meant to store or profit from tokens.",
   },
   {
     icon: Cloud,
     title: "Multi-Provider Support",
-    desc: "Switch between GPT-4, Claude, and other models seamlessly. One interface, all your preferred AI providers.",
+    desc: "Planned to switch between GPT-4, Claude, and other models through one interface.",
   },
   {
     icon: Zap,
     title: "MCP Tool Integration",
-    desc: "Connect specialized agents via Model Context Protocol. Extend Nova's capabilities on demand.",
+    desc: "Designed to connect specialized agents via the Model Context Protocol and extend Nova on demand.",
   },
   {
     icon: MessageSquare,
     title: "Persistent Threads",
-    desc: "Your conversations are saved and organized. Pick up right where you left off, anytime.",
+    desc: "Conversations were meant to be saved and organized, picking up where the user left off.",
   },
   {
     icon: Brain,
     title: "Agentic Mode",
-    desc: "Enable autonomous AI behavior. Set tasks, define goals, and watch Nova execute complex workflows.",
+    desc: "An intended autonomous mode: set tasks, define goals, let the workspace execute complex workflows.",
   },
   {
     icon: Shield,
     title: "Zero Token Liability",
-    desc: "You pay your provider directly. Furma never marks up API costs or profits from your usage.",
+    desc: "The plan was for users to pay providers directly, with no markup on API costs.",
   },
 ];
 
 const providers = [
-  { name: "GPT-4 / Codex", provider: "OpenAI", status: "available" as const },
-  { name: "Claude 3", provider: "Anthropic", status: "available" as const },
-  { name: "DeepSeek Coder", provider: "DeepSeek", status: "available" as const },
-  { name: "Llama 3", provider: "Meta", status: "coming" as const },
+  { name: "GPT-4 / Codex", provider: "OpenAI" },
+  { name: "Claude 3", provider: "Anthropic" },
+  { name: "DeepSeek Coder", provider: "DeepSeek" },
+  { name: "Llama 3", provider: "Meta" },
 ];
 
 const useCases = [
   {
     icon: Code,
     title: "Code Assistant",
-    desc: "Debug, refactor, and write code with Claude Code or GPT-4. Full repository context support.",
+    desc: "The intended use: debug, refactor, and write code with Claude or GPT-4, with repository context.",
   },
   {
     icon: FileText,
     title: "Research & Writing",
-    desc: "Analyze documents, summarize papers, and draft content with your preferred model and tone.",
+    desc: "Planned for analyzing documents, summarizing papers, and drafting content.",
   },
   {
     icon: Settings,
     title: "Agent Workflows",
-    desc: "Delegate multi-step tasks to autonomous agents. Connect tools, define goals, execute.",
+    desc: "Meant to delegate multi-step tasks to autonomous agents — connect tools, define goals, execute.",
   },
 ];
 
 const devices = [
-  { icon: Monitor, title: "Desktop", desc: "Full-featured web app" },
-  { icon: Smartphone, title: "Mobile", desc: "Responsive design" },
+  { icon: Monitor, title: "Desktop", desc: "Planned as a full-featured web app" },
+  { icon: Smartphone, title: "Mobile", desc: "Responsive design was the intent" },
   { icon: Globe, title: "Any Browser", desc: "Chrome, Safari, Firefox" },
 ];
 
@@ -117,25 +114,26 @@ export default function NovaPage() {
       <ProjectHero
         label="AI Workspace"
         title="Nova Workspace"
-        description="The unified AI workspace where you bring your own API keys and access multiple LLM providers without vendor lock-in. One interface, infinite possibilities."
+        description="Nova was the planned AI workspace for Aitlas — a single interface designed to reach multiple LLM providers through bring-your-own-keys, without vendor lock-in. It never shipped; the archive below is the design record."
         status={{ label: "Archived", variant: "archived" }}
         projectId="aitlas"
       >
         <ProjectArchiveNotice />
         <div className="flex flex-wrap items-center gap-6 mt-6">
           <Link
-            href="#features"
+            href="#archive"
             className="plastic-label motion-link-subtle hover:text-foreground"
           >
-            See features
+            Read the archive
           </Link>
         </div>
       </ProjectHero>
 
-      <ProjectSection variant="muted">
+      <ProjectSection variant="muted" id="archive">
         <ProjectSectionHeader
-          label="Supported Providers"
-          title="Connect your favorite AI"
+          label="Archive"
+          title="The providers it was designed around"
+          description="The target roster at archival — planned integrations, not a shipped availability board."
         />
         <StaggerReveal className="grid grid-cols-2 md:grid-cols-4 gap-px bg-foreground/10 border border-foreground/10">
           {providers.map((provider) => (
@@ -143,53 +141,36 @@ export default function NovaPage() {
               key={provider.name}
               className="motion-card bg-background p-6 text-center"
             >
-              <div className="w-5 h-5 mx-auto mb-4 text-foreground/45">
-                {provider.status === "available" ? (
-                  <CheckCircle2 className="w-full h-full" strokeWidth={1.5} aria-hidden />
-                ) : (
-                  <AlertCircle className="w-full h-full" strokeWidth={1.5} aria-hidden />
-                )}
-              </div>
               <div className="font-sans text-body font-semibold tracking-tight mb-1">
                 {provider.name}
               </div>
-              <div className="plastic-label mb-3">{provider.provider}</div>
-              <span
-                className={cn(
-                  "plastic-label",
-                  provider.status === "available"
-                    ? "text-foreground"
-                    : "text-foreground/60",
-                )}
-              >
-                {provider.status === "available" ? "Available" : "Coming soon"}
-              </span>
+              <div className="plastic-label">{provider.provider}</div>
             </div>
           ))}
         </StaggerReveal>
       </ProjectSection>
 
-      <ProjectSection id="features">
+      <ProjectSection>
         <ProjectFeatures
-          label="Features"
-          title="Everything you need"
+          label="Archive"
+          title="What it was designed to do"
           features={features}
         />
       </ProjectSection>
 
       <ProjectSection variant="muted">
         <ProjectFeatures
-          label="Use Cases"
-          title="Built for every workflow"
+          label="Archive"
+          title="The workflows it was meant for"
           features={useCases}
         />
       </ProjectSection>
 
       <ProjectSection>
         <ProjectFeatures
-          label="Availability"
-          title="Works everywhere"
-          description="Nova was designed to run on desktop and mobile, in any modern browser."
+          label="Archive"
+          title="Where it was meant to run"
+          description="Nova was intended to run on desktop and mobile, in any modern browser."
           features={devices}
         />
       </ProjectSection>

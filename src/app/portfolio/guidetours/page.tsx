@@ -13,7 +13,6 @@ import {
   ProjectSection,
   ProjectSectionHeader,
   ProjectFeatures,
-  ProjectTrustRow,
   ProjectArchiveNotice,
 } from "@/components/ui/ProjectLayout";
 import { StaggerReveal } from "@/components/motion/StaggerReveal";
@@ -23,11 +22,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: "GuideTours — Tour Operator Platform | Furma.tech",
   description:
-    "Multi-tenant SaaS for tour operators. CRM, staff scheduling, real-time availability, Viator & GetYourGuide sync.",
+    "GuideTours was a planned multi-tenant SaaS platform for tour operators — CRM, staff scheduling, and OTA integrations. Archived; kept for existing links.",
   openGraph: {
     title: "GuideTours",
     description:
-      "Multi-tenant SaaS for tour operators with CRM and OTA integrations.",
+      "A planned multi-tenant SaaS platform for tour operators. Archived.",
     images: [
       getOgImageUrl({
         title: "GuideTours",
@@ -42,32 +41,32 @@ const features = [
   {
     icon: Globe,
     title: "Multi-Platform Sync",
-    desc: "Connect with Viator, GetYourGuide, Airbnb Experiences, TripAdvisor, Klook, Booking.com, Expedia. Real-time availability across all.",
+    desc: "Designed to connect Viator, GetYourGuide, Airbnb Experiences, TripAdvisor, Klook, Booking.com, and Expedia — real-time availability was the goal.",
   },
   {
     icon: Calendar,
     title: "Smart Calendar",
-    desc: "Never double-book again. Day/week/month views with real-time availability updates across all connected platforms.",
+    desc: "Meant to prevent double-booking: day, week, and month views with availability updates across connected platforms.",
   },
   {
     icon: MapPin,
     title: "Route Management",
-    desc: "Plan routes, manage stops, and optimize logistics. Fleet/vehicle assignments and real-time tracking.",
+    desc: "Planned route planning with stops, logistics optimization, fleet assignments, and tracking.",
   },
   {
     icon: Target,
     title: "CRM & Guest Profiles",
-    desc: "Customer lifecycle management with loyalty programs, VIP auto-upgrade, segmentation, and Excel export.",
+    desc: "Intended customer lifecycle management — loyalty programs, VIP upgrades, segmentation, and export.",
   },
   {
     icon: TrendingUp,
     title: "Staff Scheduling",
-    desc: "Guide management, tour scheduling, vacation approval workflow, and shift management.",
+    desc: "Designed for guide management, tour scheduling, vacation approval workflows, and shift management.",
   },
   {
     icon: Shield,
     title: "Stripe Payments",
-    desc: "Factory pattern for multiple payment providers. Secure checkout with automatic reconciliation.",
+    desc: "A planned factory pattern for multiple payment providers, with secure checkout and reconciliation.",
   },
 ];
 
@@ -86,23 +85,27 @@ export default function GuideToursPage() {
       <ProjectHero
         label="Tourism"
         title="GuideTours"
-        description="Multi-tenant SaaS platform for tour operators. CRM, staff scheduling, real-time availability, and OTA integrations. Built for operators, designed to scale worldwide."
+        description="GuideTours was a planned multi-tenant SaaS platform for tour operators — CRM, staff scheduling, real-time availability, and OTA integrations. It never shipped; the archive below is the design record."
         status={{ label: "Archived", variant: "archived" }}
         projectId="guidetours"
       >
         <ProjectArchiveNotice />
-        <ProjectTrustRow items={["Viator ready", "EU based", "GDPR compliant"]} />
       </ProjectHero>
 
       <ProjectSection>
-        <ProjectFeatures label="Features" title="Everything you need" features={features} />
+        <ProjectFeatures
+          label="Archive"
+          title="What it was"
+          description="The feature set as it stood when the project was last active."
+          features={features}
+        />
       </ProjectSection>
 
       <ProjectSection variant="muted">
         <ProjectSectionHeader
-          label="Integrations"
-          title="Connect everywhere"
-          description="Sync with the world's biggest tour marketplaces in real-time."
+          label="Archive"
+          title="The marketplaces it was meant to reach"
+          description="The OTA roster the platform was designed to sync with — planned integrations, not live connections."
         />
         <StaggerReveal className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px bg-foreground/10 border border-foreground/10">
           {integrations.map((integration) => (
