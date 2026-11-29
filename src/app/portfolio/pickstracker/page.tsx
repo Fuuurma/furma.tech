@@ -6,18 +6,18 @@ import { getOgImageUrl } from '@/lib/metadata';
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: 'PicksTracker — Furma.tech',
-  description: 'Track your sports predictions, compete with friends, and build your track record with social prediction features.',
+  description: 'PicksTracker was a planned sports-prediction tracker — picks, social competition, and accuracy analytics. Archived; kept for existing links.',
   openGraph: {
     title: 'PicksTracker',
-    description: 'Sports pick tracking with social predictions and competition.',
+    description: 'A planned sports-prediction tracker with social competition. Archived.',
     images: [getOgImageUrl({ title: 'PicksTracker', subtitle: 'Sports Predictions', variant: 'product' })],
   },
 };
 
 const highlights = [
-  { icon: Trophy, title: 'Pick Tracking', desc: 'Track predictions across NFL, NBA, football, and more with a detailed accuracy dashboard.' },
-  { icon: Users, title: 'Social Competition', desc: 'Compete with friends on prediction accuracy. Leaderboards, streaks, and bragging rights.' },
-  { icon: TrendingUp, title: 'Analytics Engine', desc: 'Detailed stats on your prediction history, win rate, and best-performing sports.' },
+  { icon: Trophy, title: 'Pick Tracking', desc: 'Designed to track predictions across multiple sports with an accuracy dashboard.' },
+  { icon: Users, title: 'Social Competition', desc: 'Planned competition with friends on prediction accuracy — leaderboards and streaks.' },
+  { icon: TrendingUp, title: 'Analytics Engine', desc: 'Intended to provide detailed stats on prediction history, win rate, and performance by sport.' },
 ];
 
 export default function PicksTrackerPage() {
@@ -26,7 +26,7 @@ export default function PicksTrackerPage() {
       <ProjectHero
         label="Sports"
         title="PicksTracker"
-        description="Track your sports predictions across multiple sports, compete with friends, and build your track record with detailed analytics and social prediction features."
+        description="PicksTracker was an attempt at social sports prediction — tracking picks across leagues, competing with friends, and reviewing accuracy over time. It was archived before it shipped; the archive below is the design record."
         status={{ label: 'Archived', variant: 'archived' }}
         projectId="pickstracker"
       >

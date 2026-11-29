@@ -93,3 +93,38 @@ test("each rich archive page carries an Archive-labelled section", () => {
     );
   }
 });
+
+test("archived pages frame their metadata description as an archive", () => {
+  const framed = archivedPageFiles().flatMap((file) => {
+    const match = readFileSync(file, "utf8").match(/description:\s*'([^']+)'/);
+    return match ? [{ file, description: match[1] }] : [];
+  });
+  assert.ok(framed.length > 0, "no archived page exposes a metadata description");
+  for (const { file, description } of framed) {
+    assert.ok(
+      description.includes("Archived"),
+      `${file} metadata description is not framed as an archive`,
+    );
+    assert.ok(
+      description.includes(" was "),
+      `${file} metadata description is not past tense`,
+    );
+    assert.ok(
+      !/\d/.test(description),
+      `${file} metadata description carries an invented quantity`,
+    );
+  }
+});
+
+test("archived pages carry no present-tense hero pitch", () => {
+  for (const file of archivedPageFiles()) {
+    const source = readFileSync(file, "utf8");
+    const hero = source.slice(source.indexOf("<ProjectHero"));
+    const description = hero.match(/description="([^"]+)"/)?.[1];
+    assert.ok(description, `${file} ProjectHero is missing a description`);
+    assert.ok(
+      description.includes("was") || description.includes("planned"),
+      `${file} hero description still pitches the project in the present tense`,
+    );
+  }
+});

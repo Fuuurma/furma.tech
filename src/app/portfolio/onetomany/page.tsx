@@ -6,18 +6,18 @@ import { getOgImageUrl } from '@/lib/metadata';
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: 'OneToMany — Furma.tech',
-  description: 'Goal-oriented social platform. Create missions with numeric targets, post evidence, community voting validates progress.',
+  description: 'OneToMany was a planned goal-tracking social platform — numeric targets, evidence posts, and community validation. Archived; kept for existing links.',
   openGraph: {
     title: 'OneToMany',
-    description: 'Goal-oriented social platform with numeric targets and community validation.',
+    description: 'A planned goal-tracking social platform with community validation. Archived.',
     images: [getOgImageUrl({ title: 'OneToMany', subtitle: 'Goal Tracking', variant: 'product' })],
   },
 };
 
 const highlights = [
-  { icon: Target, title: 'Numeric Goals', desc: 'Create missions with real targets — "Drink 100 Beers", "Complete 1000 Reps". Numbers don\'t lie.' },
-  { icon: Users, title: 'Community Validation', desc: 'Members verify progress through evidence posts and community voting. Social accountability.' },
-  { icon: Trophy, title: 'Achievement System', desc: 'Track milestones, earn badges, and celebrate reaching your targets together.' },
+  { icon: Target, title: 'Numeric Goals', desc: 'Designed for missions with numeric targets — a shared count the group works toward.' },
+  { icon: Users, title: 'Community Validation', desc: 'Planned to have members verify progress through evidence posts and community voting.' },
+  { icon: Trophy, title: 'Achievement System', desc: 'Meant to track milestones and badges as groups reached their targets.' },
 ];
 
 export default function OneToManyPage() {
@@ -26,7 +26,7 @@ export default function OneToManyPage() {
       <ProjectHero
         label="Productivity"
         title="OneToMany"
-        description="A goal-oriented social platform where users create groups with numeric targets (e.g., 'Drink 100 Beers', 'Complete 1000 Reps'). Members contribute toward goals through validated posts with community voting and approval mechanisms."
+        description="OneToMany was an attempt at goal-oriented social accountability — missions with numeric targets, evidence posts, and community voting. It was archived before it shipped; the archive below is the design record."
         status={{ label: 'Archived', variant: 'archived' }}
         projectId="onetomany"
       >

@@ -6,18 +6,18 @@ import { getOgImageUrl } from '@/lib/metadata';
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: 'OpenGovern — Furma.tech',
-  description: 'Decentralized governance via polls, forums (Agora), and discussions. Community decision-making made transparent.',
+  description: 'OpenGovern was a planned civic-governance platform — polls, forums, and discussions for community decision-making. Archived; kept for existing links.',
   openGraph: {
     title: 'OpenGovern',
-    description: 'Decentralized governance via polls, forums, and discussions.',
+    description: 'A planned civic-governance platform with polls and forums. Archived.',
     images: [getOgImageUrl({ title: 'OpenGovern', subtitle: 'Direct Democracy', variant: 'product' })],
   },
 };
 
 const highlights = [
-  { icon: MessageSquare, title: 'Agora Forums', desc: 'Structured discussions that lead to actionable outcomes, not just hot takes.' },
-  { icon: Vote, title: 'Community Polls', desc: 'Transparent voting with real outcomes. Every voice weighted, every decision tracked.' },
-  { icon: Building2, title: 'Municipal Ready', desc: 'Designed for real civic engagement. From neighborhood to city-wide governance.' },
+  { icon: MessageSquare, title: 'Agora Forums', desc: 'Designed as structured discussions intended to lead to actionable outcomes.' },
+  { icon: Vote, title: 'Community Polls', desc: 'Planned transparent voting where every voice was weighted and decisions tracked.' },
+  { icon: Building2, title: 'Municipal Governance', desc: 'Intended for civic engagement from neighborhood to city-wide governance.' },
 ];
 
 export default function OpenGovernPage() {
@@ -26,7 +26,7 @@ export default function OpenGovernPage() {
       <ProjectHero
         label="Civic Tech"
         title="OpenGovern"
-        description="A governance platform where communities make decisions together through polls, forums (Agora), and meaningful discussions — unlike traditional social media's hot takes."
+        description="OpenGovern was an attempt at community decision-making — polls, forums, and discussions designed for civic engagement. It was archived before it shipped; the archive below is the design record."
         status={{ label: 'Archived', variant: 'archived' }}
         projectId="opengovern"
       >
