@@ -44,7 +44,8 @@ test("detail CTA matches the live beta (the door is the game)", () => {
   // It is playable in public, so the page's action is the game itself — not a
   // mailing list for a product a stranger can already open.
   assert.match(detailPage, /status=\{\{ label: "Beta"/);
-  assert.match(detailPage, /primaryHref="https:\/\/tic-tac-toe-1ou\.pages\.dev"/);
+  assert.match(detailPage, /const LIVE = liveUrlFor\("tic-tac-toe"\)/);
+  assert.match(detailPage, /primaryHref=\{LIVE\}/);
   assert.match(detailPage, /primaryLabel="Play Tic-Tac-Toe Disappear"/);
   assert.doesNotMatch(detailPage, /Get updates/);
 });
@@ -175,6 +176,7 @@ test("Portfolio list preview labels the artwork as a concept visual", () => {
 });
 
 test("Tic-tac-toe detail links the live game as inspectable proof", () => {
-  assert.match(tttDetail, /tic-tac-toe-1ou\.pages\.dev/);
+  assert.match(tttDetail, /liveUrlFor\("tic-tac-toe"\)/);
+  assert.match(tttDetail, /href=\{LIVE\}/);
   assert.match(tttDetail, /Play a game/);
 });

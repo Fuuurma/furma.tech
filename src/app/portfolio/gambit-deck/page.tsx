@@ -9,6 +9,7 @@ import {
   ProjectFeatures,
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
+import { liveUrlFor } from "@/lib/home-projects";
 import { getOgImageUrl } from "@/lib/metadata";
 
 export const metadata: Metadata = {
@@ -48,9 +49,11 @@ const features = [
   },
 ];
 
+const LIVE = liveUrlFor("gambit-deck");
+
 export default function GambitDeckPage() {
   return (
-    <ProjectLayout live={{ href: "https://gambit-deck.pages.dev", label: "Play" }}>
+    <ProjectLayout live={{ href: LIVE, label: "Play" }}>
       <ProjectHero
         label="Games"
         title="Gambit Deck"
@@ -67,7 +70,7 @@ export default function GambitDeckPage() {
       >
         <p className="mt-6">
           <a
-            href="https://gambit-deck.pages.dev"
+            href={LIVE}
             target="_blank"
             rel="noreferrer"
             className="plastic-open"
@@ -100,7 +103,7 @@ export default function GambitDeckPage() {
       <ProjectCTA
         title="Take a hand"
         description="Open the deck in the browser and play a turn — no account needed."
-        primaryHref="https://gambit-deck.pages.dev"
+        primaryHref={LIVE}
         primaryLabel="Play Gambit Deck"
         secondaryHref="/portfolio"
         secondaryLabel="Back to Portfolio"

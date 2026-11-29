@@ -185,3 +185,11 @@ export const ALL_PROJECTS: HomeProject[] = [
   ...HOME_PROJECTS,
   ...ARCHIVED_PROJECTS,
 ];
+
+export function liveUrlFor(id: string): string {
+  const live = HOME_PROJECTS.find((p) => p.id === id)?.live;
+  if (!live) {
+    throw new Error(`liveUrlFor: project "${id}" has no live URL`);
+  }
+  return live;
+}
