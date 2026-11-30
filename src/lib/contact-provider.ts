@@ -68,8 +68,8 @@ export interface SubmissionResult {
 
 /**
  * Resolve the durable provider from an environment. Pure + deterministic so it
- * can be unit-tested with an injected env. Non-http(s) schemes are rejected so a
- * misconfigured `file:` / `javascript:` value can never masquerade as a provider.
+ * can be unit-tested with an injected env. Only `https:` resolves as configured;
+ * `http:` and non-HTTP schemes (`file:`, `javascript:`) fail closed.
  */
 export function resolveContactProvider(
   env: NodeJS.ProcessEnv = process.env,
@@ -84,7 +84,7 @@ export function resolveContactProvider(
     return { configured: false };
   }
 
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+  if (parsed.protocol !== "https:") {
     return { configured: false };
   }
 
