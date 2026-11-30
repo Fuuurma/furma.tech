@@ -52,7 +52,7 @@ export function ThemeProvider({
     window.dispatchEvent(new Event('furma-theme-change'));
   }, [storageKey]);
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
