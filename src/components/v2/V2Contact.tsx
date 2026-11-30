@@ -82,7 +82,7 @@ export function V2Contact() {
               </p>
               <p className="v2-label v2-label--cream mt-4">
                 {state.messageId ? `Ref ${state.messageId} · ` : ""}
-                we reply within 48h
+                we reply within 48 hours
               </p>
             </div>
           ) : (

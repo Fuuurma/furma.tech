@@ -315,7 +315,7 @@ function ContactSentPanel({
         ) : (
           "Your message reached us. "
         )}
-        You&apos;ll get a reply within two working days.
+        You&apos;ll get a reply within 48 hours.
       </p>
       <button type="button" onClick={onWriteAnother} className="plastic-letter__again">
         Write another <span aria-hidden>→</span>
