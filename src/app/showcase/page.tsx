@@ -69,6 +69,7 @@ export default function ShowcasePage() {
                   {item.href ? (
                     <Link
                       href={item.href}
+                      aria-label={`Case study: ${item.name}`}
                       className="col-start-2 plastic-label hover:text-foreground motion-link-subtle"
                     >
                       Case study <span aria-hidden>→</span>
