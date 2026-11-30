@@ -21,6 +21,7 @@ const film = (slug: string, name: string): ShowcaseFilm => ({
 export const SHOWCASE_FILMS: Record<string, ShowcaseFilm> = {
   "tic-tac-toe": film("tictactoe", "Tic-Tac-Toe Disappear"),
   qart: film("qart", "QArt"),
+  putarenfe: film("puta-renfe", "Renfe"),
 };
 
 export function getShowcaseFilm(projectId: string): ShowcaseFilm | undefined {
