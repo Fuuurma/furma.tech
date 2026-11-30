@@ -46,10 +46,12 @@ function PreviewVisual({
 function StaticRowContent({
   project,
   index,
+  expanded,
   HeroVisual,
 }: {
   project: HomeProject;
   index: number;
+  expanded: boolean;
   HeroVisual: ComponentType<{ className?: string }> | undefined;
 }) {
   const indexLabel = String(index + 1).padStart(2, "0");
@@ -88,7 +90,7 @@ function StaticRowContent({
         <PreviewVisual name={project.name} HeroVisual={HeroVisual} />
       </div>
 
-      <div className="portfolio-list-page__expand" aria-hidden="true">
+      <div className="portfolio-list-page__expand" aria-hidden={!expanded}>
         <div className="portfolio-list-page__expand-inner">
           <div className="portfolio-list-page__preview">
             <div className="portfolio-list-page__preview-frame">
@@ -119,10 +121,12 @@ function StaticRowContent({
 function AnimatedRowContent({
   project,
   index,
+  expanded,
   HeroVisual,
 }: {
   project: HomeProject;
   index: number;
+  expanded: boolean;
   HeroVisual: ComponentType<{ className?: string }> | undefined;
 }) {
   const indexLabel = String(index + 1).padStart(2, "0");
@@ -165,7 +169,7 @@ function AnimatedRowContent({
         <PreviewVisual name={project.name} HeroVisual={HeroVisual} />
       </div>
 
-      <div className="portfolio-list-page__expand" aria-hidden="true">
+      <div className="portfolio-list-page__expand" aria-hidden={!expanded}>
         <div className="portfolio-list-page__expand-inner">
           <motion.div
             className="portfolio-list-page__preview"
@@ -238,6 +242,7 @@ export function PortfolioListItem({
           <StaticRowContent
             project={project}
             index={index}
+            expanded={expanded}
             HeroVisual={HeroVisual}
           />
         ) : (
@@ -250,6 +255,7 @@ export function PortfolioListItem({
             <AnimatedRowContent
               project={project}
               index={index}
+              expanded={expanded}
               HeroVisual={HeroVisual}
             />
           </motion.div>
