@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import {
+  sectionKeyDirection,
   shouldAdvanceSection,
   type ScrollMetrics,
 } from "@/lib/section-scroll";
@@ -45,15 +46,42 @@ function isSpaceActivator(target: EventTarget | null): boolean {
   return Boolean(target.closest("button, a, [role='button'], [role='link']"));
 }
 
+function metricsForElement(el: HTMLElement): ScrollMetrics {
+  return {
+    scrollTop: el.scrollTop,
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+  };
+}
+
 function scrollMetricsFor(target: EventTarget | null): ScrollMetrics | null {
   if (!(target instanceof Element)) return null;
   const scrollable = target.closest("[data-section-scroll]");
   if (!(scrollable instanceof HTMLElement)) return null;
-  return {
-    scrollTop: scrollable.scrollTop,
-    scrollHeight: scrollable.scrollHeight,
-    clientHeight: scrollable.clientHeight,
-  };
+  return metricsForElement(scrollable);
+}
+
+function scrollRegionFor(target: EventTarget | null): HTMLElement | null {
+  if (!(target instanceof Element)) return null;
+  const ancestor = target.closest("[data-section-scroll]");
+  if (ancestor instanceof HTMLElement) return ancestor;
+  const panel = target.closest(".plastic-home__panel");
+  if (!(panel instanceof HTMLElement) || panel.inert) return null;
+  const region = panel.querySelector("[data-section-scroll]");
+  return region instanceof HTMLElement ? region : null;
+}
+
+const SECTION_PAGE_KEYS = new Set(["PageDown", "PageUp", " ", "Spacebar"]);
+
+function scrollKeyRegion(
+  region: HTMLElement,
+  key: string,
+  direction: 1 | -1,
+): void {
+  const magnitude = SECTION_PAGE_KEYS.has(key)
+    ? region.clientHeight
+    : Math.max(48, Math.round(region.clientHeight / 5));
+  region.scrollBy({ top: magnitude * direction, behavior: "instant" });
 }
 
 /**
@@ -155,19 +183,28 @@ export function useSmoothSectionScroll(total: number) {
         return;
       }
 
-      if (e.key === "ArrowDown" || e.key === "PageDown") {
+      const isSpaceKey = e.key === " " || e.key === "Spacebar";
+      const direction = sectionKeyDirection(e.key, {
+        modified: e.ctrlKey || e.altKey || e.metaKey || e.shiftKey,
+        activates: isSpaceKey && isSpaceActivator(e.target),
+      });
+
+      if (direction !== null) {
+        const region = scrollRegionFor(e.target);
+        if (
+          region &&
+          !shouldAdvanceSection(direction, metricsForElement(region))
+        ) {
+          e.preventDefault();
+          scrollKeyRegion(region, e.key, direction);
+          return;
+        }
         e.preventDefault();
-        goTo(activeRef.current + 1, { focus: true });
+        goTo(activeRef.current + direction, { focus: true });
         return;
       }
 
-      if (e.key === "ArrowUp" || e.key === "PageUp") {
-        e.preventDefault();
-        goTo(activeRef.current - 1, { focus: true });
-        return;
-      }
-
-      if (e.key === " " || e.key === "Spacebar") {
+      if (isSpaceKey) {
         if (isSpaceActivator(e.target)) return;
         e.preventDefault();
         goTo(activeRef.current + 1, { focus: true });

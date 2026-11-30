@@ -41,6 +41,30 @@ export function shouldAdvanceSection(
   return direction > 0 ? atScrollBottom(metrics) : atScrollTop(metrics);
 }
 
+export type SectionKeySpace = {
+  modified: boolean;
+  activates: boolean;
+};
+
+export function sectionKeyDirection(
+  key: string,
+  space: SectionKeySpace = { modified: false, activates: false },
+): 1 | -1 | null {
+  switch (key) {
+    case "ArrowDown":
+    case "PageDown":
+      return 1;
+    case "ArrowUp":
+    case "PageUp":
+      return -1;
+    case " ":
+    case "Spacebar":
+      return space.modified || space.activates ? null : 1;
+    default:
+      return null;
+  }
+}
+
 export type MenuNavKey = "ArrowDown" | "ArrowUp" | "Home" | "End";
 
 /**
