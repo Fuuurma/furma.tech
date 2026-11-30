@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Activity, Clock, Radio } from "lucide-react";
-import { RenfeHero } from "@/components/heroes/RenfeHero";
 import {
   ProjectLayout,
   ProjectHero,
@@ -56,14 +55,7 @@ export default function RenfePage() {
         title="Renfe"
         description="A public dashboard for Renfe reliability: delays, cancellations and skipped stops, measured every day from the operator&apos;s own open-data feeds and Adif infrastructure data."
         status={{ label: "In Development", variant: "soon" }}
-        visual={
-          <figure className="m-0">
-            <RenfeHero className="w-full h-full max-h-[min(100%,420px)] object-contain" />
-            <figcaption className="plastic-label mt-2 opacity-80">
-              Concept visual — illustrative mock, not a product screenshot
-            </figcaption>
-          </figure>
-        }
+        projectId="putarenfe"
       />
 
       <ProjectSection>
