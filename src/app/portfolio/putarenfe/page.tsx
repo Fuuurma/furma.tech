@@ -89,9 +89,9 @@ export default function RenfePage() {
 
       <ProjectCTA
         title="Not public yet"
-        description="The Renfe dashboard is in development. Write if you want to be told when it opens."
+        description="The Renfe dashboard is in development. Write if you want to ask where the measurement work stands."
         primaryHref="/#contact?interest=putarenfe"
-        primaryLabel="Get updates"
+        primaryLabel="Write about Renfe"
         secondaryHref="/portfolio"
         secondaryLabel="Back to Portfolio"
       />

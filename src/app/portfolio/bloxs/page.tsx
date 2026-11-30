@@ -89,9 +89,9 @@ export default function BloxsPage() {
 
       <ProjectCTA
         title="Not published yet"
-        description="Bloxs is a prototype. Write if you want to see the catalogue when it opens."
+        description="Bloxs is a prototype. Write if you want to ask about the catalogue or its provenance work."
         primaryHref="/#contact?interest=bloxs"
-        primaryLabel="Get updates"
+        primaryLabel="Write about Bloxs"
         secondaryHref="/portfolio"
         secondaryLabel="Back to Portfolio"
       />
