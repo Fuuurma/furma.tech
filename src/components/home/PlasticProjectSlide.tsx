@@ -90,6 +90,43 @@ function ProjectMeta({
   );
 }
 
+function ProjectActions({
+  project,
+  className,
+}: {
+  project: HomeProject;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex flex-wrap items-center gap-4 md:gap-6", className)}>
+      {project.live ? (
+        <>
+          <a
+            href={project.live}
+            target="_blank"
+            rel="noreferrer"
+            className="plastic-cta"
+          >
+            Play now
+            <span aria-hidden>↗</span>
+          </a>
+          <Link
+            href={project.href}
+            className="plastic-label motion-link-subtle hover:text-foreground"
+          >
+            View project
+          </Link>
+        </>
+      ) : (
+        <Link href={project.href} className="plastic-cta">
+          View project
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+    </div>
+  );
+}
+
 function ProjectCopy({
   project,
   align = "left",
@@ -112,18 +149,13 @@ function ProjectCopy({
       <p className="plastic-paragraph max-w-[42rem] line-clamp-3 md:line-clamp-none">
         {project.description}
       </p>
-      <div
+      <ProjectActions
+        project={project}
         className={cn(
-          "flex flex-wrap items-center gap-4 md:gap-6",
           align === "center" && "justify-center",
           align === "right" && "justify-end",
         )}
-      >
-        <Link href={project.href} className="plastic-cta">
-          View project
-          <span aria-hidden>→</span>
-        </Link>
-      </div>
+      />
     </div>
   );
 }
@@ -225,9 +257,10 @@ function LayoutVisualHeavy(props: LayoutProps) {
                 {project.status}
               </p>
             </div>
-            <Link href={project.href} className="plastic-cta shrink-0 self-start md:self-auto">
-              View project <span aria-hidden>→</span>
-            </Link>
+            <ProjectActions
+              project={project}
+              className="shrink-0 self-start md:self-auto"
+            />
           </div>
           <p className="plastic-paragraph mt-3 md:mt-4 max-w-3xl line-clamp-3 md:line-clamp-none">
             {project.description}
