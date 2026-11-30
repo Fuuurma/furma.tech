@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Five project windows float on the index panel's wave.
+ * The project windows float on the index panel's wave — one seat per project.
  *
  * Each window answers the pointer on its own: the distance from the pointer to
  * that card's centre decides how much it tilts toward it, how far it lifts, and
@@ -54,19 +54,18 @@ type Placement = {
   /** Reach of the pointer's pull, in px, and how hard this card answers. */
   reach: number;
   answer: number;
-  /** Cards past the second stay off a narrow screen. */
-  narrow: boolean;
-  /** Where the card sits when the stage is a phone: inside the frame, not bled. */
-  compact?: { x: number; y: number };
+  /** Where the card sits when the stage is a phone: inside the frame, clear of
+      the kind word, so the whole catalogue stays reachable at 390px. */
+  compact: { x: number; y: number };
 };
 
 const PLACEMENTS: readonly Placement[] = [
-  { x: 20, y: 33, depth: 0, rotateX: 9, rotateY: 22, rotateZ: -5, lift: 14, breath: 11, delay: 0, reach: 620, answer: 1, narrow: true, compact: { x: 30, y: 31 } },
-  { x: 81, y: 26, depth: -120, rotateX: -8, rotateY: -24, rotateZ: 4, lift: 11, breath: 13, delay: 1.4, reach: 560, answer: 0.85, narrow: true, compact: { x: 72, y: 25 } },
-  { x: 13, y: 72, depth: -200, rotateX: 7, rotateY: 17, rotateZ: 5, lift: 10, breath: 15, delay: 2.6, reach: 500, answer: 0.72, narrow: true, compact: { x: 26, y: 73 } },
-  { x: 88, y: 71, depth: -280, rotateX: -6, rotateY: -19, rotateZ: -4, lift: 9, breath: 12, delay: 0.8, reach: 470, answer: 0.62, narrow: false },
-  { x: 50, y: 86, depth: -160, rotateX: 8, rotateY: 11, rotateZ: 2, lift: 12, breath: 14, delay: 2, reach: 440, answer: 0.78, narrow: false },
-  { x: 60, y: 19, depth: -90, rotateX: -4, rotateY: -18, rotateZ: -3, lift: 9, breath: 16, delay: 1.1, reach: 480, answer: 0.7, narrow: false },
+  { x: 20, y: 33, depth: 0, rotateX: 9, rotateY: 22, rotateZ: -5, lift: 14, breath: 11, delay: 0, reach: 620, answer: 1, compact: { x: 26, y: 14 } },
+  { x: 81, y: 26, depth: -120, rotateX: -8, rotateY: -24, rotateZ: 4, lift: 11, breath: 13, delay: 1.4, reach: 560, answer: 0.85, compact: { x: 74, y: 21 } },
+  { x: 13, y: 72, depth: -200, rotateX: 7, rotateY: 17, rotateZ: 5, lift: 10, breath: 15, delay: 2.6, reach: 500, answer: 0.72, compact: { x: 26, y: 32 } },
+  { x: 88, y: 71, depth: -280, rotateX: -6, rotateY: -19, rotateZ: -4, lift: 9, breath: 12, delay: 0.8, reach: 470, answer: 0.62, compact: { x: 74, y: 36 } },
+  { x: 50, y: 86, depth: -160, rotateX: 8, rotateY: 11, rotateZ: 2, lift: 12, breath: 14, delay: 2, reach: 440, answer: 0.78, compact: { x: 26, y: 70 } },
+  { x: 60, y: 19, depth: -90, rotateX: -4, rotateY: -18, rotateZ: -3, lift: 9, breath: 16, delay: 1.1, reach: 480, answer: 0.7, compact: { x: 74, y: 78 } },
 ];
 
 const clamp = (value: number, min: number, max: number) =>
@@ -74,7 +73,7 @@ const clamp = (value: number, min: number, max: number) =>
 
 type Size = { width: number; height: number };
 
-/** True on a phone-width stage, where the field shows fewer windows. */
+/** True on a phone-width stage, where cards take their compact seats. */
 function useCompact() {
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -113,7 +112,7 @@ function FloatCard({
   highlight: MotionValue<number>;
 }) {
   const [focused, setFocused] = useState(false);
-  const spot = compact && placement.compact ? placement.compact : placement;
+  const spot = compact ? placement.compact : placement;
   const still = reduceMotion || !active;
   // Every card smooths the pointer with its own spring, so a quick sweep leaves
   // them strung out behind one another instead of arriving together. The
@@ -175,7 +174,6 @@ function FloatCard({
     <motion.div
       className="plastic-float-slot"
       style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-      data-narrow={placement.narrow ? "true" : "false"}
       initial={{ opacity: 0 }}
       animate={{ opacity: active ? 1 : 0 }}
       transition={{ duration: reduceMotion ? 0 : 0.6, delay: reduceMotion ? 0 : index * 0.06 }}

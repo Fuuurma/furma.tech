@@ -1070,23 +1070,27 @@ html.light {
   color: color-mix(in oklch, var(--foreground), transparent 55%);
 }
 
-/* A phone has no room for five windows around the title; the two nearest the
-   centre stay. */
+/* A phone keeps every window: each placement carries a compact seat inside
+   the frame, clear of the kind word, so the whole catalogue stays reachable.
+   A narrow card keeps name and kind; the status is the first thing to go,
+   and the number and meta ink rises so the small type reads at rest. */
 @media (max-width: 760px) {
-  .plastic-float-slot[data-narrow="false"] {
-    display: none;
-  }
   .plastic-float-slot {
     width: clamp(126px, 33vw, 176px);
   }
-  /* A narrow card keeps the name and the kind; the status is the first thing
-     to go, and the meta never runs past the card's own edge. */
+  .plastic-float-no {
+    color: color-mix(in oklch, var(--foreground), transparent 34%);
+  }
   .plastic-float-meta {
     font-size: var(--text-label);
     letter-spacing: 0.08em;
+    color: color-mix(in oklch, var(--foreground), transparent 30%);
   }
   .plastic-float-meta > span:last-child {
     display: none;
+  }
+  .plastic-index__word--static {
+    font-size: clamp(24px, 9vw, 44px);
   }
 }
 
