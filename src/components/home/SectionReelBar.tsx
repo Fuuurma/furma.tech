@@ -94,6 +94,7 @@ function ReelColumn({
   const strip = (
     <div
       className="plastic-reel__strip"
+      aria-hidden="true"
       style={{
         transform: `translate3d(0, calc(-1 * ${translateIndex} * var(--plastic-nav-h)), 0)`,
       }}
@@ -203,7 +204,7 @@ export function SectionReelBar({
             className="plastic-reel__column--adjacent"
           />
 
-          <div className="plastic-reel__mobile-nav" aria-label="Section controls">
+          <div className="plastic-reel__mobile-nav">
             <button
               type="button"
               className="plastic-reel__mobile-btn"
