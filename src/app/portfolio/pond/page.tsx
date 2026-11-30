@@ -89,9 +89,9 @@ export default function PondPage() {
 
       <ProjectCTA
         title="Not open yet"
-        description="Pond is in development. Write if you want to be told when it opens."
+        description="Pond is in development. Write if you want to ask where the capture-and-plan loop stands."
         primaryHref="/#contact?interest=pond"
-        primaryLabel="Get updates"
+        primaryLabel="Write about Pond"
         secondaryHref="/portfolio"
         secondaryLabel="Back to Portfolio"
       />
