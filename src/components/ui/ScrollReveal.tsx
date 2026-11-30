@@ -1,7 +1,15 @@
 "use client";
 
-import { useInView } from "@/hooks/useScroll";
+import { revealShown, useInView } from "@/hooks/useScroll";
 import { isValidElement, ReactNode, RefObject } from "react";
+
+const DIRECTION_CLASSES = {
+  up: "reveal-up",
+  down: "reveal-down",
+  left: "reveal-left",
+  right: "reveal-right",
+  none: "reveal-fade",
+} as const;
 
 interface ScrollRevealProps {
   children: ReactNode;
@@ -11,20 +19,13 @@ interface ScrollRevealProps {
 }
 
 export function ScrollReveal({ children, delay = 0, className = "", direction = "up" }: ScrollRevealProps) {
-  const [ref, isInView] = useInView(0.1);
-
-  const directionClasses = {
-    up: "reveal-up",
-    down: "reveal-down",
-    left: "reveal-left",
-    right: "reveal-right",
-    none: "reveal-fade",
-  };
+  const [ref, reveal] = useInView(0.1);
+  const shown = revealShown(reveal);
 
   return (
     <div
       ref={ref as RefObject<HTMLDivElement>}
-      className={`${directionClasses[direction]} ${isInView ? "visible" : ""} ${className}`}
+      className={`${DIRECTION_CLASSES[direction]} ${shown ? "visible" : ""} ${className}`}
       style={{ transitionDelay: `${delay}ms` }}
     >
       {children}
@@ -40,15 +41,8 @@ interface StaggerChildrenProps {
 }
 
 export function StaggerChildren({ children, staggerDelay = 100, className = "", direction = "up" }: StaggerChildrenProps) {
-  const [ref, isInView] = useInView(0.1);
-
-  const directionClasses = {
-    up: "reveal-up",
-    down: "reveal-down",
-    left: "reveal-left",
-    right: "reveal-right",
-    none: "reveal-fade",
-  };
+  const [ref, reveal] = useInView(0.1);
+  const shown = revealShown(reveal);
 
   let anonymousIndex = 0;
 
@@ -63,7 +57,7 @@ export function StaggerChildren({ children, staggerDelay = 100, className = "", 
           return (
             <div
               key={key}
-              className={`${directionClasses[direction]} ${isInView ? "visible" : ""}`}
+              className={`${DIRECTION_CLASSES[direction]} ${shown ? "visible" : ""}`}
               style={{ transitionDelay: `${index * staggerDelay}ms` }}
             >
               {child}
@@ -71,7 +65,7 @@ export function StaggerChildren({ children, staggerDelay = 100, className = "", 
           );
         })
       ) : (
-        <div className={`${directionClasses[direction]} ${isInView ? "visible" : ""}`}>{children}</div>
+        <div className={`${DIRECTION_CLASSES[direction]} ${shown ? "visible" : ""}`}>{children}</div>
       )}
     </div>
   );

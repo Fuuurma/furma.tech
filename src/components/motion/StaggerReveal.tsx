@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Children, isValidElement } from "react";
 import { motion } from "framer-motion";
-import { useInView } from "@/hooks/useScroll";
+import { revealShown, useInView } from "@/hooks/useScroll";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 import { EASE_OUT_EXPO, motionStagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -34,8 +34,9 @@ interface StaggerRevealProps {
 }
 
 export function StaggerReveal({ children, className }: StaggerRevealProps) {
-  const [ref, inView] = useInView(0.08);
+  const [ref, reveal] = useInView(0.08);
   const reduceMotion = useStableReducedMotion();
+  const shown = revealShown(reveal);
 
   if (reduceMotion) {
     return <div className={className}>{children}</div>;
@@ -46,10 +47,10 @@ export function StaggerReveal({ children, className }: StaggerRevealProps) {
   return (
     <motion.div
       ref={ref}
-      className={cn(className)}
+      className={cn("stagger-reveal", className)}
       variants={containerVariants}
-      initial="hidden"
-      animate={inView ? "show" : "hidden"}
+      initial={shown ? "show" : "hidden"}
+      animate={shown ? "show" : "hidden"}
     >
       {Children.map(children, (child) => {
         const key =

@@ -2,10 +2,13 @@
 
 import type { RefObject } from "react";
 import { motion } from "framer-motion";
-import { useInView } from "@/hooks/useScroll";
+import { revealShown, useInView } from "@/hooks/useScroll";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 import { EASE_OUT_EXPO, motionDuration, motionStagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+
+const hiddenMotion = { y: "115%", rotate: 1.5 };
+const shownMotion = { y: "0%", rotate: 0 };
 
 interface SplitRevealProps {
   text: string;
@@ -30,9 +33,10 @@ export function SplitReveal({
   reserve = false,
   id,
 }: SplitRevealProps) {
-  const [ref, isInView] = useInView(0.15);
+  const [ref, reveal] = useInView(0.15);
   const reduceMotion = useStableReducedMotion();
-  const isVisible = trigger ?? isInView;
+  const shown = revealShown(reveal);
+  const isVisible = trigger ?? shown;
   const units =
     by === "line"
       ? text.split("\n").filter(Boolean)
@@ -70,12 +74,8 @@ export function SplitReveal({
         <span key={key} className="split-reveal__unit">
           <motion.span
             className="split-reveal__inner"
-            initial={{ y: "115%", rotate: 1.5 }}
-            animate={
-              isVisible
-                ? { y: "0%", rotate: 0 }
-                : { y: "115%", rotate: 1.5 }
-            }
+            initial={trigger !== undefined || !shown ? hiddenMotion : shownMotion}
+            animate={isVisible ? shownMotion : hiddenMotion}
             transition={{
               duration: motionDuration.reveal,
               delay: delay / 1000 + i * motionStagger.base,

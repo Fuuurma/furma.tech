@@ -388,6 +388,23 @@ body {
   transform: scale(1);
 }
 
+.reveal:focus-within, /* keyboard focus inside a pending reveal reveals it */
+.reveal-up:focus-within,
+.reveal-down:focus-within,
+.reveal-left:focus-within,
+.reveal-right:focus-within,
+.reveal-fade:focus-within {
+  opacity: 1;
+  transform: none;
+  transition: none; /* focus reveals at once, not over the 0.6s ease */
+}
+
+.stagger-reveal:focus-within > * { /* framer-motion's hidden state is inline — !important is the only reach */
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+}
+
 .font-serif {
   font-family: var(--font-serif);
 }
