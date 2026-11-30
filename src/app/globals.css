@@ -1366,6 +1366,15 @@ html.light {
   margin-top: clamp(34px, 6vh, 64px);
 }
 
+.plastic-letter__receipt {
+  margin: 14px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  color: color-mix(in oklch, var(--foreground), transparent 42%);
+}
+
 .plastic-letter__again {
   margin-top: 26px;
   padding: 0 0 3px;

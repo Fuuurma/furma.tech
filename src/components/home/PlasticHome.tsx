@@ -285,12 +285,21 @@ function PortfolioIndexSlide({
 
 const CONTACT_EMAIL = "hello@furma.tech";
 
+function readMessageId(data: unknown): string {
+  if (typeof data !== "object" || data === null) return "";
+  if (!("messageId" in data)) return "";
+  const value = data.messageId;
+  return typeof value === "string" ? value.trim() : "";
+}
+
 function ContactSentPanel({
   sentTo,
+  receipt,
   statusRef,
   onWriteAnother,
 }: {
   sentTo: string;
+  receipt: string;
   statusRef: React.RefObject<HTMLDivElement | null>;
   onWriteAnother: () => void;
 }) {
@@ -317,6 +326,11 @@ function ContactSentPanel({
         )}
         You&apos;ll get a reply within 48 hours.
       </p>
+      {receipt ? (
+        <p className="plastic-letter__receipt">
+          Reference <span className="text-foreground">{receipt}</span>
+        </p>
+      ) : null}
       <button type="button" onClick={onWriteAnother} className="plastic-letter__again">
         Write another <span aria-hidden>→</span>
       </button>
@@ -476,6 +490,7 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [sentTo, setSentTo] = useState("");
+  const [receipt, setReceipt] = useState("");
   const [draft, setDraft] = useState<ContactDraft | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
@@ -509,6 +524,7 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
     setErrorMessage("");
     setFieldErrors({});
     setDraft(null);
+    setReceipt("");
 
     const fd = new FormData(formRef.current!);
     const payload = {
@@ -557,6 +573,7 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
         return;
       }
       setSentTo(payload.email);
+      setReceipt(readMessageId(result.data));
       setDraft(null);
       setStatus("sent");
       formRef.current?.reset();
@@ -569,6 +586,7 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
   function writeAnother() {
     setStatus("idle");
     setSentTo("");
+    setReceipt("");
     setDraft(null);
     setErrorMessage("");
     setFieldErrors({});
@@ -615,6 +633,7 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
             {status === "sent" ? (
               <ContactSentPanel
                 sentTo={sentTo}
+                receipt={receipt}
                 statusRef={statusRef}
                 onWriteAnother={writeAnother}
               />
