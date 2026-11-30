@@ -273,6 +273,38 @@ test("submitToProvider: explicit acknowledgment with reference returns reference
   }
 });
 
+test("submitToProvider: the body carries exactly the letter's fields", async () => {
+  const original = globalThis.fetch;
+  let sentBody = "";
+  globalThis.fetch = (async (_url: unknown, init?: { body?: unknown }) => {
+    sentBody = String(init?.body);
+    return new Response(JSON.stringify({ acknowledged: true }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  try {
+    const result = await submitToProvider(
+      { channel: "contact", name: "A", email: "a@b.test", message: "hi" },
+      { configured: true, url: "https://hook.test/inbox" },
+    );
+    assert.equal(result.ok, true);
+  } finally {
+    globalThis.fetch = original;
+  }
+  const body = JSON.parse(sentBody) as Record<string, unknown>;
+  assert.deepEqual(Object.keys(body).sort(), [
+    "channel",
+    "email",
+    "message",
+    "name",
+    "subject",
+    "submittedAt",
+  ]);
+  assert.equal(body.subject, "general");
+  assert.equal(typeof body.submittedAt, "string");
+});
+
 test("checkRateLimit: allows up to limit then fails closed", () => {
   __resetRateLimiterForTests();
   const windowMs = 1000;

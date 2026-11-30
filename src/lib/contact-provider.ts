@@ -44,10 +44,8 @@ export interface ContactSubmission {
   channel: SubmissionChannel;
   name: string;
   email: string;
-  company?: string;
   subject?: string;
   message: string;
-  newsletter?: boolean;
   /** Waitlist interest slug (ignored for the "contact" channel). */
   interest?: string;
 }
@@ -119,10 +117,8 @@ export async function submitToProvider(
         channel: submission.channel,
         name: submission.name,
         email: submission.email,
-        company: submission.company ?? "",
         subject: submission.subject ?? "general",
         message: submission.message,
-        newsletter: submission.newsletter ?? false,
         interest: submission.interest,
         submittedAt: new Date().toISOString(),
       }),

@@ -30,6 +30,21 @@ test("archived-product and demo-request subjects are rejected", () => {
   }
 });
 
+test("the contact schema carries no company or newsletter fields", () => {
+  assert.equal("company" in contactFormSchema.shape, false);
+  assert.equal("newsletter" in contactFormSchema.shape, false);
+  const parsed = contactFormSchema.safeParse({
+    ...VALID_CONTACT,
+    company: "Acme",
+    newsletter: true,
+  });
+  assert.equal(parsed.success, true);
+  if (parsed.success) {
+    assert.equal("company" in parsed.data, false);
+    assert.equal("newsletter" in parsed.data, false);
+  }
+});
+
 test("schemas.ts exports no waitlist or booking surface", () => {
   const source = readFileSync(
     new URL("../src/lib/schemas.ts", import.meta.url),

@@ -107,11 +107,9 @@ export async function submitContactForm(
   const data = {
     name: String(formData.get("name") ?? ""),
     email: String(formData.get("email") ?? ""),
-    company: String(formData.get("company") ?? "") || "",
     subject: String(formData.get("subject") ?? "general") || "general",
     interest: interestResult.success ? interestResult.data : "all",
     message: String(formData.get("message") ?? ""),
-    newsletter: formData.get("newsletter") === "on",
   };
 
   const validation = validateForm(contactFormSchema, data);
@@ -138,11 +136,9 @@ export async function submitContactForm(
     channel: "contact",
     name: data.name,
     email: data.email,
-    company: data.company,
     subject: data.subject,
     interest: data.interest,
     message: data.message,
-    newsletter: data.newsletter,
   };
 
   const result = await submitToProvider(submission, resolveContactProvider());

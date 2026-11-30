@@ -239,6 +239,14 @@ test("the privacy notice says what a letter sends and where it is delivered", ()
   assert.match(PRIVACY_TEXT, /provider/i, "the notice must name the delivery provider");
 });
 
+test("the privacy notice names the fixed subject and the submission time", () => {
+  assert.match(PRIVACY_TEXT, /fixed label/i);
+  assert.match(PRIVACY_TEXT, /&quot;general&quot;/);
+  assert.match(PRIVACY_TEXT, /submission time/i);
+  assert.match(PRIVACY_TEXT, /six things/);
+  assert.doesNotMatch(PRIVACY_TEXT, /five things/);
+});
+
 test("the privacy notice says how a submission is limited", () => {
   assert.match(PRIVACY_TEXT, /rate[- ]?limit/i, "the notice must say submissions are limited");
   assert.match(PRIVACY_TEXT, /email address/i, "the notice must name the address scope");

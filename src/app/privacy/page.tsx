@@ -46,10 +46,11 @@ export default function PrivacyPage() {
                 <p className="font-mono text-small leading-relaxed text-foreground/70 m-0">
                   <span className="text-foreground font-semibold">TL;DR — </span>
                   This notice covers the furma.tech studio site. Writing to the
-                  studio sends your name, your email address, your subject,
-                  your message and the product interest you selected to the
-                  contact provider the studio has configured, and to nowhere
-                  else. Your light or dark preference stays in your own
+                  studio sends your name, your email address, your message,
+                  which product you were writing about (&quot;all&quot; when it
+                  was not one), a fixed subject label and the time you sent it
+                  to the contact provider the studio has configured, and to
+                  nowhere else. Your light or dark preference stays in your own
                   browser. The site measures how it is used and how fast it
                   loads.
                 </p>
@@ -91,7 +92,7 @@ export default function PrivacyPage() {
             <ScrollReveal>
               <div>
                 <SectionHeading>3. What your letter sends</SectionHeading>
-                <Body>The contact form sends five things:</Body>
+                <Body>The contact form sends six things:</Body>
                 <ul className="grid grid-cols-1 gap-px bg-foreground/10 border border-foreground/10 list-none p-0 m-0 mb-6">
                   <li className="bg-background p-5">
                     <p className="font-sans text-body font-semibold mb-1">
@@ -111,14 +112,6 @@ export default function PrivacyPage() {
                   </li>
                   <li className="bg-background p-5">
                     <p className="font-sans text-body font-semibold mb-1">
-                      Subject
-                    </p>
-                    <p className="font-sans text-small text-foreground/65 leading-relaxed">
-                      What the letter is about.
-                    </p>
-                  </li>
-                  <li className="bg-background p-5">
-                    <p className="font-sans text-body font-semibold mb-1">
                       Message
                     </p>
                     <p className="font-sans text-small text-foreground/65 leading-relaxed">
@@ -130,15 +123,35 @@ export default function PrivacyPage() {
                       Product interest
                     </p>
                     <p className="font-sans text-small text-foreground/65 leading-relaxed">
-                      Which product you were writing about, if you arrived from
-                      one.
+                      Which product you were writing about, or &quot;all&quot;
+                      when the letter is not about one product.
+                    </p>
+                  </li>
+                  <li className="bg-background p-5">
+                    <p className="font-sans text-body font-semibold mb-1">
+                      Subject
+                    </p>
+                    <p className="font-sans text-small text-foreground/65 leading-relaxed">
+                      A fixed label the form sets itself — &quot;general&quot; —
+                      never something you type.
+                    </p>
+                  </li>
+                  <li className="bg-background p-5">
+                    <p className="font-sans text-body font-semibold mb-1">
+                      Submission time
+                    </p>
+                    <p className="font-sans text-small text-foreground/65 leading-relaxed">
+                      When the letter was sent.
                     </p>
                   </li>
                 </ul>
                 <Body>
                   The studio reads them to handle your enquiry and to reply to
                   the address you gave. On this site they are used for that and
-                  for the two limits described below, and for nothing else.
+                  for the two limits described below, and for nothing else. The
+                  form asks three questions — who is writing, where to write
+                  back, what are we making — and it has no company field and no
+                  newsletter box.
                 </Body>
               </div>
             </ScrollReveal>

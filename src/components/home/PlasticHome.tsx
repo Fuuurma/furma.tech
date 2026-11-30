@@ -5,6 +5,7 @@
 // moves focus to its status on send, and body-scroll lock while mounted.
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 
 import { submitContactForm } from "@/lib/server-actions";
@@ -434,7 +435,11 @@ function ContactFields({
         )}
         <p id="contact-message-hint" className="plastic-letter__hint">
           All three fields are required. Only used to reply — no list,
-          no sharing.
+          no sharing. The{" "}
+          <Link href="/privacy" className="plastic-facts__link">
+            privacy notice
+          </Link>{" "}
+          lists exactly what is sent.
         </p>
       </div>
     </>
@@ -530,11 +535,9 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
     const payload = {
       name: String(fd.get("name") ?? ""),
       email: String(fd.get("email") ?? ""),
-      company: "",
       subject: String(fd.get("subject") ?? "general"),
       interest: String(fd.get("interest") ?? "all") || "all",
       message: String(fd.get("message") ?? ""),
-      newsletter: false,
     };
 
     const clientValidation = validateForm(contactFormSchema, payload);
