@@ -10,6 +10,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { submitContactForm } from "@/lib/server-actions";
 import { contactFormSchema, validateForm } from "@/lib/schemas";
 import { contactDraftMailto, type ContactDraft } from "@/lib/contact-mailto";
+import {
+  contactLocationUrl,
+  parseContactLocation,
+  type ContactInterest,
+} from "@/lib/contact-link";
 import { HOME_PROJECTS } from "@/lib/home-projects";
 import { EASE_OUT_EXPO } from "@/lib/motion";
 import {
@@ -441,52 +446,18 @@ function ContactFields({
   );
 }
 
-const CONTACT_INTEREST_FIELD = contactFormSchema.shape.interest;
-
-function interestFromFragment(hash: string): string | null {
-  const q = hash.indexOf("?");
-  if (q < 0) return null;
-  return new URLSearchParams(hash.slice(q + 1)).get("interest");
-}
-
-function readInterestParam(): string | null {
-  if (typeof window === "undefined") return null;
-  const fromSearch = new URLSearchParams(window.location.search).get(
-    "interest",
-  );
-  return fromSearch || interestFromFragment(window.location.hash);
-}
-
-function coerceInterest(raw: string | null): string {
-  if (!raw) return "all";
-  const parsed = CONTACT_INTEREST_FIELD.safeParse(raw);
-  return parsed.success ? parsed.data : "all";
-}
-
-function migrateFragmentInterest() {
-  const hash = window.location.hash;
-  if (!hash.startsWith("#contact")) return; // CTA params ride inside the fragment
-  const fragmentInterest = interestFromFragment(hash);
-  if (fragmentInterest === null) return;
-  const params = new URLSearchParams(window.location.search);
-  const interest = coerceInterest(fragmentInterest);
-  if (interest === "all") params.delete("interest");
-  else params.set("interest", interest);
-  const qs = params.toString();
-  window.history.replaceState(
-    null,
-    "",
-    `${window.location.pathname}${qs ? `?${qs}` : ""}#contact`,
-  );
-}
-
 // The address is the contact's headline: one tap opens a mail client, and a
 // second control copies it for the reader who has none.
-function ContactSlide({ isActive }: { isActive: boolean }) {
+function ContactSlide({
+  isActive,
+  interest,
+}: {
+  isActive: boolean;
+  interest: ContactInterest;
+}) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
     "idle",
   );
-  const [interest, setInterest] = useState("all");
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [sentTo, setSentTo] = useState("");
@@ -595,16 +566,6 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
   useEffect(() => {
     if (status === "sent") statusRef.current?.focus();
   }, [status]);
-
-  useEffect(() => {
-    const syncInterest = () => {
-      migrateFragmentInterest();
-      setInterest(coerceInterest(readInterestParam()));
-    };
-    syncInterest();
-    window.addEventListener("hashchange", syncInterest);
-    return () => window.removeEventListener("hashchange", syncInterest);
-  }, []);
 
   return (
     <div
@@ -726,6 +687,9 @@ export default function PlasticHome() {
   const reduceMotion = useStableReducedMotion();
   const panelRefs = useRef<(HTMLElement | null)[]>([]);
   const preferContactFormFocus = useRef(false);
+  const [contactInterest, setContactInterest] =
+    useState<ContactInterest>("all");
+  const contactWasActive = useRef(false);
   const announcement = `Section ${activeIndex + 1} of ${TOTAL}: ${sectionLabel(activeIndex)}`;
 
   const activeReelIndex = reelIndexForSection(activeIndex, HOME_REEL_ITEMS);
@@ -738,23 +702,25 @@ export default function PlasticHome() {
     [goTo],
   );
 
-  const syncContactHash = useCallback((index: number) => {
-    if (typeof window === "undefined") return;
-    const onContact = index === CONTACT_SECTION;
-    const hasContactHash = window.location.hash === "#contact";
-    if (onContact && !hasContactHash) {
-      window.history.replaceState(null, "", "#contact");
-    } else if (!onContact && hasContactHash) {
-      window.history.replaceState(
-        null,
-        "",
-        `${window.location.pathname}${window.location.search}`,
-      );
-    }
-  }, []);
+  const syncContactLocation = useCallback(
+    (index: number) => {
+      if (typeof window === "undefined") return;
+      const onContact = index === CONTACT_SECTION;
+      if (!onContact && !contactWasActive.current) return;
+      contactWasActive.current = onContact;
+      if (!onContact) queueMicrotask(() => setContactInterest("all"));
+      const next = contactLocationUrl(window.location, {
+        contact: onContact,
+        interest: onContact ? contactInterest : "all",
+      });
+      if (next !== null) window.history.replaceState(null, "", next);
+    },
+    [contactInterest],
+  );
 
   const navigateToContact = useCallback(() => {
     preferContactFormFocus.current = true;
+    setContactInterest("all");
     navigate(CONTACT_SECTION, { force: true, focus: true });
   }, [navigate]);
 
@@ -789,28 +755,37 @@ export default function PlasticHome() {
   }, [navigate]);
 
   useEffect(() => {
-    if (window.location.hash === "#contact") {
+    const applyContactLink = () => {
+      const location = parseContactLocation(
+        {
+          search: new URLSearchParams(window.location.search),
+          hash: window.location.hash,
+        },
+        contactFormSchema.shape.interest,
+      );
+      if (!location.contact) {
+        setContactInterest("all");
+        return;
+      }
+      setContactInterest(location.interest);
       preferContactFormFocus.current = true;
       navigate(CONTACT_SECTION, { force: true, focus: true });
-    }
-
-    const handleHashChange = () => {
-      if (window.location.hash === "#contact") {
-        preferContactFormFocus.current = true;
-        navigate(CONTACT_SECTION, { force: true, focus: true });
-      }
     };
-
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
+    applyContactLink();
+    window.addEventListener("hashchange", applyContactLink);
+    window.addEventListener("popstate", applyContactLink);
+    return () => {
+      window.removeEventListener("hashchange", applyContactLink);
+      window.removeEventListener("popstate", applyContactLink);
+    };
   }, [navigate]);
 
-  // Declared after the effect that reads the incoming hash: effects run in
-  // order, and on mount this one sees section 0 and would strip "#contact"
-  // before a deep link to it had been read.
+  // Declared after the effect that reads the incoming contact link: effects
+  // run in order, and on mount this one sees section 0 — the deep link must be
+  // claimed before outgoing section state syncs the URL.
   useEffect(() => {
-    syncContactHash(activeIndex);
-  }, [activeIndex, syncContactHash]);
+    syncContactLocation(activeIndex);
+  }, [activeIndex, syncContactLocation]);
 
   const handleReelSelect = (reelIndex: number) => {
     const target = HOME_REEL_ITEMS[reelIndex];
@@ -926,7 +901,7 @@ export default function PlasticHome() {
                     );
                   })()}
                 {section.type === "contact" && (
-                  <ContactSlide isActive={isActive} />
+                  <ContactSlide isActive={isActive} interest={contactInterest} />
                 )}
                 {section.type === "footer" && (
                   <FooterSlide isActive={isActive} />

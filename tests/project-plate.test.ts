@@ -64,12 +64,12 @@ test("a field is never smaller than 16px on a touch screen", () => {
 });
 
 test("a deep link to #contact is read before the hash is synced", () => {
-  // On mount the sync effect sees section 0 and strips "#contact". It has to
-  // run after the effect that reads the incoming hash, or /#contact (the
-  // site's contact address, and the portfolio's "Get in touch") opens the hero.
+  // On mount the section sync sees index 0. It has to run after the effect
+  // that reads the incoming contact link, or /#contact (the site's contact
+  // address, and the portfolio's "Get in touch") opens the hero.
   const home = readFileSync(root("src/components/home/PlasticHome.tsx"), "utf8");
-  const reads = home.indexOf('if (window.location.hash === "#contact") {\n      preferContactFormFocus');
-  const syncs = home.indexOf("syncContactHash(activeIndex)");
+  const reads = home.indexOf("applyContactLink()");
+  const syncs = home.indexOf("syncContactLocation(activeIndex)");
   assert.ok(reads > 0 && syncs > 0, "both effects must exist");
-  assert.ok(reads < syncs, "the hash must be read before it is synced");
+  assert.ok(reads < syncs, "the contact link must be read before it is synced");
 });
