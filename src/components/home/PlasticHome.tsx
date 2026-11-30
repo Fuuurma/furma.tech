@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "framer-motion";
 
 import { submitContactForm } from "@/lib/server-actions";
 import { contactFormSchema, validateForm } from "@/lib/schemas";
+import { contactDraftMailto, type ContactDraft } from "@/lib/contact-mailto";
 import { HOME_PROJECTS } from "@/lib/home-projects";
 import { EASE_OUT_EXPO } from "@/lib/motion";
 import {
@@ -475,8 +476,11 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [sentTo, setSentTo] = useState("");
+  const [draft, setDraft] = useState<ContactDraft | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
+  const fieldsLocked = status === "sending";
+  const interestProject = HOME_PROJECTS.find((p) => p.id === interest);
 
   function clearFieldError(field: string) {
     setFieldErrors((prev) => {
@@ -504,6 +508,7 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
     e.preventDefault();
     setErrorMessage("");
     setFieldErrors({});
+    setDraft(null);
 
     const fd = new FormData(formRef.current!);
     const payload = {
@@ -531,6 +536,12 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
       return;
     }
 
+    setDraft({
+      name: payload.name,
+      email: payload.email,
+      message: payload.message,
+      interestName: interestProject?.name,
+    });
     setStatus("sending");
     try {
       const result = await submitContactForm(fd);
@@ -546,6 +557,7 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
         return;
       }
       setSentTo(payload.email);
+      setDraft(null);
       setStatus("sent");
       formRef.current?.reset();
     } catch {
@@ -557,6 +569,7 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
   function writeAnother() {
     setStatus("idle");
     setSentTo("");
+    setDraft(null);
     setErrorMessage("");
     setFieldErrors({});
   }
@@ -574,9 +587,6 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
     window.addEventListener("hashchange", syncInterest);
     return () => window.removeEventListener("hashchange", syncInterest);
   }, []);
-
-  const fieldsLocked = status === "sending";
-  const interestProject = HOME_PROJECTS.find((p) => p.id === interest);
 
   return (
     <div
@@ -633,6 +643,17 @@ function ContactSlide({ isActive }: { isActive: boolean }) {
                 {status === "error" && (
                   <p role="alert" className="plastic-form-alert">
                     {errorMessage}
+                    {draft && (
+                      <>
+                        {" "}
+                        <a
+                          href={contactDraftMailto(draft)}
+                          className="plastic-facts__link"
+                        >
+                          Send this as an email instead
+                        </a>
+                      </>
+                    )}
                   </p>
                 )}
 
