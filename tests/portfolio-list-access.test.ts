@@ -75,8 +75,11 @@ function ruleFor(className: string, prop: string): LeafRule | undefined {
   );
 }
 
-const ROW_STATE =
-  /^\.portfolio-list-page__row(?::hover|:focus-visible|:active|--expanded)$/;
+const ARMED_GUARD = String.raw`(?:\.portfolio-list-page__items\[data-armed\]\s+)?`;
+const ROW_STATE = new RegExp(
+  `^${ARMED_GUARD}\\.portfolio-list-page__row(?::hover|:focus-visible|:active|--expanded)$`,
+);
+const ROW_HOVER = /\.portfolio-list-page__row:hover/;
 const ROW_INK = /var\(--background\)|var\(--row-ink\)|currentColor/;
 const NO_LITERAL_INK = /#[0-9a-fA-F]{3,8}\b|rgba?\(/;
 const INK_MIX =
@@ -139,6 +142,36 @@ test("hovered, focused and opened rows invert on the theme's own colours", () =>
   }
 });
 
+test("the index rows keep their hit testing while the page is unarmed", () => {
+  const inert = RULES.filter((rule) => {
+    const pointerEvents = declMap(rule.body)["pointer-events"];
+    if (pointerEvents === undefined) return false;
+    if (!/^none$/i.test(pointerEvents.trim())) return false;
+    return rule.selector.split(",").some((part) =>
+      /\.portfolio-list-page__(?:items|item|row)(?:--[a-z-]+)?(?![\w-])/.test(
+        part,
+      ),
+    );
+  });
+  assert.deepEqual(
+    inert.map((rule) => rule.selector),
+    [],
+    "the index rows must stay clickable before the scripts run",
+  );
+});
+
+test("a parked cursor takes no hover: the rows wait for the armed list", () => {
+  const unguarded = RULES.filter(
+    (rule) =>
+      ROW_HOVER.test(rule.selector) && !rule.selector.includes("[data-armed]"),
+  );
+  assert.deepEqual(
+    unguarded.map((rule) => rule.selector),
+    [],
+    "a row's hover must answer only after the pointer has moved",
+  );
+});
+
 test("the opened row's copy stays legible on either ground", () => {
   const cases: [string, RegExp][] = [
     ["detail-meta label", /detail-meta\s+\.plastic-label/],
@@ -169,7 +202,9 @@ test("the opened row's copy stays legible on either ground", () => {
       r.selector.includes("portfolio-list-page__cta") &&
       everyPart(
         r.selector,
-        /^\.portfolio-list-page__row(?::hover|:focus-visible|--expanded)\s+\.portfolio-list-page__cta$/,
+        new RegExp(
+          `^${ARMED_GUARD}\\.portfolio-list-page__row(?::hover|:focus-visible|--expanded)\\s+\\.portfolio-list-page__cta$`,
+        ),
       ),
   );
   assert.ok(ctaState, "the opened-row CTA rule must exist");

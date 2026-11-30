@@ -227,12 +227,15 @@ export function PortfolioListItem({
       )}
       style={{ "--item-index": itemIndex } as CSSProperties}
     >
+      {/* A resting cursor is a hover without an event, so the row opens on
+          the movement itself: the pointer need not leave and come back. */}
       <Link
         href={project.href}
         className={cn(
           "portfolio-list-page__row group",
           expanded && "portfolio-list-page__row--expanded",
         )}
+        onPointerMove={open}
         onMouseEnter={open}
         onMouseLeave={close}
         onFocus={open}

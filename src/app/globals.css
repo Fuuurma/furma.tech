@@ -2521,7 +2521,7 @@ a.studio-chrome__view-link:hover {
   animation-delay: calc(var(--item-index, 0) * 45ms);
 }
 
-.portfolio-list-page__item:has(.portfolio-list-page__row:hover),
+.portfolio-list-page__items[data-armed] .portfolio-list-page__item:has(.portfolio-list-page__row:hover),
 .portfolio-list-page__item:has(.portfolio-list-page__row:focus-visible),
 .portfolio-list-page__item--expanded {
   z-index: 2;
@@ -2573,7 +2573,7 @@ a.studio-chrome__view-link:hover {
 }
 
 @media (hover: hover) {
-  .portfolio-list-page__row:hover,
+  .portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover,
   .portfolio-list-page__row:focus-visible,
   .portfolio-list-page__row--expanded {
     --row-ink: var(--background);
@@ -2598,7 +2598,7 @@ a.studio-chrome__view-link:hover {
   transition: color 0.35s ease;
 }
 
-.portfolio-list-page__row:hover .portfolio-list-page__index,
+.portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__index,
 .portfolio-list-page__row:focus-visible .portfolio-list-page__index,
 .portfolio-list-page__row--expanded .portfolio-list-page__index,
 .portfolio-list-page__row:active .portfolio-list-page__index {
@@ -2619,7 +2619,7 @@ a.studio-chrome__view-link:hover {
   transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.portfolio-list-page__row:hover .portfolio-list-page__name,
+.portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__name,
 .portfolio-list-page__row:focus-visible .portfolio-list-page__name,
 .portfolio-list-page__row--expanded .portfolio-list-page__name,
 .portfolio-list-page__row:active .portfolio-list-page__name {
@@ -2650,7 +2650,7 @@ a.studio-chrome__view-link:hover {
   }
 }
 
-.portfolio-list-page__row:hover .portfolio-list-page__tags,
+.portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__tags,
 .portfolio-list-page__row:focus-visible .portfolio-list-page__tags,
 .portfolio-list-page__row--expanded .portfolio-list-page__tags,
 .portfolio-list-page__row:active .portfolio-list-page__tags {
@@ -2723,13 +2723,13 @@ a.studio-chrome__view-link:hover {
 }
 
 @media (hover: hover) {
-  .portfolio-list-page__row:hover .portfolio-list-page__expand,
+  .portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__expand,
   .portfolio-list-page__row:focus-visible .portfolio-list-page__expand,
   .portfolio-list-page__row--expanded .portfolio-list-page__expand {
     grid-template-rows: 1fr;
   }
 
-  .portfolio-list-page__row:hover .portfolio-list-page__tags--collapsed,
+  .portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__tags--collapsed,
   .portfolio-list-page__row:focus-visible .portfolio-list-page__tags--collapsed,
   .portfolio-list-page__row--expanded .portfolio-list-page__tags--collapsed {
     opacity: 0;
@@ -2768,7 +2768,7 @@ a.studio-chrome__view-link:hover {
 }
 
 @media (hover: hover) {
-  .portfolio-list-page__row:hover .portfolio-list-page__preview {
+  .portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__preview {
     clip-path: inset(0 round 2px);
   }
 }
@@ -2886,7 +2886,7 @@ a.studio-chrome__view-link:hover {
   transition: color 0.25s ease, gap 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.portfolio-list-page__row:hover .portfolio-list-page__cta,
+.portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__cta,
 .portfolio-list-page__row:focus-visible .portfolio-list-page__cta,
 .portfolio-list-page__row--expanded .portfolio-list-page__cta {
   color: var(--row-ink);
@@ -2902,7 +2902,7 @@ a.studio-chrome__view-link:hover {
     transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.portfolio-list-page__row:hover .portfolio-list-page__arrow,
+.portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__arrow,
 .portfolio-list-page__row:focus-visible .portfolio-list-page__arrow,
 .portfolio-list-page__row--expanded .portfolio-list-page__arrow,
 .portfolio-list-page__row:active .portfolio-list-page__arrow {
@@ -2931,7 +2931,7 @@ a.studio-chrome__view-link:hover {
     transition: none;
   }
 
-  .portfolio-list-page__row:hover .portfolio-list-page__name,
+  .portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__name,
   .portfolio-list-page__row:focus-visible .portfolio-list-page__name {
     transform: none;
   }
@@ -3101,16 +3101,11 @@ a.studio-chrome__view-link:hover {
   min-height: 240px;
 }
 
-/* Until the reader's pointer moves, the rows take no hover. A resting
-   cursor under a row after load is not a choice, so nothing opens for it.
+/* The rows are the links, so the list keeps its pointer input at every
+   moment: a visitor whose scripts have not arrived must still be able to
+   open a case study. What waits for the reader's pointer is the hover, not
+   the hit test — every hover rule above is behind the armed list, and
    PortfolioListView sets data-armed on the first pointer move. */
-/* Only where there is no touch at all: on a laptop with a touchscreen the
-   first tap must land on the row it was aimed at. */
-@media (hover: hover) and (any-pointer: fine) and (not (any-pointer: coarse)) {
-  .portfolio-list-page__items:not([data-armed]) {
-    pointer-events: none;
-  }
-}
 /* portfolio hero — end */
 
 /* phone chrome — start */
