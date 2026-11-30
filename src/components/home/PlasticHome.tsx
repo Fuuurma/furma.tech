@@ -1,8 +1,8 @@
 "use client";
 
 // Immersive full-page home: section-navigated panels with focus managed per panel
-// (focus moves with content via preventScroll), a validated contact form that
-// moves focus to its status on send, and body-scroll lock while mounted.
+// (focus moves with content via preventScroll), a validated contact form whose
+// outcomes hand focus to the field, alert or sent panel, and scroll lock.
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -453,6 +453,23 @@ function ContactFields({
 
 const CONTACT_INTEREST_FIELD = contactFormSchema.shape.interest;
 
+const CONTACT_FIELD_ORDER = ["name", "email", "message"] as const;
+
+type ContactFieldName = (typeof CONTACT_FIELD_ORDER)[number];
+
+type ContactFocusRequest =
+  | { kind: "field"; field: ContactFieldName }
+  | { kind: "alert" }
+  | { kind: "sent" }
+  | { kind: "restart" };
+
+function focusRequestForFieldErrors(
+  errors: Record<string, string>,
+): ContactFocusRequest {
+  const field = CONTACT_FIELD_ORDER.find((name) => errors[name]);
+  return field ? { kind: "field", field } : { kind: "alert" };
+}
+
 // The address is the contact's headline: one tap opens a mail client, and a
 // second control copies it for the reader who has none.
 function ContactSlide({
@@ -470,8 +487,12 @@ function ContactSlide({
   const [sentTo, setSentTo] = useState("");
   const [receipt, setReceipt] = useState("");
   const [draft, setDraft] = useState<ContactDraft | null>(null);
+  const [focusRequest, setFocusRequest] =
+    useState<ContactFocusRequest | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
+  const alertRef = useRef<HTMLParagraphElement>(null);
+  const handledFocusRequest = useRef<ContactFocusRequest | null>(null);
   const fieldsLocked = status === "sending";
   const interestProject = HOME_PROJECTS.find((p) => p.id === interest);
 
@@ -482,19 +503,6 @@ function ContactSlide({
       delete next[field];
       return next;
     });
-  }
-
-  function focusFirstInvalid(errors: Record<string, string>) {
-    const ids: Record<string, string> = {
-      name: "contact-name",
-      email: "contact-email",
-      message: "contact-message",
-    };
-    const first = (["name", "email", "message"] as const).find(
-      (key) => errors[key],
-    );
-    if (!first || !formRef.current) return;
-    formRef.current.querySelector<HTMLElement>(`#${ids[first]}`)?.focus();
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -524,7 +532,7 @@ function ContactSlide({
       setFieldErrors(errors);
       setStatus("error");
       setErrorMessage("Please fix the highlighted fields.");
-      focusFirstInvalid(errors);
+      setFocusRequest(focusRequestForFieldErrors(errors));
       return;
     }
 
@@ -544,8 +552,7 @@ function ContactSlide({
         setErrorMessage(
           result.error ?? "Something went wrong. Please try again.",
         );
-        if (Object.keys(errors).length) focusFirstInvalid(errors);
-        else statusRef.current?.focus();
+        setFocusRequest(focusRequestForFieldErrors(errors));
         return;
       }
       setSentTo(payload.email);
@@ -553,9 +560,11 @@ function ContactSlide({
       setDraft(null);
       setStatus("sent");
       formRef.current?.reset();
+      setFocusRequest({ kind: "sent" });
     } catch {
       setStatus("error");
       setErrorMessage("Couldn't send right now. Please try again in a moment.");
+      setFocusRequest({ kind: "alert" });
     }
   }
 
@@ -566,11 +575,38 @@ function ContactSlide({
     setDraft(null);
     setErrorMessage("");
     setFieldErrors({});
+    setFocusRequest({ kind: "restart" });
   }
 
   useEffect(() => {
-    if (status === "sent") statusRef.current?.focus();
-  }, [status]);
+    if (!focusRequest || focusRequest === handledFocusRequest.current) return;
+    handledFocusRequest.current = focusRequest;
+    if (!isActive) return;
+    const form = formRef.current;
+    if (focusRequest.kind === "sent") {
+      statusRef.current?.focus();
+      return;
+    }
+    if (focusRequest.kind === "alert") {
+      alertRef.current?.focus();
+      return;
+    }
+    if (focusRequest.kind === "restart") {
+      form?.querySelector<HTMLElement>("#contact-name")?.focus();
+      return;
+    }
+    const input = form?.querySelector<HTMLElement>(
+      `#contact-${focusRequest.field}`,
+    );
+    const errorNote = form?.querySelector(
+      `#contact-${focusRequest.field}-error`,
+    );
+    if (input && errorNote && !input.hasAttribute("disabled")) {
+      input.focus();
+      return;
+    }
+    alertRef.current?.focus();
+  }, [focusRequest, isActive]);
 
   return (
     <div
@@ -626,7 +662,12 @@ function ContactSlide({
                 />
 
                 {status === "error" && (
-                  <p role="alert" className="plastic-form-alert">
+                  <p
+                    ref={alertRef}
+                    role="alert"
+                    tabIndex={-1}
+                    className="plastic-form-alert"
+                  >
                     {errorMessage}
                     {draft && (
                       <>
