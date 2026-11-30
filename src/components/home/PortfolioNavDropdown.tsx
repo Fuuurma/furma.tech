@@ -257,7 +257,7 @@ export function PortfolioNavDropdown() {
         )}
         aria-label="Portfolio"
         aria-expanded={open}
-        aria-controls="portfolio-nav-panel"
+        aria-controls={open ? "portfolio-nav-panel" : undefined}
         aria-haspopup="menu"
         onKeyDown={(e) => {
           if (e.key !== "ArrowDown") return;
