@@ -1,34 +1,30 @@
 import { ImageResponse } from "next/og";
 import { STUDIO_DESCRIPTION } from "@/lib/metadata";
+import { resolveOgCard, type OgCard } from "@/lib/og-card";
 
 const WIDTH = 1200;
 const HEIGHT = 630;
 
-function clampParam(value: string | null, fallback: string, max = 90): string {
-  const v = (value ?? "").replace(/\s+/g, " ").trim();
-  return (v ? v : fallback).slice(0, max);
-}
-
-const ACCENTS: Record<string, { badge: string; label: string }> = {
-  default: { badge: "#fbbf24", label: "BOOTSTRAPPED" },
-  product: { badge: "#38bdf8", label: "PRODUCT" },
-  aitlas: { badge: "#a78bfa", label: "AITLAS" },
-};
-
 export function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const variant = searchParams.get("variant") ?? "default";
-  const accent = ACCENTS[variant] ?? ACCENTS.default;
-  const isDefault = variant !== "product" && variant !== "aitlas";
+  const resolved = resolveOgCard(searchParams);
+  const card: OgCard =
+    resolved.kind === "studio"
+      ? { ...resolved, subtitle: STUDIO_DESCRIPTION }
+      : resolved;
 
-  const title = clampParam(searchParams.get("title"), "Build software that works.");
-  const subtitle = clampParam(
-    searchParams.get("subtitle"),
-    STUDIO_DESCRIPTION,
-    140,
-  );
+  return new ImageResponse(<OgCardArt card={card} />, {
+    width: WIDTH,
+    height: HEIGHT,
+    headers: {
+      "Cache-Control":
+        "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+    },
+  });
+}
 
-  return new ImageResponse(
+function OgCardArt({ card }: { card: OgCard }) {
+  return (
     <div
       style={{
         width: WIDTH,
@@ -36,117 +32,106 @@ export function GET(request: Request) {
         display: "flex",
         flexDirection: "column",
         background: "#0d0d0d",
-        padding: "80px 100px",
-        fontFamily: "sans-serif",
+        padding: "76px 92px",
         position: "relative",
       }}
     >
       <div
         style={{
-          position: "absolute",
-          top: -200,
-          right: -100,
-          width: 600,
-          height: 600,
-          borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(251,191,36,0.18) 0%, rgba(251,191,36,0) 70%)",
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: "space-between",
         }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          bottom: -100,
-          left: -50,
-          width: 400,
-          height: 400,
-          borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(59,130,246,0.14) 0%, rgba(59,130,246,0) 70%)",
-        }}
-      />
-      <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+      >
         <div
           style={{
-            width: 80,
-            height: 80,
-            borderRadius: 16,
-            background: "white",
-            color: "#0d0d0d",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 48,
+            fontFamily: "monospace",
+            fontSize: 20,
             fontWeight: 700,
-            fontFamily: "serif",
-          }}
-        >
-          F
-        </div>
-        <div
-          style={{
-            color: "white",
-            fontSize: 24,
-            fontWeight: 700,
-            letterSpacing: "0.05em",
+            letterSpacing: "0.32em",
+            color: "#f5f5f5",
           }}
         >
           FURMA.TECH
         </div>
+        <div
+          style={{
+            fontFamily: "monospace",
+            fontSize: 15,
+            fontWeight: 700,
+            letterSpacing: "0.28em",
+            color: "#8a8a8a",
+          }}
+        >
+          {card.label}
+        </div>
       </div>
       <div
         style={{
-          marginTop: 90,
-          fontFamily: "serif",
-          fontSize: isDefault ? 84 : 76,
-          fontWeight: 700,
-          color: "white",
-          lineHeight: 1.1,
+          display: "flex",
+          flexDirection: "column",
+          marginTop: "auto",
         }}
       >
-        {title}
+        <div
+          style={{
+            fontFamily: "serif",
+            fontSize: 84,
+            fontWeight: 600,
+            color: "#fafafa",
+            lineHeight: 1.08,
+            letterSpacing: "-0.01em",
+          }}
+        >
+          {card.title}
+        </div>
+        <div
+          style={{
+            marginTop: 30,
+            fontFamily: "sans-serif",
+            fontSize: 30,
+            fontWeight: 400,
+            color: "#a3a3a3",
+            lineHeight: 1.45,
+            maxWidth: 920,
+          }}
+        >
+          {card.subtitle}
+        </div>
       </div>
       <div
         style={{
-          marginTop: 28,
-          fontSize: 26,
-          color: "#808080",
-          lineHeight: 1.3,
+          marginTop: 48,
+          borderTop: "1px solid rgba(255,255,255,0.14)",
+          paddingTop: 24,
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: "space-between",
         }}
       >
-        {subtitle}
-      </div>
-      <div style={{ display: "flex", gap: 16, marginTop: "auto" }}>
         <div
           style={{
-            padding: "8px 24px",
-            borderRadius: 999,
-            background: `${accent.badge}1a`,
-            border: `1px solid ${accent.badge}33`,
-            color: accent.badge,
-            fontSize: 14,
-            fontWeight: 700,
             fontFamily: "monospace",
-            letterSpacing: "0.08em",
+            fontSize: 15,
+            fontWeight: 700,
+            letterSpacing: "0.24em",
+            color: "#8a8a8a",
           }}
         >
-          {accent.label}
+          {card.category}
         </div>
         <div
           style={{
-            padding: "8px 24px",
-            borderRadius: 999,
-            background: "#10b9811a",
-            border: "1px solid #10b98133",
-            color: "#10b981",
-            fontSize: 14,
-            fontWeight: 700,
             fontFamily: "monospace",
-            letterSpacing: "0.08em",
+            fontSize: 15,
+            fontWeight: 700,
+            letterSpacing: "0.24em",
+            color: "#8a8a8a",
           }}
         >
-          EU BASED
+          furma.tech
         </div>
       </div>
-    </div>,
-    { width: WIDTH, height: HEIGHT },
+    </div>
   );
 }
