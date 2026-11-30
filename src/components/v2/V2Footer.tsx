@@ -20,7 +20,7 @@ export function V2Footer() {
         <nav className="md:col-span-3" aria-label="Projects">
           <p className="v2-label mb-5">Index</p>
           <ul className="grid grid-cols-1 gap-2">
-            {V2_PROJECTS.slice(0, 5).map((p) => (
+            {V2_PROJECTS.map((p) => (
               <li key={p.id}>
                 <Link
                   href={p.href}

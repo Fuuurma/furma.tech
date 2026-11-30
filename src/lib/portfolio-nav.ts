@@ -1,5 +1,10 @@
 import { HOME_PROJECTS } from "@/lib/home-projects";
 
+export function splitProjectColumns<T>(items: readonly T[]): [T[], T[]] {
+  const midpoint = Math.ceil(items.length / 2);
+  return [items.slice(0, midpoint), items.slice(midpoint)];
+}
+
 function getPortfolioPageTitle(pathname: string): string {
   if (pathname === "/portfolio") return "All projects";
 

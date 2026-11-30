@@ -14,9 +14,16 @@ import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { HOME_PROJECTS, type HomeProject } from "@/lib/home-projects";
 import { EASE_OUT_EXPO, motionDuration } from "@/lib/motion";
+import { splitProjectColumns } from "@/lib/portfolio-nav";
 import { nextMenuIndex, type MenuNavKey } from "@/lib/section-scroll";
 import { cn } from "@/lib/utils";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
+
+const [firstColumn, secondColumn] = splitProjectColumns(HOME_PROJECTS);
+
+function catalogueIndex(project: HomeProject): number {
+  return HOME_PROJECTS.findIndex((p) => p.id === project.id);
+}
 
 function menuItems(): HTMLElement[] {
   return Array.from(
@@ -196,11 +203,11 @@ export function PortfolioNavDropdown() {
 
           <div className="studio-portfolio-panel__grid">
             <div className="studio-portfolio-panel__col">
-              {HOME_PROJECTS.slice(0, 5).map((project, i) => (
+              {firstColumn.map((project) => (
                 <ProjectMenuCell
                   key={project.id}
                   project={project}
-                  index={i}
+                  index={catalogueIndex(project)}
                   isActive={
                     pathname === project.href ||
                     pathname.startsWith(`${project.href}/`)
@@ -210,11 +217,11 @@ export function PortfolioNavDropdown() {
               ))}
             </div>
             <div className="studio-portfolio-panel__col">
-              {HOME_PROJECTS.slice(5).map((project, i) => (
+              {secondColumn.map((project) => (
                 <ProjectMenuCell
                   key={project.id}
                   project={project}
-                  index={i + 5}
+                  index={catalogueIndex(project)}
                   isActive={
                     pathname === project.href ||
                     pathname.startsWith(`${project.href}/`)
