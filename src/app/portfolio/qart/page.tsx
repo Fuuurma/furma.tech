@@ -81,9 +81,9 @@ export default function QArtPage() {
 
       <ProjectCTA
         title="Not public yet"
-        description="QArt is in development. Write if you want to be told when it opens."
+        description="QArt is in development. Write if you want to ask where the scannability work stands."
         primaryHref="/#contact?interest=qart"
-        primaryLabel="Get updates"
+        primaryLabel="Write about QArt"
         secondaryHref="/portfolio"
         secondaryLabel="Back to Portfolio"
       />

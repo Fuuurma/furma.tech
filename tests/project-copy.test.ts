@@ -209,9 +209,9 @@ test("QArt copy frames scannability and brand fit as the bar being built", () =>
   assert.match(qartDetail, /quality bar/i);
 });
 
-test("QArt CTA keeps the interest link but asks for updates", () => {
+test("QArt CTA keeps the interest link and asks for a letter", () => {
   assert.match(qartDetail, /primaryHref="\/#contact\?interest=qart"/);
-  assert.match(qartDetail, /primaryLabel="Get updates"/);
+  assert.match(qartDetail, /primaryLabel="Write about QArt"/);
 });
 
 test("Renfe metadata description carries a real apostrophe, not an entity", () => {
