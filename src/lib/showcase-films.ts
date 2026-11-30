@@ -6,26 +6,53 @@
  */
 
 export interface ShowcaseFilm {
+  slug: string;
   mp4: string;
   poster: string;
   /** Accessible name for the video element. */
   label: string;
+  /** What the film shows, in one sentence — the video's text alternative. */
+  summary: string;
 }
 
-const film = (slug: string, name: string): ShowcaseFilm => ({
+const film = (slug: string, label: string, summary: string): ShowcaseFilm => ({
+  slug,
   mp4: `/showcase/${slug}.mp4`,
   poster: `/showcase/${slug}.jpg`,
-  label: `${name} — motion showcase`,
+  label,
+  summary,
 });
 
+const FILMS = {
+  tictactoe: film(
+    "tictactoe",
+    "Tic-Tac-Toe Disappear — motion showcase",
+    "Three marks each; X's expired mark opens O's winning line.",
+  ),
+  qart: film(
+    "qart",
+    "QArt — motion showcase",
+    "A plain QR code is painted into art, then scanned.",
+  ),
+  "puta-renfe": film(
+    "puta-renfe",
+    "Renfe — motion showcase",
+    "Renfe reliability from official open data: delays, cancellations, skipped stops.",
+  ),
+};
+
 export const SHOWCASE_FILMS: Record<string, ShowcaseFilm> = {
-  "tic-tac-toe": film("tictactoe", "Tic-Tac-Toe Disappear"),
-  qart: film("qart", "QArt"),
-  putarenfe: film("puta-renfe", "Renfe"),
+  "tic-tac-toe": FILMS.tictactoe,
+  qart: FILMS.qart,
+  putarenfe: FILMS["puta-renfe"],
 };
 
 export function getShowcaseFilm(projectId: string): ShowcaseFilm | undefined {
   return SHOWCASE_FILMS[projectId];
+}
+
+export function showcaseFilmSummaryId(film: ShowcaseFilm): string {
+  return `showcase-film-summary-${film.slug}`;
 }
 
 export interface ShowcaseEntry {
@@ -33,23 +60,33 @@ export interface ShowcaseEntry {
   name: string;
   kind: string;
   status: "In Development" | "Paused" | "Roadmap" | "Beta" | "Prototype";
-  /** What the film shows, in one line. */
+  /** The film's summary, shown as the showcase page's line. */
   line: string;
-  /** Case-study page, when the product has one. */
   href?: string;
 }
 
 const entry = (
-  slug: string,
+  film: ShowcaseFilm,
   name: string,
   kind: string,
   status: ShowcaseEntry["status"],
-  line: string,
   href?: string,
-): ShowcaseEntry => ({ film: film(slug, name), name, kind, status, line, href });
+): ShowcaseEntry => ({ film, name, kind, status, line: film.summary, href });
 
 export const CURRENT_SHOWCASE: ShowcaseEntry[] = [
-  entry("tictactoe", "Tic-Tac-Toe", "Games", "Beta", "Three marks each; X's expired mark opens O's winning line.", "/portfolio/tic-tac-toe-disappear"),
-  entry("qart", "QArt", "Marketing", "In Development", "A plain QR code is painted into art, then scanned.", "/portfolio/qart"),
-  entry("puta-renfe", "Renfe", "Civic Tech", "In Development", "Renfe reliability from official open data: delays, cancellations, skipped stops.", "/portfolio/putarenfe"),
+  entry(
+    FILMS.tictactoe,
+    "Tic-Tac-Toe",
+    "Games",
+    "Beta",
+    "/portfolio/tic-tac-toe-disappear",
+  ),
+  entry(FILMS.qart, "QArt", "Marketing", "In Development", "/portfolio/qart"),
+  entry(
+    FILMS["puta-renfe"],
+    "Renfe",
+    "Civic Tech",
+    "In Development",
+    "/portfolio/putarenfe",
+  ),
 ];

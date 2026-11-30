@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ProjectFilm } from "@/components/ui/project/ProjectFilm";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SplitReveal } from "@/components/motion/SplitReveal";
-import { CURRENT_SHOWCASE } from "@/lib/showcase-films";
+import { CURRENT_SHOWCASE, showcaseFilmSummaryId } from "@/lib/showcase-films";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/showcase" },
@@ -44,30 +44,40 @@ export default function ShowcasePage() {
 
       <section aria-label="Product films">
         <ul className="max-w-[1280px] mx-auto px-6 md:px-12 py-10 md:py-14 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-14 list-none m-0">
-          {CURRENT_SHOWCASE.map((item, i) => (
-            <li key={item.film.mp4} className="min-w-0">
-              <ProjectFilm film={item.film} caption={`${item.kind} · ${item.status}`} />
-              <div className="mt-5 grid grid-cols-[2.5rem_1fr] gap-x-3 gap-y-2 items-baseline">
-                <span className="plastic-label tabular-nums">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <h2 className="font-sans text-[22px] font-semibold tracking-tight">
-                  {item.name}
-                </h2>
-                <p className="col-start-2 font-mono text-small leading-relaxed text-foreground/60 max-w-[52ch]">
-                  {item.line}
-                </p>
-                {item.href ? (
-                  <Link
-                    href={item.href}
-                    className="col-start-2 plastic-label hover:text-foreground motion-link-subtle"
+          {CURRENT_SHOWCASE.map((item, i) => {
+            const summaryId = showcaseFilmSummaryId(item.film);
+            return (
+              <li key={item.film.mp4} className="min-w-0">
+                <ProjectFilm
+                  film={item.film}
+                  caption={`${item.kind} · ${item.status}`}
+                  summaryId={summaryId}
+                />
+                <div className="mt-5 grid grid-cols-[2.5rem_1fr] gap-x-3 gap-y-2 items-baseline">
+                  <span className="plastic-label tabular-nums">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h2 className="font-sans text-[22px] font-semibold tracking-tight">
+                    {item.name}
+                  </h2>
+                  <p
+                    id={summaryId}
+                    className="col-start-2 font-mono text-small leading-relaxed text-foreground/60 max-w-[52ch]"
                   >
-                    Case study <span aria-hidden>→</span>
-                  </Link>
-                ) : null}
-              </div>
-            </li>
-          ))}
+                    {item.line}
+                  </p>
+                  {item.href ? (
+                    <Link
+                      href={item.href}
+                      className="col-start-2 plastic-label hover:text-foreground motion-link-subtle"
+                    >
+                      Case study <span aria-hidden>→</span>
+                    </Link>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </section>
     </div>

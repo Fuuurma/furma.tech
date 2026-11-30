@@ -2,30 +2,34 @@
 
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { ShowcaseFilm } from "@/lib/showcase-films";
+import { showcaseFilmSummaryId, type ShowcaseFilm } from "@/lib/showcase-films";
 import { cn } from "@/lib/utils";
 
 interface ProjectFilmProps {
   film: ShowcaseFilm;
   className?: string;
   caption?: string;
+  /** Id of a summary the caller renders itself; the video names that one. */
+  summaryId?: string;
 }
 
 /**
- * Muted, looping showcase film. Plays only while on screen; with
- * prefers-reduced-motion it stays on the poster and shows controls instead.
+ * Muted, looping showcase film: plays only while on screen; reduced motion
+ * keeps it on the poster and shows controls instead. The film's summary is
+ * its text alternative: the figcaption carries it, aria-describedby names it.
  */
 export function ProjectFilm({
   film,
   className,
   caption = "Motion showcase — illustrative, not a product screenshot",
+  summaryId,
 }: ProjectFilmProps) {
   const ref = useRef<HTMLVideoElement>(null);
   const [reduced, setReduced] = useState(false);
-  // The visitor's explicit pause. Autoplay may resume only from the
-  // visibility effect, never from this flag — a paused film stays paused
-  // while on screen (F97: continuous auto-motion with no way to stop it).
+  // The visitor's explicit pause: autoplay resumes only from the visibility effect, not this flag.
   const [userPaused, setUserPaused] = useState(false);
+  const ownSummaryId = showcaseFilmSummaryId(film);
+  const describedBy = summaryId ?? ownSummaryId;
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -65,6 +69,7 @@ export function ProjectFilm({
           className={cn("block w-full aspect-video bg-foreground/[0.04]", className)}
           poster={film.poster}
           aria-label={film.label}
+          aria-describedby={describedBy}
           muted
           loop
           playsInline
@@ -85,7 +90,17 @@ export function ProjectFilm({
           </button>
         )}
       </div>
-      <figcaption className="plastic-label mt-2 opacity-80">{caption}</figcaption>
+      <figcaption className="mt-2">
+        <span className="block plastic-label opacity-80">{caption}</span>
+        {summaryId ? null : (
+          <span
+            id={ownSummaryId}
+            className="block font-mono text-small leading-relaxed text-foreground/60 mt-1 max-w-[52ch]"
+          >
+            {film.summary}
+          </span>
+        )}
+      </figcaption>
     </figure>
   );
 }
