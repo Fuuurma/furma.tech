@@ -733,6 +733,7 @@ export default function PlasticHome() {
   const reduceMotion = useStableReducedMotion();
   const panelRefs = useRef<(HTMLElement | null)[]>([]);
   const preferContactFormFocus = useRef(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [contactInterest, setContactInterest] =
     useState<ContactInterest>("all");
   const contactWasActive = useRef(false);
@@ -769,6 +770,17 @@ export default function PlasticHome() {
     setContactInterest("all");
     navigate(CONTACT_SECTION, { force: true, focus: true });
   }, [navigate]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    root?.removeAttribute("inert");
+    root?.removeAttribute("aria-hidden");
+    const fallback = document.getElementById("home-entry-fallback");
+    if (!fallback) return;
+    const hadFocus = fallback.contains(document.activeElement);
+    fallback.remove();
+    if (hadFocus) panelRefs.current[0]?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     setFocusHandler((index) => {
@@ -845,9 +857,12 @@ export default function PlasticHome() {
 
   return (
     <div
+      ref={rootRef}
       className="plastic-home fixed inset-0 z-10 flex flex-col bg-background text-foreground overflow-hidden"
       aria-label="Furma.tech portfolio"
       aria-describedby="home-nav-instructions"
+      inert
+      aria-hidden="true"
     >
       <p id="home-nav-instructions" className="sr-only">
         Immersive portfolio. Use arrow keys or Page Up and Page Down to move
