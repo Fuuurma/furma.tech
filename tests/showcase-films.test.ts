@@ -1,5 +1,5 @@
 /**
- * Showcase film contracts: case pages resolve projectIds to films, and
+ * Showcase film contracts: films exist only for advertised work, and
  * public/showcase ships only the catalogue pairs.
  *
  * Run: `node --test tests/showcase-films.test.ts`
@@ -8,25 +8,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { ARCHIVED_PROJECTS, HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import { CURRENT_SHOWCASE, SHOWCASE_FILMS } from "../src/lib/showcase-films.ts";
 
 const publicFile = (p: string) => new URL(`../public${p}`, import.meta.url);
 const srcDir = new URL("../src/", import.meta.url);
 const showcaseDir = new URL("../public/showcase/", import.meta.url);
 
-const KEEP_SLUGS = [
-  "aitlas",
-  "financehub",
-  "guidetours",
-  "linkup",
-  "onetomany",
-  "opengovern",
-  "pickstracker",
-  "puta-renfe",
-  "qart",
-  "restauramanager",
-  "tictactoe",
-];
+const KEEP_SLUGS = ["puta-renfe", "qart", "tictactoe"];
+
+const CATALOGUE_IDS = new Set(HOME_PROJECTS.map((p) => p.id));
+const ARCHIVED_IDS = new Set(ARCHIVED_PROJECTS.map((p) => p.id));
 
 test("every film the site references ships an mp4 and a poster", () => {
   const films = [
@@ -40,14 +32,24 @@ test("every film the site references ships an mp4 and a poster", () => {
   }
 });
 
-test("every case page projectId has a showcase film", () => {
+test("no showcase film advertises paused work", () => {
+  for (const id of Object.keys(SHOWCASE_FILMS)) {
+    assert.ok(CATALOGUE_IDS.has(id), `showcase film "${id}" is not advertised work`);
+    assert.ok(!ARCHIVED_IDS.has(id), `showcase film "${id}" advertises archived work`);
+  }
+});
+
+test("every advertised case page projectId has a showcase film", () => {
   const dir = new URL("../src/app/portfolio/", import.meta.url);
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const page = new URL(`${entry.name}/page.tsx`, dir);
     if (!existsSync(page)) continue;
     const id = readFileSync(page, "utf8").match(/projectId="([^"]+)"/)?.[1];
-    if (id) assert.ok(SHOWCASE_FILMS[id], `no film for projectId "${id}"`);
+    if (!id) continue;
+    if (ARCHIVED_IDS.has(id)) continue; // archived pages fall back to their concept visual
+    assert.ok(CATALOGUE_IDS.has(id), `unknown projectId "${id}"`);
+    assert.ok(SHOWCASE_FILMS[id], `no film for projectId "${id}"`);
   }
 });
 

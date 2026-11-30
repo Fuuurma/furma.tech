@@ -1,8 +1,8 @@
 /**
- * Motion showcase films (rendered in the furma-motion Remotion repo).
+ * Motion showcase films (rendered in the furma-motion Remotion repo), for
+ * advertised work only: archived pages fall back to their concept visual.
  * Files live in public/showcase/<slug>.{mp4,jpg}; SHOWCASE_FILMS keys are
- * the projectIds case pages pass to ProjectHero, CURRENT_SHOWCASE is the
- * /showcase page list.
+ * the projectIds case pages pass to ProjectHero, CURRENT_SHOWCASE the list.
  */
 
 export interface ShowcaseFilm {
@@ -19,16 +19,8 @@ const film = (slug: string, name: string): ShowcaseFilm => ({
 });
 
 export const SHOWCASE_FILMS: Record<string, ShowcaseFilm> = {
-  aitlas: film("aitlas", "Aitlas"),
-  restauramanager: film("restauramanager", "restauManager"),
-  guidetours: film("guidetours", "GuideTours"),
   "tic-tac-toe": film("tictactoe", "Tic-Tac-Toe Disappear"),
   qart: film("qart", "QArt"),
-  financehub: film("financehub", "FinanceHub"),
-  pickstracker: film("pickstracker", "PicksTracker"),
-  linkup: film("linkup", "LinkUp"),
-  onetomany: film("onetomany", "OneToMany"),
-  opengovern: film("opengovern", "OpenGovern"),
 };
 
 export function getShowcaseFilm(projectId: string): ShowcaseFilm | undefined {
