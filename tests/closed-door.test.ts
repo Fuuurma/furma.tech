@@ -1,15 +1,3 @@
-/**
- * Closed-door contract.
- *
- * Zero-dependency (node:test). An advertised product with no `live` URL in
- * HOME_PROJECTS keeps a closed door on its case page: no external link, no
- * beta chip, no corner Play button — while a product with a live URL keeps
- * its beta chip. Walking HOME_PROJECTS means a future non-live product is
- * covered from the day it is added.
- *
- * Run: `node --test tests/closed-door.test.ts`
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";

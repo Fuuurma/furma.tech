@@ -206,13 +206,22 @@ export function StudioWaterFooter({
                   </Link>
                 ))}
               </div>
-              <Link
-                href="/portfolio"
-                className="inline-flex items-center gap-2 mt-6 md:mt-10 [@media(max-height:700px)]:mt-2 plastic-label studio-plate__ink motion-link-subtle"
-                data-screen-reserve
-              >
-                All projects <span aria-hidden>→</span>
-              </Link>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-6 md:mt-10 [@media(max-height:700px)]:mt-2">
+                <Link
+                  href="/portfolio"
+                  className="inline-flex items-center gap-2 plastic-label studio-plate__ink motion-link-subtle"
+                  data-screen-reserve
+                >
+                  All projects <span aria-hidden>→</span>
+                </Link>
+                <Link
+                  href="/showcase"
+                  className="inline-flex items-center gap-2 plastic-label studio-plate__ink motion-link-subtle"
+                  data-screen-reserve
+                >
+                  Films <span aria-hidden>→</span>
+                </Link>
+              </div>
             </SlideReveal>
           </div>
         </div>

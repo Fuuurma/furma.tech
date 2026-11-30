@@ -54,7 +54,7 @@ export default function ShowcasePage() {
                 <h2 className="font-sans text-[22px] font-semibold tracking-tight">
                   {item.name}
                 </h2>
-                <p className="col-start-2 font-mono text-[12px] leading-relaxed text-foreground/60 max-w-[52ch]">
+                <p className="col-start-2 font-mono text-small leading-relaxed text-foreground/60 max-w-[52ch]">
                   {item.line}
                 </p>
                 {item.href ? (
