@@ -95,6 +95,8 @@ const JSON_LD_SCRIPT = JSON.stringify(JSON_LD)
   .replace(/</g, "\\u003c")
   .replace(/>/g, "\\u003e");
 
+const THEME_BOOTSTRAP = `(function(){var d=document.documentElement,t="light";try{var s=localStorage.getItem("furma-theme");if(s==="light"||s==="dark")t=s}catch(e){t="light"}d.classList.remove("light","dark");d.classList.add(t)})()`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -102,6 +104,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${cormorant.variable} ${cormorantItalic.variable} ${jetbrainsMono.variable} ${instrument.variable} scroll-smooth`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+      </head>
       <body className="font-sans antialiased min-h-screen flex flex-col">
         <script
           type="application/ld+json"
