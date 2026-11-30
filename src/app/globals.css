@@ -163,7 +163,7 @@
      because the wave resolves its colours through a probe in the body. */
   --entry-paper: var(--background);
   --entry-ink: var(--foreground);
-  --entry-muted: color-mix(in oklch, var(--foreground), transparent 42%);
+  --entry-muted: color-mix(in oklch, var(--foreground), transparent 40%);
   --entry-line: color-mix(in oklch, var(--foreground), transparent 72%);
   /* The footer's sunset: warm paper and ink, the light theme's own plate. */
   --plate-sunset-paper: oklch(0.965 0.008 88);
@@ -1045,7 +1045,7 @@ html.light {
   font-family: var(--font-mono);
   font-size: var(--text-label);
   letter-spacing: 0.14em;
-  color: color-mix(in oklch, var(--foreground), transparent 58%);
+  color: color-mix(in oklch, var(--foreground), transparent 40%);
 }
 
 .plastic-float-name {
@@ -1067,7 +1067,7 @@ html.light {
   font-size: var(--text-label);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: color-mix(in oklch, var(--foreground), transparent 55%);
+  color: color-mix(in oklch, var(--foreground), transparent 38%);
 }
 
 /* A phone keeps every window: each placement carries a compact seat inside
@@ -1179,7 +1179,7 @@ html.light {
 }
 
 .plastic-letter__input::placeholder {
-  color: color-mix(in oklch, var(--foreground), transparent 68%);
+  color: color-mix(in oklch, var(--foreground), transparent 40%);
 }
 
 .plastic-letter__input:focus-visible {
@@ -1204,7 +1204,7 @@ html.light {
   font-size: var(--text-meta);
   letter-spacing: 0.04em;
   line-height: 1.5;
-  color: color-mix(in oklch, var(--foreground), transparent 42%);
+  color: color-mix(in oklch, var(--foreground), transparent 40%);
 }
 
 /* The corner door on a case page whose product is open. Fixed, small, quiet:
@@ -1355,7 +1355,7 @@ html.light {
   font-family: var(--font-mono);
   font-size: var(--text-meta);
   letter-spacing: 0.04em;
-  color: color-mix(in oklch, var(--foreground), transparent 42%);
+  color: color-mix(in oklch, var(--foreground), transparent 40%);
 }
 
 @media (max-width: 640px) {
@@ -1376,7 +1376,7 @@ html.light {
   font-size: var(--text-meta);
   letter-spacing: 0.04em;
   line-height: 1.5;
-  color: color-mix(in oklch, var(--foreground), transparent 42%);
+  color: color-mix(in oklch, var(--foreground), transparent 40%);
 }
 
 .plastic-letter__again {
@@ -1403,7 +1403,7 @@ html.light {
   font-family: var(--font-mono);
   font-size: var(--text-meta);
   letter-spacing: 0.04em;
-  color: color-mix(in oklch, var(--foreground), transparent 42%);
+  color: color-mix(in oklch, var(--foreground), transparent 40%);
 }
 
 /* Two ways to reach a person, set as themselves. */
@@ -1658,7 +1658,7 @@ html.light {
   font-size: var(--text-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: color-mix(in oklch, var(--foreground), transparent 45%);
+  color: color-mix(in oklch, var(--foreground), transparent 40%);
   text-decoration: none;
   white-space: nowrap;
   transition: color 0.2s ease;
@@ -2088,7 +2088,7 @@ html.light {
   font-size: var(--text-label);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: color-mix(in oklch, var(--foreground), transparent 55%);
+  color: color-mix(in oklch, var(--foreground), transparent 40%);
 }
 
 .plastic-reel__count {
@@ -2112,7 +2112,7 @@ html.light {
 }
 
 .portfolio-page__section.bg-foreground .plastic-label {
-  color: color-mix(in oklch, var(--background), transparent 50%);
+  color: color-mix(in oklch, var(--background), transparent 45%);
 }
 
 /* ─── Studio chrome (landing + portfolio list + detail) ─── */
@@ -2145,7 +2145,7 @@ html.light {
 
 .studio-chrome__views-label {
   margin-right: 0.25rem;
-  color: color-mix(in oklch, var(--foreground), transparent 45%);
+  color: color-mix(in oklch, var(--foreground), transparent 40%);
 }
 
 .studio-chrome__view-link {
@@ -2185,7 +2185,7 @@ a.studio-chrome__view-link:hover {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: color-mix(in oklch, var(--foreground), transparent 55%);
+  color: color-mix(in oklch, var(--foreground), transparent 40%);
   cursor: pointer;
   transition:
     background-color 0.2s ease,
