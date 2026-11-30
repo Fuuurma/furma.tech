@@ -128,7 +128,7 @@ test("the three questions stay the only visible input fields", () => {
   const fields = between(
     plasticHome,
     "function ContactFields",
-    "const CONTACT_INTEREST_FIELD",
+    "\n}\n",
   );
   const inputTags = [...fields.matchAll(/<input\b[^>]*>/g)].map((m) => m[0]);
   const textareaTags = [...fields.matchAll(/<textarea\b[^>]*>/g)].map(
