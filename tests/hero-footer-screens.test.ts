@@ -178,7 +178,7 @@ test("the footer is moonlight on black, and a sunset on light paper", () => {
     "the sun prints solid while the sea prints as a wash",
   );
   assert.ok(
-    !/sunStyle|context\.arc\(/.test(footer + readFileSync(new URL("../src/components/liquid-ascii-tw.tsx", import.meta.url), "utf8")),
+    !/sunStyle|context\.arc\(/.test(footer + liquid),
     "the picture is characters, never a vector shape",
   );
   assert.match(
