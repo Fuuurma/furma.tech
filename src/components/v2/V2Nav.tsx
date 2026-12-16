@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 
@@ -13,8 +13,25 @@ const NAV_LINKS = [
 export function V2Nav() {
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useMotionValueEvent(scrollY, "change", (v) => setScrolled(v > 24));
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [menuOpen]);
+
+  const closeMobileMenu = () => setMenuOpen(false);
 
   return (
     <motion.header
@@ -52,6 +69,20 @@ export function V2Nav() {
         </nav>
 
         <div className="flex items-center gap-5">
+          <button
+            ref={menuButtonRef}
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="v2-mobile-nav"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="v2-label v2-navlink v2-link-line flex min-h-11 items-center gap-1.5 pr-1 lg:hidden"
+          >
+            {menuOpen ? "Close" : "Menu"}
+            <span aria-hidden="true" className="text-[13px] leading-none">
+              {menuOpen ? "−" : "+"}
+            </span>
+          </button>
+
           <Link
             href="/"
             data-cursor-label="v1"
@@ -62,6 +93,35 @@ export function V2Nav() {
           </Link>
         </div>
       </div>
+
+      <nav
+        id="v2-mobile-nav"
+        aria-label="v2 sections, small screen"
+        hidden={!menuOpen}
+        className="border-t border-[var(--v2-line)] bg-[var(--v2-paper)] px-[var(--v2-gutter)] pb-3 lg:hidden"
+      >
+        <ul className="flex flex-col">
+          {NAV_LINKS.map((link, index) => (
+            <li
+              key={link.href}
+              className="border-b border-[var(--v2-line)] last:border-b-0"
+            >
+              <a
+                href={link.href}
+                onClick={closeMobileMenu}
+                className="v2-navlink flex items-baseline justify-between gap-4 py-3.5"
+              >
+                <span className="font-[family-name:var(--v2-font-display)] text-[17px] font-extrabold uppercase tracking-[-0.01em] [font-stretch:125%]">
+                  {link.label}
+                </span>
+                <span aria-hidden="true" className="v2-mono">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </motion.header>
   );
 }
