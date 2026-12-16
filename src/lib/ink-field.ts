@@ -503,9 +503,8 @@ export class InkField {
         const d = a + columns;
         const e = d + 1;
 
-        const mix = (field: Float32Array): number =>
-          (field[a] * (1 - tx) + field[b] * tx) * (1 - ty) +
-          (field[d] * (1 - tx) + field[e] * tx) * ty;
+        const omtx = 1 - tx;
+        const omty = 1 - ty;
 
         // A touch of diffusion keeps a thin stroke from aliasing on the grid.
         const left = c > 0 ? this.dye[i - 1] : this.dye[i];
@@ -514,12 +513,26 @@ export class InkField {
         const down = r < rows - 1 ? this.dye[i + columns] : this.dye[i];
         const blur = (left + right + up + down - 4 * this.dye[i]) * 0.055;
 
-        const value = Math.max(0, (mix(this.dye) + blur) * dyeDecay);
+        const dyeA = this.dye[a];
+        const dyeB = this.dye[b];
+        const dyeD = this.dye[d];
+        const dyeE = this.dye[e];
+        const dyeMix = (dyeA * omtx + dyeB * tx) * omty + (dyeD * omtx + dyeE * tx) * ty;
+        const value = Math.max(0, (dyeMix + blur) * dyeDecay);
         next[i] = value < 0.0015 ? 0 : value;
         if (next[i] > max) max = next[i];
 
-        nextX[i] = mix(this.vx) * flowDecay;
-        nextY[i] = mix(this.vy) * flowDecay;
+        const vxA = this.vx[a];
+        const vxB = this.vx[b];
+        const vxD = this.vx[d];
+        const vxE = this.vx[e];
+        nextX[i] = ((vxA * omtx + vxB * tx) * omty + (vxD * omtx + vxE * tx) * ty) * flowDecay;
+
+        const vyA = this.vy[a];
+        const vyB = this.vy[b];
+        const vyD = this.vy[d];
+        const vyE = this.vy[e];
+        nextY[i] = ((vyA * omtx + vyB * tx) * omty + (vyD * omtx + vyE * tx) * ty) * flowDecay;
       }
     }
 
