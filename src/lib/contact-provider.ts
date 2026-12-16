@@ -134,8 +134,7 @@ export async function submitToProvider(
     // while the contact is lost.
     let parsed: unknown = null;
     try {
-      const raw = await response.text();
-      parsed = raw.trim().length > 0 ? JSON.parse(raw) : null;
+      parsed = JSON.parse(await response.text());
     } catch {
       parsed = null;
     }
