@@ -27,12 +27,56 @@ const readme = readFileSync(
   "utf8",
 );
 
+const CONTACT_SUBMISSION = {
+  channel: "contact",
+  name: "A",
+  email: "a@b.test",
+  message: "hi",
+} as const;
+
+const CONFIGURED_RESOLUTION = {
+  configured: true,
+  url: "https://hook.test/inbox",
+} as const;
+
+const jsonResponse = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+
+interface StubbedRequest {
+  url: unknown;
+  init?: { method?: string; redirect?: string; headers?: Record<string, string>; body?: unknown };
+}
+
+function stubFetch(
+  respond: (request: StubbedRequest) => Response | Promise<Response>,
+): { calls: StubbedRequest[]; restore: () => void } {
+  const calls: StubbedRequest[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (url: unknown, init?: StubbedRequest["init"]) => {
+    const request: StubbedRequest = { url, init };
+    calls.push(request);
+    return respond(request);
+  }) as typeof fetch;
+  return {
+    calls,
+    restore: () => {
+      globalThis.fetch = original;
+    },
+  };
+}
+
 test("resolveContactProvider: unconfigured when URL is absent or blank", () => {
-  assert.equal(resolveContactProvider({}).configured, false);
-  assert.equal(
-    resolveContactProvider({ CONTACT_PROVIDER_URL: "   " }).configured,
-    false,
-  );
+  for (const resolution of [
+    resolveContactProvider({}),
+    resolveContactProvider({ CONTACT_PROVIDER_URL: "   " }),
+  ]) {
+    assert.equal(resolution.configured, false);
+    assert.equal(resolution.url, undefined);
+    assert.equal(resolution.token, undefined);
+  }
 });
 
 test("resolveContactProvider: rejects non-http(s) schemes (fail closed)", () => {
@@ -49,41 +93,55 @@ test("resolveContactProvider: rejects non-http(s) schemes (fail closed)", () => 
 });
 
 test("resolveContactProvider: accepts https + optional token", () => {
-  const resolution = resolveContactProvider({
-    CONTACT_PROVIDER_URL: "https://hook.example.test/inbox",
-    CONTACT_PROVIDER_TOKEN: "tok",
-  });
-  assert.equal(resolution.configured, true);
-  assert.equal(resolution.url, "https://hook.example.test/inbox");
-  assert.equal(resolution.token, "tok");
+  const env = { CONTACT_PROVIDER_URL: "https://hook.example.test/inbox" };
+  const withToken = resolveContactProvider({ ...env, CONTACT_PROVIDER_TOKEN: "tok" });
+  assert.equal(withToken.configured, true);
+  assert.equal(withToken.url, "https://hook.example.test/inbox");
+  assert.equal(withToken.token, "tok");
+
+  const withoutToken = resolveContactProvider(env);
+  assert.equal(withoutToken.configured, true);
+  assert.equal(withoutToken.url, "https://hook.example.test/inbox");
+  assert.equal(withoutToken.token, undefined);
 });
 
 test("submitToProvider: fail closed with NO fabricated reference when unconfigured", async () => {
-  const result = await submitToProvider(
-    { channel: "contact", name: "A", email: "a@b.test", message: "hello" },
-    { configured: false },
-  );
-  assert.equal(result.ok, false);
-  assert.equal(
-    result.reference,
-    undefined,
-    "must not fabricate a reference when unconfigured",
-  );
+  const stub = stubFetch(() => jsonResponse({}));
+  try {
+    const result = await submitToProvider(CONTACT_SUBMISSION, { configured: false });
+    assert.equal(result.ok, false);
+    assert.equal(result.message, "not-configured");
+    assert.equal(result.reference, undefined, "no fabricated reference");
+    assert.equal(stub.calls.length, 0, "fail closed must not touch the network");
+  } finally {
+    stub.restore();
+  }
 });
 
 test("submitToProvider: provider HTTP failure is non-success without a fabricated id", async () => {
-  const original = globalThis.fetch;
-  globalThis.fetch = (async () =>
-    new Response("err", { status: 500 })) as typeof fetch;
+  const stub = stubFetch(() => new Response("err", { status: 500 }));
   try {
-    const result = await submitToProvider(
-      { channel: "contact", name: "A", email: "a@b.test", message: "hi" },
-      { configured: true, url: "https://hook.test/inbox" },
-    );
+    const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
     assert.equal(result.ok, false);
     assert.equal(result.reference, undefined);
+    assert.equal(result.message, "provider-status-500");
+    assert.equal(stub.calls.length, 1);
+    assert.equal(stub.calls[0].url, "https://hook.test/inbox");
   } finally {
-    globalThis.fetch = original;
+    stub.restore();
+  }
+});
+
+test("submitToProvider: provider unreachable is non-success without a fabricated id", async () => {
+  const stub = stubFetch(() => Promise.reject(new TypeError("socket hangup")));
+  try {
+    const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
+    assert.equal(result.ok, false);
+    assert.equal(result.reference, undefined);
+    assert.equal(result.message, "provider-unreachable: TypeError");
+    assert.equal(stub.calls.length, 1);
+  } finally {
+    stub.restore();
   }
 });
 
@@ -93,21 +151,13 @@ test("submitToProvider: success only when provider acknowledges persistence; ref
   // the documented happy path: provider returns `{ acknowledged: true,
   // reference: "rec_123" }` and the boundary returns success with the
   // provider-supplied reference.
-  const original = globalThis.fetch;
-  globalThis.fetch = (async () =>
-    new Response(
-      JSON.stringify({ acknowledged: true, reference: "rec_123" }),
-      { status: 200, headers: { "content-type": "application/json" } },
-    )) as typeof fetch;
+  const stub = stubFetch(() => jsonResponse({ acknowledged: true, reference: "rec_123" }));
   try {
-    const result = await submitToProvider(
-      { channel: "contact", name: "A", email: "a@b.test", message: "hi" },
-      { configured: true, url: "https://hook.test/inbox" },
-    );
+    const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
     assert.equal(result.ok, true);
     assert.equal(result.reference, "rec_123");
   } finally {
-    globalThis.fetch = original;
+    stub.restore();
   }
 });
 
@@ -115,21 +165,13 @@ test("submitToProvider: legacy `ok: true` + `reference` alias is honored", async
   // Backwards-compat: a provider that returns the legacy `{ ok: true,
   // reference: "..." }` shape (without the canonical `acknowledged` flag)
   // is still treated as a durable acknowledgment.
-  const original = globalThis.fetch;
-  globalThis.fetch = (async () =>
-    new Response(JSON.stringify({ ok: true, reference: "rec_legacy" }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    })) as typeof fetch;
+  const stub = stubFetch(() => jsonResponse({ ok: true, reference: "rec_legacy" }));
   try {
-    const result = await submitToProvider(
-      { channel: "contact", name: "A", email: "a@b.test", message: "hi" },
-      { configured: true, url: "https://hook.test/inbox" },
-    );
+    const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
     assert.equal(result.ok, true);
     assert.equal(result.reference, "rec_legacy");
   } finally {
-    globalThis.fetch = original;
+    stub.restore();
   }
 });
 
@@ -137,48 +179,44 @@ test("submitToProvider: ok without reference when provider acknowledges persiste
   // The provider must return the documented acknowledgment schema
   // (an explicit `acknowledged: true` flag). When it does, success is
   // reported without a fabricated reference.
-  const original = globalThis.fetch;
-  globalThis.fetch = (async () =>
-    new Response(JSON.stringify({ acknowledged: true }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    })) as typeof fetch;
+  const stub = stubFetch(() => jsonResponse({ acknowledged: true }));
   try {
     const result = await submitToProvider(
       { channel: "waitlist", name: "", email: "a@b.test", message: "" },
-      { configured: true, url: "https://hook.test/inbox" },
+      CONFIGURED_RESOLUTION,
     );
     assert.equal(result.ok, true);
     assert.equal(result.reference, undefined, "no id invented");
   } finally {
-    globalThis.fetch = original;
+    stub.restore();
   }
 });
 
-test("submitToProvider: REGRESSION 2xx with empty body is NOT durable success", async () => {
+test("submitToProvider: REGRESSION 2xx with empty or non-JSON body is NOT durable success", async () => {
   // The previous contract accepted any 2xx response as durable success.
   // The new contract requires the documented acknowledgment schema; an
   // empty body must NOT be reported as recorded.
-  const original = globalThis.fetch;
-  globalThis.fetch = (async () =>
+  const responses = [
     new Response("", {
       status: 200,
       headers: { "content-type": "text/plain" },
-    })) as typeof fetch;
+    }),
+    new Response("<html><body>OK</body></html>", {
+      status: 200,
+      headers: { "content-type": "text/html" },
+    }),
+  ];
+  const stub = stubFetch(() => responses.shift() as Response);
   try {
-    const result = await submitToProvider(
-      { channel: "contact", name: "A", email: "a@b.test", message: "hi" },
-      { configured: true, url: "https://hook.test/inbox" },
-    );
-    assert.equal(result.ok, false, "empty 2xx must not be reported as success");
-    assert.equal(result.reference, undefined, "no reference invented");
-    assert.equal(
-      result.message,
-      "provider-acknowledgment-missing",
-      "failure reason names the contract gap",
-    );
+    for (let i = 0; i < 2; i++) {
+      const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
+      assert.equal(result.ok, false, "non-acknowledging 2xx is not success");
+      assert.equal(result.reference, undefined, "no reference invented");
+      assert.equal(result.message, "provider-acknowledgment-missing");
+    }
+    assert.equal(stub.calls.length, 2);
   } finally {
-    globalThis.fetch = original;
+    stub.restore();
   }
 });
 
@@ -187,44 +225,28 @@ test("submitToProvider: REGRESSION bare `{ ok: true }` with no reference is NOT 
   // persistence. The contract accepts the legacy `ok` alias ONLY with a
   // non-empty `reference`/`id` (file header :37, function doc :176); the
   // canonical `acknowledged: true` flag is the shape that suffices alone.
-  const original = globalThis.fetch;
-  globalThis.fetch = (async () =>
-    new Response(JSON.stringify({ ok: true }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    })) as typeof fetch;
+  const stub = stubFetch(() => jsonResponse({ ok: true }));
   try {
-    const result = await submitToProvider(
-      { channel: "contact", name: "A", email: "a@b.test", message: "hi" },
-      { configured: true, url: "https://hook.test/inbox" },
-    );
-    assert.equal(result.ok, false, "bare `ok: true` must not be reported as success");
+    const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
+    assert.equal(result.ok, false, "bare `ok: true` is not success");
     assert.equal(result.reference, undefined, "no reference invented");
     assert.equal(result.message, "provider-acknowledgment-missing");
   } finally {
-    globalThis.fetch = original;
+    stub.restore();
   }
 });
 
 test("submitToProvider: REGRESSION `ok: true` with a blank reference is NOT durable success", async () => {
   // Same gap, thinner disguise: `{ ok: true, reference: "   " }` still
   // carries no provider id, so it is not a durable acknowledgment either.
-  const original = globalThis.fetch;
-  globalThis.fetch = (async () =>
-    new Response(JSON.stringify({ ok: true, reference: "   " }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    })) as typeof fetch;
+  const stub = stubFetch(() => jsonResponse({ ok: true, reference: "   " }));
   try {
-    const result = await submitToProvider(
-      { channel: "contact", name: "A", email: "a@b.test", message: "hi" },
-      { configured: true, url: "https://hook.test/inbox" },
-    );
-    assert.equal(result.ok, false, "`ok: true` with a blank reference must not be reported as success");
+    const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
+    assert.equal(result.ok, false, "blank reference under `ok: true` is not success");
     assert.equal(result.reference, undefined);
     assert.equal(result.message, "provider-acknowledgment-missing");
   } finally {
-    globalThis.fetch = original;
+    stub.restore();
   }
 });
 
@@ -233,66 +255,63 @@ test("submitToProvider: REGRESSION 2xx with unrelated payload is NOT durable suc
   // `acknowledged: true`, no `reference`, no `id`, no `ok: true`) must
   // not be reported as durable success. Even a body that LOOKS healthy
   // but lacks the explicit acknowledgment is treated as unrecorded.
-  const original = globalThis.fetch;
-  globalThis.fetch = (async () =>
-    new Response(
-      JSON.stringify({ status: "received", echo: true, value: 42 }),
-      { status: 200, headers: { "content-type": "application/json" } },
-    )) as typeof fetch;
+  const stub = stubFetch(() => jsonResponse({ status: "received", echo: true, value: 42 }));
   try {
     const result = await submitToProvider(
       { channel: "waitlist", email: "a@b.test", message: "" },
-      { configured: true, url: "https://hook.test/inbox" },
+      CONFIGURED_RESOLUTION,
     );
-    assert.equal(result.ok, false, "unrelated 2xx must not be reported as success");
+    assert.equal(result.ok, false, "unrelated 2xx is not success");
     assert.equal(result.reference, undefined);
     assert.equal(result.message, "provider-acknowledgment-missing");
   } finally {
-    globalThis.fetch = original;
+    stub.restore();
   }
 });
 
-test("submitToProvider: explicit acknowledgment with reference returns reference", async () => {
-  // When the provider returns the documented schema WITH a reference id,
-  // the reference flows through. `acknowledged: true` is the contract flag.
-  const original = globalThis.fetch;
-  globalThis.fetch = (async () =>
-    new Response(
-      JSON.stringify({ acknowledged: true, reference: "ack_42" }),
-      { status: 200, headers: { "content-type": "application/json" } },
-    )) as typeof fetch;
+test("submitToProvider: legacy `id` field is honored as the provider reference", async () => {
+  const stub = stubFetch(() => jsonResponse({ ok: true, id: "rec_id_9" }));
   try {
-    const result = await submitToProvider(
-      { channel: "contact", name: "A", email: "a@b.test", message: "hi" },
-      { configured: true, url: "https://hook.test/inbox" },
-    );
+    const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
     assert.equal(result.ok, true);
-    assert.equal(result.reference, "ack_42");
+    assert.equal(result.reference, "rec_id_9");
   } finally {
-    globalThis.fetch = original;
+    stub.restore();
   }
 });
 
-test("submitToProvider: the body carries exactly the letter's fields", async () => {
-  const original = globalThis.fetch;
-  let sentBody = "";
-  globalThis.fetch = (async (_url: unknown, init?: { body?: unknown }) => {
-    sentBody = String(init?.body);
-    return new Response(JSON.stringify({ acknowledged: true }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    });
-  }) as typeof fetch;
+test("submitToProvider: the request carries exactly the letter's fields to the configured endpoint", async () => {
+  const stub = stubFetch(() => jsonResponse({ acknowledged: true }));
+  const resolution = { ...CONFIGURED_RESOLUTION, token: "tok-123" };
   try {
-    const result = await submitToProvider(
-      { channel: "contact", name: "A", email: "a@b.test", message: "hi" },
-      { configured: true, url: "https://hook.test/inbox" },
+    const contact = await submitToProvider(CONTACT_SUBMISSION, resolution);
+    assert.equal(contact.ok, true);
+
+    const waitlist = await submitToProvider(
+      {
+        channel: "waitlist",
+        name: "",
+        email: "w@b.test",
+        subject: "qart",
+        message: "",
+        interest: "qart",
+      },
+      resolution,
     );
-    assert.equal(result.ok, true);
+    assert.equal(waitlist.ok, true);
   } finally {
-    globalThis.fetch = original;
+    stub.restore();
   }
-  const body = JSON.parse(sentBody) as Record<string, unknown>;
+
+  assert.equal(stub.calls.length, 2);
+  const [first, second] = stub.calls;
+  assert.equal(first.url, "https://hook.test/inbox");
+  assert.equal(first.init?.method, "POST");
+  assert.equal(first.init?.redirect, "error");
+  assert.equal(first.init?.headers?.["content-type"], "application/json");
+  assert.equal(first.init?.headers?.authorization, "Bearer tok-123");
+
+  const body = JSON.parse(String(first.init?.body)) as Record<string, unknown>;
   assert.deepEqual(Object.keys(body).sort(), [
     "channel",
     "email",
@@ -301,26 +320,45 @@ test("submitToProvider: the body carries exactly the letter's fields", async () 
     "subject",
     "submittedAt",
   ]);
+  assert.equal(body.channel, "contact");
+  assert.equal(body.name, "A");
+  assert.equal(body.email, "a@b.test");
+  assert.equal(body.message, "hi");
   assert.equal(body.subject, "general");
-  assert.equal(typeof body.submittedAt, "string");
+  assert.ok(!Number.isNaN(Date.parse(String(body.submittedAt))), "submittedAt parses");
+
+  const waitlistBody = JSON.parse(String(second.init?.body)) as Record<string, unknown>;
+  assert.deepEqual(Object.keys(waitlistBody).sort(), [
+    "channel",
+    "email",
+    "interest",
+    "message",
+    "name",
+    "subject",
+    "submittedAt",
+  ]);
+  assert.equal(waitlistBody.channel, "waitlist");
+  assert.equal(waitlistBody.subject, "qart");
+  assert.equal(waitlistBody.interest, "qart");
 });
 
 test("checkRateLimit: allows up to limit then fails closed", () => {
   __resetRateLimiterForTests();
   const windowMs = 1000;
-  assert.equal(
-    checkRateLimit("ip-1", 2, windowMs, 100).allowed,
-    true,
-  );
-  assert.equal(
-    checkRateLimit("ip-1", 2, windowMs, 200).allowed,
-    true,
-  );
-  assert.equal(
-    checkRateLimit("ip-1", 2, windowMs, 300).allowed,
-    false,
-    "third request in the window must be denied",
-  );
+  const first = checkRateLimit("ip-1", 2, windowMs, 100);
+  assert.equal(first.allowed, true);
+  assert.equal(first.remaining, 1);
+  assert.equal(first.resetAt, 1100);
+  const second = checkRateLimit("ip-1", 2, windowMs, 200);
+  assert.equal(second.allowed, true);
+  assert.equal(second.remaining, 0);
+  assert.equal(second.resetAt, 1100);
+  const denied = checkRateLimit("ip-1", 2, windowMs, 300);
+  assert.equal(denied.allowed, false, "third request in the window must be denied");
+  assert.equal(denied.remaining, 0);
+  assert.equal(denied.resetAt, 1100);
+  const afterDenial = checkRateLimit("ip-1", 2, windowMs, 1101);
+  assert.equal(afterDenial.allowed, true, "a denied call records no hit");
   // Distinct identifiers are independent.
   assert.equal(checkRateLimit("ip-2", 2, windowMs, 300).allowed, true);
 });
@@ -328,16 +366,16 @@ test("checkRateLimit: allows up to limit then fails closed", () => {
 test("checkRateLimit: window slides so requests recover after it expires", () => {
   __resetRateLimiterForTests();
   const windowMs = 100;
-  checkRateLimit("ip-3", 1, windowMs, 1000);
-  assert.equal(
-    checkRateLimit("ip-3", 1, windowMs, 1050).allowed,
-    false,
-  );
-  assert.equal(
-    checkRateLimit("ip-3", 1, windowMs, 1200).allowed,
-    true,
-    "after the window passes the identifier is allowed again",
-  );
+  const admitted = checkRateLimit("ip-3", 1, windowMs, 1000);
+  assert.equal(admitted.allowed, true);
+  assert.equal(admitted.remaining, 0);
+  assert.equal(admitted.resetAt, 1100);
+  const denied = checkRateLimit("ip-3", 1, windowMs, 1050);
+  assert.equal(denied.allowed, false);
+  assert.equal(denied.resetAt, 1100);
+  const recovered = checkRateLimit("ip-3", 1, windowMs, 1200);
+  assert.equal(recovered.allowed, true, "window expiry frees the identifier");
+  assert.equal(recovered.resetAt, 1300);
 });
 
 test("README documents the env vars that enable the durable provider", () => {
