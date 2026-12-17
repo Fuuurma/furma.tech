@@ -1,24 +1,23 @@
 import type { Metadata } from "next";
-import { Activity, Clock, Radio } from "lucide-react";
 import {
   ProjectLayout,
   ProjectHero,
   ProjectSection,
   ProjectSectionHeader,
-  ProjectFeatures,
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
+import { RenfeMeasurement } from "@/components/portfolio/RenfeMeasurement";
 import { getOgImageUrl } from "@/lib/metadata";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/putarenfe" },
   title: "Renfe — Furma.tech",
   description:
-    "A public Renfe reliability dashboard: delays, cancellations and skipped stops measured every day from the operator's own open-data feeds.",
+    "A Renfe reliability dashboard in development: delays, cancellations and skipped stops, with daily measurement planned from the operator's own open-data feeds.",
   openGraph: {
     title: "Renfe",
     description:
-      "Public Renfe reliability dashboard. Official data, measured every day.",
+      "Renfe reliability dashboard in development — delays measured from the operator's own open-data feeds.",
     images: [
       getOgImageUrl({
         title: "Renfe",
@@ -29,41 +28,34 @@ export const metadata: Metadata = {
   },
 };
 
-const features = [
-  {
-    icon: Activity,
-    title: "Measured daily",
-    desc: "Delays, cancellations, skipped stops and late minutes are collected from Renfe's own open-data feeds every day — not typed in from anecdotes.",
-  },
-  {
-    icon: Clock,
-    title: "Lines and stations",
-    desc: "The dashboard answers which lines and stations hurt the most, and how many minutes passengers are actually losing.",
-  },
-  {
-    icon: Radio,
-    title: "The source is visible",
-    desc: "When a feed is missing or unhealthy, the dashboard says so. A number nobody can trace is worse than no number.",
-  },
-];
-
 export default function RenfePage() {
   return (
     <ProjectLayout>
       <ProjectHero
         label="Civic Tech"
         title="Renfe"
-        description="A public dashboard for Renfe reliability: delays, cancellations and skipped stops, measured every day from the operator&apos;s own open-data feeds and Adif infrastructure data."
+        description="A Renfe reliability dashboard in development: delays, cancellations and skipped stops, with daily measurement planned from the operator's own open-data feeds and Adif infrastructure data."
         status={{ label: "In Development", variant: "soon" }}
         projectId="putarenfe"
       />
 
       <ProjectSection>
-        <ProjectFeatures
+        <ProjectSectionHeader
           label="Method"
-          title="Numbers that can be defended"
-          features={features}
+          title="One arrival, end to end"
+          description="The measurement starts from a single arrival: a scheduled time and an observed one, compared as local clock minutes. The same comparison is planned to run over every collected stop once the feeds are wired."
         />
+        <RenfeMeasurement />
+        <p className="plastic-paragraph mt-10 max-w-[62ch] text-foreground/80">
+          Planned sources: the operator&apos;s own open-data feeds for scheduled
+          and observed times, plus Adif infrastructure data for the network
+          around them. Coverage is still being settled — the first cut aims at
+          the lines and stations where a passenger feels the wait, and every
+          published figure will name its feed, its window and its sample. A
+          number that cannot be traced back to an observation does not get
+          published; a feed that goes missing or unhealthy is reported as
+          missing or unhealthy, never filled in.
+        </p>
       </ProjectSection>
 
       <ProjectSection variant="muted">

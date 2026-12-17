@@ -36,7 +36,9 @@ can open it today.
   `/portfolio/[project]` is the case page. If a stranger can open the
   product, the page's action opens it. On the Tic-Tac-Toe case page, one
   prepared fourth move lets a visitor feel the vanish rule locally before
-  opening the live beta.
+  opening the live beta. On the Renfe case page, a local illustration lets
+  a visitor compare a scheduled arrival with an observed one — and watch
+  the delay withdraw when the observation goes missing.
 - **Contact** — `/#contact` is the letter form; success is claimed only on
   the provider's receipt, never before. If delivery fails, the latest letter
   — with later edits and the current topic — can be sent by email or copied
