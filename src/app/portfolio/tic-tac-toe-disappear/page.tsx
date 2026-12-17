@@ -177,8 +177,8 @@ export default function TicTacToePage() {
         description="It is live and free to play: quick match against a stranger, a private room with a friend, or the Hard AI if you want to be told the truth about your forks."
         primaryHref={LIVE}
         primaryLabel="Play Tic-Tac-Toe Disappear"
-        secondaryHref="/portfolio"
-        secondaryLabel="Back to Portfolio"
+        secondaryHref="/#contact?interest=tic-tac-toe"
+        secondaryLabel="Write about Tic-Tac-Toe"
       />
     </ProjectLayout>
   );

@@ -105,8 +105,8 @@ export default function GambitDeckPage() {
         description="Open the deck in the browser and play a turn — no account needed."
         primaryHref={LIVE}
         primaryLabel="Play Gambit Deck"
-        secondaryHref="/portfolio"
-        secondaryLabel="Back to Portfolio"
+        secondaryHref="/#contact?interest=gambit-deck"
+        secondaryLabel="Write about Gambit Deck"
       />
     </ProjectLayout>
   );
