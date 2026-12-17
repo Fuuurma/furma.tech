@@ -61,6 +61,7 @@ async function loadContactTopic() {
         locked: boolean;
         interestField: typeof interestField;
         onInterestChange: (interest: string) => void;
+        prefix?: React.ReactNode;
       }) => React.ReactNode;
       chooseContactTopic: (input: {
         value: string;
@@ -99,6 +100,7 @@ test("the closed chooser is a quiet disclosed action naming the current topic", 
       locked: false,
       interestField,
       onInterestChange: (interest) => chosen.push(interest),
+      prefix: "You're writing about",
     }),
   );
 

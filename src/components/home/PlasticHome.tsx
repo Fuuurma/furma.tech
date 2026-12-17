@@ -712,12 +712,15 @@ function ContactSlide({
               >
                 <input type="hidden" name="subject" value="general" />
                 <input type="hidden" name="interest" value={interest} />
-                <ContactTopic
-                  interest={interest}
-                  locked={fieldsLocked}
-                  interestField={CONTACT_INTEREST_FIELD}
-                  onInterestChange={onInterestChange}
-                />
+                <div className="plastic-letter__hint">
+                  <ContactTopic
+                    interest={interest}
+                    locked={fieldsLocked}
+                    interestField={CONTACT_INTEREST_FIELD}
+                    onInterestChange={onInterestChange}
+                    prefix={<>You&apos;re writing about</>}
+                  />
+                </div>
 
                 <ContactFields
                   fieldErrors={fieldErrors}

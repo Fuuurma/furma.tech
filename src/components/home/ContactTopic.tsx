@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 
 import type {
   ContactInterest,
@@ -58,11 +58,13 @@ export function ContactTopic({
   locked,
   interestField,
   onInterestChange,
+  prefix,
 }: {
   interest: ContactInterest;
   locked: boolean;
   interestField: ContactInterestField;
   onInterestChange: (interest: ContactInterest) => void;
+  prefix?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -80,10 +82,11 @@ export function ContactTopic({
     <div
       className="mb-4 max-w-full"
       onKeyDown={(event) => {
-        if (!open || event.key !== "Escape") return;
-        event.preventDefault();
-        event.stopPropagation();
-        close();
+        if (open && event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+        }
       }}
     >
       <button
@@ -98,7 +101,7 @@ export function ContactTopic({
           "hover:text-foreground focus-visible:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-60",
         )}
       >
-        <span>You&apos;re writing about</span>
+        {prefix ? <span>{prefix}</span> : null}
         <span className="text-foreground">{current.label}</span>
         <span aria-hidden className="text-foreground/60">
           {open ? "−" : "+"}
