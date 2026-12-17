@@ -38,6 +38,7 @@ import { StudioChrome } from "@/components/studio/StudioChrome";
 import ThemeToggle from "@/components/ThemeToggle";
 import { StudioWaterFooter } from "@/components/studio/StudioWaterFooter";
 import { ScrollProgress } from "@/components/home/ScrollProgress";
+import { ContactTopic } from "@/components/home/ContactTopic";
 import { PlasticProjectSlide } from "@/components/home/PlasticProjectSlide";
 import { PROJECT_HERO_MAP } from "@/lib/project-heroes";
 import { SlideReveal } from "@/components/motion/SlideReveal";
@@ -495,9 +496,11 @@ function focusRequestForFieldErrors(
 function ContactSlide({
   isActive,
   interest,
+  onInterestChange,
 }: {
   isActive: boolean;
   interest: ContactInterest;
+  onInterestChange: (interest: ContactInterest) => void;
 }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
     "idle",
@@ -709,11 +712,12 @@ function ContactSlide({
               >
                 <input type="hidden" name="subject" value="general" />
                 <input type="hidden" name="interest" value={interest} />
-                {interestProject && (
-                  <p className="plastic-letter__hint">
-                    You&apos;re writing about {interestProject.name}.
-                  </p>
-                )}
+                <ContactTopic
+                  interest={interest}
+                  locked={fieldsLocked}
+                  interestField={CONTACT_INTEREST_FIELD}
+                  onInterestChange={onInterestChange}
+                />
 
                 <ContactFields
                   fieldErrors={fieldErrors}
@@ -886,6 +890,13 @@ export default function PlasticHome() {
     setContactInterest("all");
     navigate(CONTACT_SECTION, { force: true, focus: true });
   }, [navigate]);
+
+  const handleContactInterestChange = useCallback((nextInterest: ContactInterest) => {
+    const parsed = CONTACT_INTEREST_FIELD.safeParse(nextInterest);
+    if (parsed.success && parsed.data !== undefined) {
+      setContactInterest(parsed.data);
+    }
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -1078,7 +1089,11 @@ export default function PlasticHome() {
                     );
                   })()}
                 {section.type === "contact" && (
-                  <ContactSlide isActive={isActive} interest={contactInterest} />
+                  <ContactSlide
+                    isActive={isActive}
+                    interest={contactInterest}
+                    onInterestChange={handleContactInterestChange}
+                  />
                 )}
                 {section.type === "footer" && (
                   <FooterSlide isActive={isActive} />

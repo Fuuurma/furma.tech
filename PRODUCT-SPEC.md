@@ -39,7 +39,9 @@ can open it today.
   the provider's receipt, never before. If delivery fails, the latest letter
   — with later edits and the current topic — can be sent by email or copied
   as plain text, without a retry or a delivery claim; a copy is acknowledged
-  only when it completes, and a second copy cannot overlap the first.
+  only when it completes, and a second copy cannot overlap the first. The
+  writing-about line lets the visitor switch or clear the topic in place
+  without retyping the letter.
 - **Films** — `/showcase` plays the recorded product films.
 - **Privacy** — `/privacy` states what the site collects.
 
