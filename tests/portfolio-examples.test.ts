@@ -213,6 +213,116 @@ test("following each next destination walks the sequence to the index without du
   assert.deepEqual([...visited], lib.PORTFOLIO_EXAMPLES.map((e) => e.href));
 });
 
+interface CssRule {
+  readonly media: string | null;
+  readonly selector: string;
+  readonly body: string;
+}
+
+function cssRules(css: string, media: string | null = null): CssRule[] {
+  const rules: CssRule[] = [];
+  let i = 0;
+  while (i < css.length) {
+    const open = css.indexOf("{", i);
+    if (open === -1) break;
+    const selector = css.slice(i, open).trim();
+    let depth = 1;
+    let j = open + 1;
+    while (j < css.length && depth > 0) {
+      if (css[j] === "{") depth += 1;
+      else if (css[j] === "}") depth -= 1;
+      j += 1;
+    }
+    const body = css.slice(open + 1, j - 1);
+    if (body.includes("{")) rules.push(...cssRules(body, selector));
+    else rules.push({ media, selector, body });
+    i = j;
+  }
+  return rules;
+}
+
+const CSS_RULES = cssRules(
+  read("../src/app/globals.css").replace(/\/\*[\s\S]*?\*\//g, ""),
+);
+
+function rem(value: string): number {
+  const match = value.trim().match(/^(\d+(?:\.\d+)?)rem$/);
+  assert.ok(match, `${value} must be a rem length`);
+  return Number(match[1]);
+}
+
+function rowMainBody(media: (value: string | null) => boolean): string {
+  const rule = CSS_RULES.find(
+    (candidate) =>
+      candidate.selector === ".portfolio-list-page__row-main" &&
+      media(candidate.media) &&
+      /grid-template-columns\s*:/.test(candidate.body),
+  );
+  assert.ok(rule, "the work list row grid must be declared");
+  return rule.body;
+}
+
+function firstTrack(body: string): number {
+  const declaration = body.match(/grid-template-columns\s*:\s*([^;]+)/);
+  assert.ok(declaration);
+  return rem(declaration[1].trim().split(/\s+/)[0] ?? "");
+}
+
+function columnGap(body: string): number {
+  const gap = body.match(/(?:^|;)\s*gap\s*:\s*([^;]+)/);
+  if (gap) {
+    const parts = (gap[1] ?? "").trim().split(/\s+/);
+    return rem(parts.length > 1 ? (parts[1] ?? "") : (parts[0] ?? ""));
+  }
+  const column = body.match(/column-gap\s*:\s*([^;]+)/);
+  assert.ok(column, "the work list row must declare its column gap");
+  return rem(column[1] ?? "");
+}
+
+const WORK_LIST_NAME_INSET = {
+  phone:
+    firstTrack(rowMainBody((media) => media === "@media (max-width: 767px)")) +
+    columnGap(rowMainBody((media) => media === null)),
+  desktop: (() => {
+    const desktop = rowMainBody(
+      (media) => media === "@media (min-width: 768px)",
+    );
+    return firstTrack(desktop) + columnGap(desktop);
+  })(),
+};
+
+function bracketTrack(token: string): string {
+  return token
+    .slice(token.indexOf("[") + 1, token.lastIndexOf("]"))
+    .split("_")[0] ?? "";
+}
+
+test("the action verbs sit on the work list's name inset at both widths", async () => {
+  const { components } = await modules();
+  const markup = renderToStaticMarkup(
+    createElement(components.PortfolioExamplesNav),
+  );
+  const anchors = [
+    ...markup.matchAll(/<a\b[^>]*class="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
+  ];
+  assert.equal(anchors.length, 3);
+  for (const anchor of anchors) {
+    const tokens = (anchor[1] ?? "").split(/\s+/);
+    const phone = tokens.find((token) => token.startsWith("grid-cols-["));
+    const desktop = tokens.find((token) => token.startsWith("md:grid-cols-["));
+    assert.ok(phone, "each example needs a phone grid");
+    assert.ok(desktop, "each example needs a desktop grid");
+    assert.equal(bracketTrack(phone), `${WORK_LIST_NAME_INSET.phone}rem`);
+    assert.equal(bracketTrack(desktop), `${WORK_LIST_NAME_INSET.desktop}rem`);
+    const spans = [...(anchor[2] ?? "").matchAll(/<span\b([^>]*)>/g)].map(
+      (span) => span[1] ?? "",
+    );
+    assert.equal(spans.length, 3);
+    assert.match(spans[0] ?? "", /col-start-1/);
+    assert.match(spans[1] ?? "", /col-start-2/);
+  }
+});
+
 test("the rendered index navigation names and links the three examples in order", async () => {
   const { components } = await modules();
   const markup = renderToStaticMarkup(

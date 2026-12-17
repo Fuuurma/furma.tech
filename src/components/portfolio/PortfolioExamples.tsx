@@ -26,11 +26,19 @@ export function PortfolioExamplesNav() {
           >
             <a
               href={example.href}
-              className="group flex min-h-[44px] flex-wrap items-baseline gap-x-2 gap-y-0.5 py-3 font-mono text-small leading-snug text-foreground/75 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground md:grid md:grid-cols-[minmax(8rem,12rem)_minmax(0,1fr)_auto] md:items-baseline md:gap-x-4"
+              className="group grid min-h-[44px] grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-y-0.5 py-3 font-mono text-small leading-snug text-foreground/75 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground md:grid-cols-[6rem_minmax(0,1fr)_auto]"
             >
-              <span className="text-foreground">{example.projectName}</span>
-              <span className="min-w-0"> — {example.action}</span>
-              <span aria-hidden="true" className="text-foreground/70">
+              <span className="col-span-2 col-start-1 row-start-1 text-foreground md:col-span-1">
+                {example.projectName}
+              </span>
+              <span className="col-start-2 row-start-2 min-w-0 md:row-start-1">
+                {" — "}
+                {example.action}
+              </span>
+              <span
+                aria-hidden="true"
+                className="col-start-3 row-start-1 text-foreground/70"
+              >
                 →
               </span>
             </a>
