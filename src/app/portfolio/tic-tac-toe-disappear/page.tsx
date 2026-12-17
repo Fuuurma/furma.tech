@@ -9,6 +9,7 @@ import {
   ProjectTrustRow,
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
+import { VanishingTurn } from "@/components/portfolio/VanishingTurn";
 import { liveUrlFor } from "@/lib/home-projects";
 import { getOgImageUrl } from "@/lib/metadata";
 
@@ -95,45 +96,13 @@ export default function TicTacToePage() {
         <ProjectTrustRow items={["React 19", "Vite", "Cloudflare"]} />
       </ProjectHero>
 
-      {/* The mechanic, drawn: three marks held, a fourth placed, the first gone. */}
       <ProjectSection>
         <ProjectSectionHeader
           label="The rule"
           title="Hold three. Lose one to place another."
           description="Nothing else changes: same board, same lines, same win. What changes is that a threat has a lifetime — and the countdown starts the moment you make it."
         />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8 items-start mt-10">
-          {[
-            {
-              step: "01",
-              title: "Three marks each",
-              body: "You are never stronger than three. The board can never fill up with your own shapes.",
-            },
-            {
-              step: "02",
-              title: "The fourth evicts",
-              body: "Your oldest mark disappears the moment the next one lands. There is no choice and no warning sound.",
-            },
-            {
-              step: "03",
-              title: "The line reopens",
-              body: "An eviction reopens the square you had already closed — which is where the game is won and lost.",
-            },
-          ].map((item) => (
-            <div
-              key={item.step}
-              className="border-t border-foreground/20 pt-5"
-            >
-              <p className="plastic-label">{item.step}</p>
-              <p className="plastic-headline text-[clamp(20px,2.2vw,26px)] mt-3 mb-2">
-                {item.title}
-              </p>
-              <p className="plastic-paragraph text-[clamp(15px,1.6vw,17px)] text-foreground/70">
-                {item.body}
-              </p>
-            </div>
-          ))}
-        </div>
+        <VanishingTurn />
       </ProjectSection>
 
       <ProjectSection variant="muted">
