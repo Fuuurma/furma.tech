@@ -36,7 +36,9 @@ can open it today.
   `/portfolio/[project]` is the case page. If a stranger can open the
   product, the page's action opens it.
 - **Contact** — `/#contact` is the letter form; success is claimed only on
-  the provider's receipt, never before.
+  the provider's receipt, never before. If delivery fails, the current letter
+  — with later edits and the current topic — can be sent by email or copied
+  as plain text, without a retry or a delivery claim.
 - **Films** — `/showcase` plays the recorded product films.
 - **Privacy** — `/privacy` states what the site collects.
 
