@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { CalendarCheck, Inbox, WifiOff } from "lucide-react";
 import { PondHero } from "@/components/heroes/PondHero";
+import { PondPreview } from "@/components/portfolio/PondPreview";
 import {
   ProjectLayout,
   ProjectHero,
   ProjectSection,
   ProjectSectionHeader,
-  ProjectFeatures,
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
 import { getOgImageUrl } from "@/lib/metadata";
@@ -30,23 +29,6 @@ export const metadata: Metadata = {
   },
 };
 
-const features = [
-  {
-    icon: CalendarCheck,
-    title: "Capture first",
-    desc: "Save the link, the post, the page. Nothing has to be filed before it is kept — the library is where thinking starts, not where it ends.",
-  },
-  {
-    icon: Inbox,
-    title: "Readable later",
-    desc: "A saved thing is kept in a form you can actually read later, not a link that rots into a 404 behind a login.",
-  },
-  {
-    icon: WifiOff,
-    title: "Pulled into a day",
-    desc: "The planner takes what you captured and gives it a slot. The library and the calendar are the same object seen twice.",
-  },
-];
 
 export default function PondPage() {
   return (
@@ -67,11 +49,12 @@ export default function PondPage() {
       />
 
       <ProjectSection>
-        <ProjectFeatures
+        <ProjectSectionHeader
           label="Shape"
-          title="Three moves, one library"
-          features={features}
+          title="Catch it, read it, move it"
+          description="One compact example follows the same note from capture into the library and then across a changed plan."
         />
+        <PondPreview />
       </ProjectSection>
 
       <ProjectSection variant="muted">
