@@ -17,19 +17,22 @@ function between(source: string, start: string, end: string): string {
 
 const plasticHome = read("src/components/home/PlasticHome.tsx");
 const contactMailtoSource = read("src/lib/contact-mailto.ts");
-const contactFields = between(
-  plasticHome,
-  "function ContactFields",
-  "\n}\n",
-);
+const contactFields = between(plasticHome, "function ContactFields", "\n}\n");
 const contactSlide = between(
   plasticHome,
   "function ContactSlide",
   "function FooterSlide",
 );
-const copyActions = plasticHome.includes("function ContactCopyActions")
-  ? between(plasticHome, "function ContactCopyActions", "function FooterSlide")
-  : "";
+const copyActions = between(
+  plasticHome,
+  "function ContactCopyActions",
+  "function FooterSlide",
+);
+const fieldChangeBlock = between(
+  contactSlide,
+  "function handleFieldChange",
+  "async function handleSubmit",
+);
 const submitBlock = between(
   contactSlide,
   "async function handleSubmit",
@@ -45,6 +48,38 @@ const formAlert = between(
   'status === "error" && (',
   "</p>",
 );
+
+const letterDraft = (
+  overrides: Partial<contactMailto.ContactDraft> = {},
+): contactMailto.ContactDraft => ({
+  name: "Ada Lovelace",
+  email: "ada@example.com",
+  message: "First line?\nSecond & final — déjà 🚀",
+  ...overrides,
+});
+
+const flush = async () => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
+
+function controlledCopies() {
+  const writes: {
+    text: string;
+    resolve: () => void;
+    reject: (error: Error) => void;
+  }[] = [];
+  const outcomes: string[] = [];
+  const handoff = contactMailto.createContactCopyHandoff(() => ({
+    writeText: (text: string) =>
+      new Promise<void>((resolve, reject) => {
+        writes.push({ text, resolve, reject });
+      }),
+  }));
+  const record = (outcome: contactMailto.ContactCopyOutcome) =>
+    outcomes.push(outcome.kind);
+  return { handoff, writes, outcomes, record };
+}
 
 test("the form wiring keeps the current letter instead of a submit snapshot", () => {
   assert.doesNotMatch(
@@ -86,7 +121,6 @@ test("the form wiring keeps the current letter instead of a submit snapshot", ()
     /interestName\s*:/,
     "interestName comes from the current validated project, not the prior attempt",
   );
-  assert.match(copyActions, /\[copyHandoff\]/);
 });
 
 test("the recovery alert carries the live email link and a copy button that does not resend", () => {
@@ -105,21 +139,27 @@ test("the recovery alert carries the live email link and a copy button that does
   );
   assert.match(
     afterAlert,
-    /\{canRecover && \([\s\S]{0,180}<ContactCopyActions[\s\S]{0,140}key=\{contactDraftBody\(draft\)\}[\s\S]{0,80}draft=\{draft\}/,
-    "the copy action sits immediately after the alert and is keyed to the current draft",
+    /\{canRecover && \([\s\S]{0,180}<ContactCopyActions[\s\S]{0,140}draft=\{draft\}/,
+    "the copy action sits immediately after the alert with the current draft",
   );
+  assert.doesNotMatch(
+    contactSlide,
+    /key=\{contactDraftBody\(draft\)\}/,
+    "a keyed remount would replace the stable copy guard",
+  );
+
   const copyButton = between(copyActions, "<button", "</button>");
   assert.match(copyButton, /type="button"/);
-  assert.match(copyButton, /onClick=\{handleCopyLetter\}/);
+  assert.match(copyButton, /onClick=\{onCopy\}/);
   assert.match(copyButton, /Copy letter/);
 
-  const handlerStart = copyActions.indexOf("function handleCopyLetter");
+  const handlerStart = contactSlide.indexOf("function handleCopyLetter");
   assert.ok(handlerStart >= 0, "handleCopyLetter must exist");
-  const handlerEnd = copyActions.indexOf("\n  return (", handlerStart);
-  assert.ok(handlerEnd > handlerStart, "handleCopyLetter must precede render");
-  const copyHandler = copyActions.slice(handlerStart, handlerEnd);
+  const handlerEnd = contactSlide.indexOf("\n  }\n", handlerStart);
+  assert.ok(handlerEnd > handlerStart, "handleCopyLetter must be a complete function");
+  const copyHandler = contactSlide.slice(handlerStart, handlerEnd);
   assert.match(copyHandler, /copyHandoff\.copy\(draft,/);
-  assert.match(copyHandler, /outcome\.kind === "copied"/);
+  assert.match(copyHandler, /outcome\.kind/);
   assert.doesNotMatch(
     copyHandler,
     /submitContactForm|handleSubmit|formRef|requestSubmit|setStatus\(/,
@@ -167,19 +207,38 @@ test("recovery appears only after a failed delivery or thrown submission", () =>
   );
 });
 
-test("copy feedback, manual fallback and resets wire to the current letter", () => {
+test("copy feedback, manual fallback and resets wire to one stable guard", () => {
   assert.match(
     plasticHome,
     /import\s*\{[^}]*createContactCopyHandoff[^}]*\}\s*from\s*"@\/lib\/contact-mailto"/,
   );
   assert.match(
-    copyActions,
+    contactSlide,
     /useState\(\(\) => createContactCopyHandoff\(\)\)/,
+    "the mounted slide owns the stable copy guard",
+  );
+  assert.doesNotMatch(
+    copyActions,
+    /createContactCopyHandoff|useState/,
+    "the copy actions must not create a fresh guard when they rerender",
   );
   assert.match(
-    copyActions,
-    /copyHandoff\.invalidate\(\)[\s\S]{0,80}\[copyHandoff\]/,
-    "unmounting the actions invalidates pending copy outcomes",
+    contactSlide,
+    /function invalidateCopy\(\) \{[\s\S]{0,80}copyHandoff\.invalidate\(\)/,
+    "one helper invalidates the guard and its feedback",
+  );
+  assert.match(fieldChangeBlock, /invalidateCopy\(\)/);
+  assert.match(submitBlock, /invalidateCopy\(\)/);
+  assert.match(writeAnotherBlock, /invalidateCopy\(\)/);
+  assert.match(
+    contactSlide,
+    /useEffect\(\(\) => \{[\s\S]{0,160}copyHandoff\.invalidate\(\)[\s\S]{0,120}\}, \[copyHandoff, interest\]\)/,
+    "a topic change invalidates the pending result",
+  );
+  assert.match(
+    contactSlide,
+    /useEffect\([\s\S]{0,30}\(\) => \(\) => copyHandoff\.invalidate\(\),[\s\S]{0,20}\[copyHandoff\][\s\S]{0,10}\)/,
+    "unmounting invalidates pending copy outcomes",
   );
   assert.equal(
     (contactSlide.match(/copyHandoff\.copy\(/g) ?? []).length,
@@ -188,38 +247,21 @@ test("copy feedback, manual fallback and resets wire to the current letter", () 
   );
   assert.doesNotMatch(plasticHome, /navigator\.clipboard|writeText/);
 
-  assert.match(
-    contactSlide,
-    /key=\{contactDraftBody\(draft\)\}/,
-    "any edit or topic change remounts the copy actions with fresh feedback",
+  const polite = between(copyActions, 'role="status"', "</p>");
+  assert.match(polite, /aria-live="polite"/);
+  assert.match(polite, /copyState\.kind === "copied" && "Letter copied\."/);
+  assert.doesNotMatch(polite, /sent/i);
+  assert.doesNotMatch(
+    formAlert,
+    /role="status"/,
+    "the polite status must stay outside the assertive error alert",
   );
-  assert.match(
-    submitBlock,
-    /^[\s\S]*?setCanRecover\(false\)[\s\S]*?if \(clientValidation\.errors\)/,
-    "a retry hides the recovery actions and their feedback before validation",
-  );
-  assert.match(writeAnotherBlock, /setCanRecover\(false\)/);
 
-  const copied = between(
-    copyActions,
-    '{copyState.kind === "copied" && (',
-    '{copyState.kind === "manual" && (',
-  );
-  assert.match(copied, /role="status"/);
-  assert.match(copied, /aria-live="polite"/);
-  assert.match(copied, /Letter copied\./);
-  assert.doesNotMatch(copied, /sent/i);
-
-  const manual = between(
-    copyActions,
-    '{copyState.kind === "manual" && (',
-    "/>",
-  );
-  assert.match(manual, /<label[\s\S]*?htmlFor="contact-copy-manual"/);
-  assert.match(manual, /<textarea[\s\S]*?id="contact-copy-manual"/);
-  assert.match(manual, /readOnly/);
-  assert.match(manual, /value=\{copyState\.text\}/);
-
+  assert.match(copyActions, /htmlFor="contact-copy-manual"/);
+  assert.match(copyActions, /<textarea[\s\S]{0,80}id="contact-copy-manual"/);
+  assert.match(copyActions, /readOnly/);
+  assert.match(copyActions, /value=\{contactDraftPlainText\(draft\)\}/);
+  assert.match(copyActions, /onFocus=\{\(event\) => event\.currentTarget\.select\(\)\}/);
   assert.match(contactSlide, /`mailto:\$\{CONTACT_EMAIL\}`/);
 });
 
@@ -238,70 +280,42 @@ test("the letter and copy state stay in memory", () => {
   );
 });
 
-test("contactDraftBody is the one plain-text body shared by mailto and copy", () => {
-  const contactDraftBody = contactMailto.contactDraftBody;
-  assert.equal(typeof contactDraftBody, "function");
-  const drafts = [
-    {
-      name: "Ada Lovelace",
-      email: "ada@example.com",
-      message: "First line?\nSecond & final — déjà 🚀",
-    },
-    {
-      name: "Grace Hopper",
-      email: "grace@example.com",
-      message: "Tell me about the compiler.",
-      interestName: "QArt",
-    },
-    {
-      name: "A",
-      email: "a@b.co",
-      message: "Hi",
-      interestName: "",
-    },
+test("mailto and plain text share one subject and body formatter", () => {
+  const drafts: contactMailto.ContactDraft[] = [
+    letterDraft(),
+    letterDraft({ interestName: "QArt", message: "Tell me about the compiler." }),
+    letterDraft({ name: "A", email: "a@b.co", message: "Hi", interestName: "" }),
+    letterDraft({
+      name: "Zoë & Co",
+      message: "",
+      interestName: "R&D?",
+    }),
   ];
   for (const draft of drafts) {
-    const href = contactMailto.contactDraftMailto(draft);
-    assert.ok(href.startsWith("mailto:hello@furma.tech?"));
-    const params = new URL(href).searchParams;
-    assert.equal(params.get("body"), contactDraftBody(draft));
+    const params = new URL(contactMailto.contactDraftMailto(draft)).searchParams;
+    const plain = contactMailto.contactDraftPlainText(draft);
+    const lines = plain.split("\n");
+    assert.equal(lines[0], "To: hello@furma.tech");
+    assert.equal(lines[1], `Subject: ${params.get("subject")}`);
+    assert.equal(
+      lines.slice(2).join("\n"),
+      `\n${params.get("body")}`,
+      "plain text carries the same decoded body as the mailto link",
+    );
+    assert.equal(
+      params.get("body"),
+      contactMailto.contactDraftBody(draft),
+    );
   }
 });
 
 test("edits after a failed attempt hand off the latest letter, project and general reset", async () => {
-  const {
-    contactDraftBody,
-    contactDraftMailto,
-    contactLetterDraft,
-    updateContactLetter,
-    createContactCopyHandoff,
-  } = contactMailto as unknown as {
-    contactDraftBody: (draft: contactMailto.ContactDraft) => string;
-    contactDraftMailto: (draft: contactMailto.ContactDraft) => string;
-    contactLetterDraft: (
-      letter: contactMailto.ContactLetter,
-      project?: { name: string } | null,
-    ) => contactMailto.ContactDraft;
-    updateContactLetter: (
-      letter: contactMailto.ContactLetter,
-      field: "name" | "email" | "message",
-      value: string,
-    ) => contactMailto.ContactLetter;
-    createContactCopyHandoff: (
-      read: () => { writeText(text: string): Promise<void> } | undefined,
-    ) => {
-      copy(
-        draft: contactMailto.ContactDraft,
-        onOutcome: (outcome: { kind: string; text?: string }) => void,
-      ): Promise<void>;
-      invalidate(): void;
-    };
-  };
-  assert.equal(typeof contactDraftBody, "function");
-  assert.equal(typeof contactDraftMailto, "function");
-  assert.equal(typeof contactLetterDraft, "function");
-  assert.equal(typeof updateContactLetter, "function");
-  assert.equal(typeof createContactCopyHandoff, "function");
+  assert.equal(typeof contactMailto.contactDraftBody, "function");
+  assert.equal(typeof contactMailto.contactDraftMailto, "function");
+  assert.equal(typeof contactMailto.contactDraftPlainText, "function");
+  assert.equal(typeof contactMailto.contactLetterDraft, "function");
+  assert.equal(typeof contactMailto.updateContactLetter, "function");
+  assert.equal(typeof contactMailto.createContactCopyHandoff, "function");
 
   const pond = HOME_PROJECTS.find((project) => project.id === "pond");
   const qart = HOME_PROJECTS.find((project) => project.id === "qart");
@@ -312,27 +326,26 @@ test("edits after a failed attempt hand off the latest letter, project and gener
     email: "ada@example.com",
     message: "First line with private-token-123\nCONFIDENTIAL old paragraph",
   };
-  const failedDraft = contactLetterDraft(letter, pond);
-  const failedBody = contactDraftBody(failedDraft);
+  const failedDraft = contactMailto.contactLetterDraft(letter, pond);
+  const failedBody = contactMailto.contactDraftBody(failedDraft);
   assert.match(failedBody, /Product: Pond/);
   assert.match(failedBody, /private-token-123/);
 
-  letter = updateContactLetter(letter, "name", "Grace Hopper");
-  letter = updateContactLetter(letter, "email", "grace@example.com");
-  letter = updateContactLetter(
+  letter = contactMailto.updateContactLetter(letter, "name", "Grace Hopper");
+  letter = contactMailto.updateContactLetter(letter, "email", "grace@example.com");
+  letter = contactMailto.updateContactLetter(
     letter,
     "message",
     "Première ligne — éàü\nDeuxième ligne & 🚀\nFIN",
   );
 
-  const switchedDraft = contactLetterDraft(letter, qart);
-  const switchedBody = contactDraftBody(switchedDraft);
+  const switchedDraft = contactMailto.contactLetterDraft(letter, qart);
+  const switchedBody = contactMailto.contactDraftBody(switchedDraft);
   assert.equal(
     switchedBody,
     "Name: Grace Hopper\nEmail: grace@example.com\nProduct: QArt\n\nPremière ligne — éàü\nDeuxième ligne & 🚀\nFIN",
   );
-  const mailto = contactDraftMailto(switchedDraft);
-  const params = new URL(mailto).searchParams;
+  const params = new URL(contactMailto.contactDraftMailto(switchedDraft)).searchParams;
   assert.equal(params.get("subject"), "Furma.tech — QArt");
   assert.equal(params.get("body"), switchedBody);
   for (const removed of [
@@ -348,24 +361,27 @@ test("edits after a failed attempt hand off the latest letter, project and gener
       false,
       `${removed} must not survive mailto encoding`,
     );
+    assert.equal(
+      contactMailto.contactDraftPlainText(switchedDraft).includes(removed),
+      false,
+      `${removed} must not survive the plain-text letter`,
+    );
   }
 
-  let copied = "";
-  const copyOutcomes: unknown[] = [];
-  const handoff = createContactCopyHandoff(() => ({
-    writeText: async (text) => {
-      copied = text;
+  const written: string[] = [];
+  const outcomes: string[] = [];
+  const handoff = contactMailto.createContactCopyHandoff(() => ({
+    writeText: async (text: string) => {
+      written.push(text);
     },
   }));
-  await handoff.copy(switchedDraft, (outcome) => copyOutcomes.push(outcome));
-  assert.equal(copied, switchedBody);
-  assert.deepEqual(copyOutcomes, [{ kind: "copied", text: switchedBody }]);
-  for (const removed of ["Ada Lovelace", "ada@example.com", "private-token-123", "Pond"]) {
-    assert.equal(copied.includes(removed), false, `${removed} must not be copied`);
-  }
+  assert.equal(handoff.copy(switchedDraft, (outcome) => outcomes.push(outcome.kind)), true);
+  await flush();
+  assert.deepEqual(written, [contactMailto.contactDraftPlainText(switchedDraft)]);
+  assert.deepEqual(outcomes, ["copied"]);
 
-  const generalDraft = contactLetterDraft(letter, undefined);
-  const generalBody = contactDraftBody(generalDraft);
+  const generalDraft = contactMailto.contactLetterDraft(letter, undefined);
+  const generalBody = contactMailto.contactDraftBody(generalDraft);
   assert.equal(
     generalBody,
     "Name: Grace Hopper\nEmail: grace@example.com\n\nPremière ligne — éàü\nDeuxième ligne & 🚀\nFIN",
@@ -376,8 +392,10 @@ test("edits after a failed attempt hand off the latest letter, project and gener
   assert.equal(generalBody.includes("Ada Lovelace"), false);
   assert.equal(generalBody.includes("CONFIDENTIAL"), false);
 
-  const cleared = updateContactLetter(letter, "message", "");
-  const clearedBody = contactDraftBody(contactLetterDraft(cleared, undefined));
+  const cleared = contactMailto.updateContactLetter(letter, "message", "");
+  const clearedBody = contactMailto.contactDraftBody(
+    contactMailto.contactLetterDraft(cleared, undefined),
+  );
   assert.equal(
     clearedBody,
     "Name: Grace Hopper\nEmail: grace@example.com\n\n",
@@ -385,153 +403,119 @@ test("edits after a failed attempt hand off the latest letter, project and gener
   assert.equal(clearedBody.includes("Première ligne"), false);
 });
 
-test("copy success waits for the clipboard write to resolve", async () => {
-  const createContactCopyHandoff = contactMailto.createContactCopyHandoff;
-  assert.equal(typeof createContactCopyHandoff, "function");
-  const draft = {
-    name: "Ada",
-    email: "ada@example.com",
-    message: "Waiting for the clipboard",
-  };
-  let settle!: () => void;
-  let written = "";
-  const outcomes: unknown[] = [];
-  const handoff = createContactCopyHandoff(() => ({
-    writeText: (text: string) => {
-      written = text;
-      return new Promise<void>((resolve) => {
-        settle = resolve;
-      });
-    },
-  }));
-  const pending = handoff.copy(draft, (outcome) => outcomes.push(outcome));
-  assert.equal(written, contactMailto.contactDraftBody(draft));
-  assert.deepEqual(outcomes, [], "no success is announced before resolution");
-  settle();
-  await pending;
-  assert.deepEqual(outcomes, [
-    { kind: "copied", text: contactMailto.contactDraftBody(draft) },
-  ]);
+test("one pending copy owns the write, and a blocked copy is never replayed", async () => {
+  const { handoff, writes, outcomes, record } = controlledCopies();
+  const first = letterDraft();
+  const second = letterDraft({ name: "Grace", message: "Second & newer" });
+  assert.equal(handoff.copy(first, record), true);
+  assert.equal(writes.length, 1);
+
+  handoff.invalidate();
+  assert.equal(
+    handoff.copy(second, record),
+    false,
+    "a rapid second click must not start an overlapping write",
+  );
+  assert.equal(writes.length, 1);
+
+  writes[0].resolve();
+  await flush();
+  assert.deepEqual(outcomes, [], "an obsolete settlement announces nothing");
+  assert.equal(writes.length, 1, "settling never replays the blocked copy");
+
+  assert.equal(handoff.copy(second, record), true);
+  assert.equal(writes.length, 2);
+  assert.equal(writes[1].text, contactMailto.contactDraftPlainText(second));
+  assert.deepEqual(outcomes, [], "copied is acknowledged only on fulfillment");
+  writes[1].resolve();
+  await flush();
+  assert.deepEqual(outcomes, ["copied"]);
 });
 
-test("unavailable and rejected clipboard access offer the plain-text letter", async () => {
-  const createContactCopyHandoff = contactMailto.createContactCopyHandoff;
-  assert.equal(typeof createContactCopyHandoff, "function");
-  const draft = {
-    name: "Zoë & Co",
-    email: "zoe@example.com",
-    message: "First line?\nSecond & final — déjà 🚀",
-    interestName: "R&D?",
-  };
-  const body = contactMailto.contactDraftBody(draft);
+test("a rejection across a retry releases the guard without stale feedback", async () => {
+  const { handoff, writes, outcomes, record } = controlledCopies();
+  const first = letterDraft();
+  const second = letterDraft({ message: "A new failure" });
+  assert.equal(handoff.copy(first, record), true);
+  handoff.invalidate();
+  writes[0].reject(new Error("denied"));
+  await flush();
+  assert.deepEqual(outcomes, []);
 
-  const unavailable: unknown[] = [];
-  await createContactCopyHandoff(() => undefined).copy(draft, (outcome) =>
-    unavailable.push(outcome),
+  assert.equal(
+    handoff.copy(second, record),
+    true,
+    "the settled guard permits a new attempt",
   );
-  assert.deepEqual(unavailable, [{ kind: "manual", text: body }]);
+  writes[1].reject(new Error("denied again"));
+  await flush();
+  assert.deepEqual(outcomes, ["manual"]);
 
-  const missingWrite: unknown[] = [];
-  await createContactCopyHandoff(() => ({} as never)).copy(draft, (outcome) =>
-    missingWrite.push(outcome),
+  assert.equal(handoff.copy(second, record), true);
+  writes[2].resolve();
+  await flush();
+  assert.deepEqual(outcomes, ["manual", "copied"]);
+});
+
+test("an edit that returns the same text still invalidates the pending result", async () => {
+  const { handoff, writes, outcomes, record } = controlledCopies();
+  const draft = letterDraft();
+  assert.equal(handoff.copy(draft, record), true);
+  handoff.invalidate();
+  assert.equal(handoff.copy(draft, record), false);
+  writes[0].resolve();
+  await flush();
+  assert.deepEqual(outcomes, []);
+
+  assert.equal(handoff.copy(draft, record), true);
+  writes[1].resolve();
+  await flush();
+  assert.deepEqual(outcomes, ["copied"]);
+});
+
+test("missing, throwing and rejected clipboards fall back and permit another attempt", async () => {
+  const draft = letterDraft({ interestName: "R&D?" });
+
+  const unavailable: string[] = [];
+  const noClipboard = contactMailto.createContactCopyHandoff(() => undefined);
+  assert.equal(noClipboard.copy(draft, (outcome) => unavailable.push(outcome.kind)), false);
+  assert.deepEqual(unavailable, ["manual"]);
+  assert.equal(noClipboard.copy(draft, (outcome) => unavailable.push(outcome.kind)), false);
+  assert.deepEqual(
+    unavailable,
+    ["manual", "manual"],
+    "a fallback does not lock the next attempt",
   );
-  assert.deepEqual(missingWrite, [{ kind: "manual", text: body }]);
 
-  let attempted = "";
-  const rejected: unknown[] = [];
-  await createContactCopyHandoff(() => ({
-    writeText: (text: string) => {
-      attempted = text;
-      return Promise.reject(new Error("clipboard denied"));
-    },
-  })).copy(draft, (outcome) => rejected.push(outcome));
-  assert.equal(attempted, body);
-  assert.deepEqual(rejected, [{ kind: "manual", text: body }]);
-
-  const thrown: unknown[] = [];
-  await createContactCopyHandoff(() => ({
+  let attempts = 0;
+  const thrown: string[] = [];
+  const throwing = contactMailto.createContactCopyHandoff(() => ({
     writeText: () => {
-      throw new Error("clipboard blocked");
+      attempts += 1;
+      throw new Error("blocked");
     },
-  })).copy(draft, (outcome) => thrown.push(outcome));
-  assert.deepEqual(thrown, [{ kind: "manual", text: body }]);
-});
-
-test("late completions for an obsolete letter do not affect a newer one", async () => {
-  const createContactCopyHandoff = contactMailto.createContactCopyHandoff;
-  assert.equal(typeof createContactCopyHandoff, "function");
-  const requests: {
-    text: string;
-    resolve: () => void;
-    reject: (error: Error) => void;
-  }[] = [];
-  const handoff = createContactCopyHandoff(() => ({
-    writeText: (text: string) =>
-      new Promise<void>((resolve, reject) => {
-        requests.push({ text, resolve, reject });
-      }),
   }));
-  const firstDraft = {
-    name: "Old Name",
-    email: "old@example.com",
-    message: "Old private text",
-    interestName: "Pond",
-  };
-  const secondDraft = {
-    name: "New Name",
-    email: "new@example.com",
-    message: "New line — Zoë\nSecond",
-    interestName: "QArt",
-  };
-  const events: { attempt: number; outcome: unknown }[] = [];
-  const first = handoff.copy(firstDraft, (outcome) =>
-    events.push({ attempt: 1, outcome }),
-  );
-  handoff.invalidate();
-  const second = handoff.copy(secondDraft, (outcome) =>
-    events.push({ attempt: 2, outcome }),
-  );
-  assert.equal(requests.length, 2);
-  assert.equal(requests[0].text, contactMailto.contactDraftBody(firstDraft));
-  assert.equal(requests[1].text, contactMailto.contactDraftBody(secondDraft));
+  assert.equal(throwing.copy(draft, (outcome) => thrown.push(outcome.kind)), false);
+  assert.equal(throwing.copy(draft, (outcome) => thrown.push(outcome.kind)), false);
+  assert.equal(attempts, 2, "a synchronous throw releases the guard");
+  assert.deepEqual(thrown, ["manual", "manual"]);
 
-  requests[0].resolve();
-  await first;
-  await Promise.resolve();
-  assert.deepEqual(events, [], "the obsolete resolution must not announce");
-
-  requests[1].reject(new Error("denied"));
-  await second;
-  assert.deepEqual(events, [
-    {
-      attempt: 2,
-      outcome: {
-        kind: "manual",
-        text: contactMailto.contactDraftBody(secondDraft),
-      },
-    },
-  ]);
-
-  const third = handoff.copy(firstDraft, (outcome) =>
-    events.push({ attempt: 3, outcome }),
-  );
-  handoff.invalidate();
-  requests[2].resolve();
-  await third;
-  await Promise.resolve();
-  assert.equal(events.length, 1, "a retried letter clears the pending copy");
-  for (const event of events) {
-    assert.equal(
-      JSON.stringify(event).includes("Old private text"),
-      false,
-    );
-  }
+  const rejected: string[] = [];
+  const rejecting = contactMailto.createContactCopyHandoff(() => ({
+    writeText: () => Promise.reject(new Error("denied")),
+  }));
+  assert.equal(rejecting.copy(draft, (outcome) => rejected.push(outcome.kind)), true);
+  await flush();
+  assert.deepEqual(rejected, ["manual"]);
+  assert.equal(rejecting.copy(draft, (outcome) => rejected.push(outcome.kind)), true);
+  await flush();
+  assert.deepEqual(rejected, ["manual", "manual"]);
 });
 
 test("PRODUCT-SPEC.md states the current-letter recovery promise within its cap", () => {
   const spec = read("PRODUCT-SPEC.md");
   const contact = between(spec, "- **Contact**", "- **Films**");
-  assert.match(contact, /current letter/i);
+  assert.match(contact, /latest letter|current letter/i);
   assert.match(contact, /email/i);
   assert.match(contact, /cop(?:y|ied)/i);
   assert.match(contact, /never before/i);

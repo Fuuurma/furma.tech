@@ -11,19 +11,21 @@ export interface ContactLetter {
   message: string;
 }
 
+export const CONTACT_EMAIL = "hello@furma.tech";
+
 export interface ContactClipboard {
   writeText(text: string): Promise<void>;
 }
 
 export type ContactCopyOutcome =
-  | { kind: "copied"; text: string }
-  | { kind: "manual"; text: string };
+  | { kind: "copied" }
+  | { kind: "manual" };
 
 export interface ContactCopyHandoff {
   copy(
     draft: ContactDraft,
     onOutcome: (outcome: ContactCopyOutcome) => void,
-  ): Promise<void>;
+  ): boolean;
   invalidate(): void;
 }
 
@@ -47,6 +49,12 @@ export function contactLetterDraft(
   };
 }
 
+function contactDraftSubject(draft: ContactDraft): string {
+  return draft.interestName
+    ? `Furma.tech — ${draft.interestName}`
+    : "Furma.tech — message";
+}
+
 export function contactDraftBody(draft: ContactDraft): string {
   return [
     `Name: ${draft.name}`,
@@ -58,10 +66,16 @@ export function contactDraftBody(draft: ContactDraft): string {
 }
 
 export function contactDraftMailto(draft: ContactDraft): string {
-  const subject = draft.interestName
-    ? `Furma.tech — ${draft.interestName}`
-    : "Furma.tech — message";
-  return `mailto:hello@furma.tech?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(contactDraftBody(draft))}`;
+  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(contactDraftSubject(draft))}&body=${encodeURIComponent(contactDraftBody(draft))}`;
+}
+
+export function contactDraftPlainText(draft: ContactDraft): string {
+  return [
+    `To: ${CONTACT_EMAIL}`,
+    `Subject: ${contactDraftSubject(draft)}`,
+    "",
+    contactDraftBody(draft),
+  ].join("\n");
 }
 
 function browserClipboard(): ContactClipboard | undefined {
@@ -75,10 +89,17 @@ export function createContactCopyHandoff(
   getClipboard: () => ContactClipboard | null | undefined = browserClipboard,
 ): ContactCopyHandoff {
   let generation = 0;
+  let writing = false;
   return {
     copy(draft, onOutcome) {
-      const ticket = ++generation;
-      const text = contactDraftBody(draft);
+      if (writing) return false;
+      writing = true;
+      const ticket = generation;
+      const text = contactDraftPlainText(draft);
+      const settle = (outcome: ContactCopyOutcome) => {
+        writing = false;
+        if (ticket === generation) onOutcome(outcome);
+      };
       let clipboard: ContactClipboard | null | undefined;
       try {
         clipboard = getClipboard();
@@ -86,24 +107,21 @@ export function createContactCopyHandoff(
         clipboard = undefined;
       }
       if (!clipboard || typeof clipboard.writeText !== "function") {
-        if (ticket === generation) onOutcome({ kind: "manual", text });
-        return Promise.resolve();
+        settle({ kind: "manual" });
+        return false;
       }
       let pending: Promise<void>;
       try {
         pending = clipboard.writeText(text);
       } catch {
-        if (ticket === generation) onOutcome({ kind: "manual", text });
-        return Promise.resolve();
+        settle({ kind: "manual" });
+        return false;
       }
-      return Promise.resolve(pending).then(
-        () => {
-          if (ticket === generation) onOutcome({ kind: "copied", text });
-        },
-        () => {
-          if (ticket === generation) onOutcome({ kind: "manual", text });
-        },
+      void Promise.resolve(pending).then(
+        () => settle({ kind: "copied" }),
+        () => settle({ kind: "manual" }),
       );
+      return true;
     },
     invalidate() {
       generation += 1;

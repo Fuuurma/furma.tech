@@ -11,11 +11,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { submitContactForm } from "@/lib/server-actions";
 import { contactFormSchema, validateForm } from "@/lib/schemas";
 import {
-  contactDraftBody,
   contactDraftMailto,
+  contactDraftPlainText,
   contactLetterDraft,
   createContactCopyHandoff,
   updateContactLetter,
+  CONTACT_EMAIL,
   type ContactDraft,
   type ContactLetter,
 } from "@/lib/contact-mailto";
@@ -297,8 +298,6 @@ function PortfolioIndexSlide({
   );
 }
 
-const CONTACT_EMAIL = "hello@furma.tech";
-
 function readMessageId(data: unknown): string {
   if (typeof data !== "object" || data === null) return "";
   if (!("messageId" in data)) return "";
@@ -482,7 +481,7 @@ type ContactFocusRequest =
 type ContactCopyView =
   | { kind: "idle" }
   | { kind: "copied" }
-  | { kind: "manual"; text: string };
+  | { kind: "manual" };
 
 function focusRequestForFieldErrors(
   errors: Record<string, string>,
@@ -513,6 +512,8 @@ function ContactSlide({
     message: "",
   });
   const [canRecover, setCanRecover] = useState(false);
+  const [copyHandoff] = useState(() => createContactCopyHandoff());
+  const [copyState, setCopyState] = useState<ContactCopyView>({ kind: "idle" });
   const [focusRequest, setFocusRequest] =
     useState<ContactFocusRequest | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -522,6 +523,11 @@ function ContactSlide({
   const fieldsLocked = status === "sending";
   const interestProject = HOME_PROJECTS.find((p) => p.id === interest);
   const draft = contactLetterDraft(letter, interestProject);
+  const [copyInterest, setCopyInterest] = useState(interest);
+  if (copyInterest !== interest) {
+    setCopyInterest(interest);
+    setCopyState({ kind: "idle" });
+  }
 
   function clearFieldError(field: string) {
     setFieldErrors((prev) => {
@@ -532,9 +538,22 @@ function ContactSlide({
     });
   }
 
+  function invalidateCopy() {
+    copyHandoff.invalidate();
+    setCopyState({ kind: "idle" });
+  }
+
   function handleFieldChange(field: ContactFieldName, value: string) {
     setLetter((current) => updateContactLetter(current, field, value));
     clearFieldError(field);
+    invalidateCopy();
+  }
+
+  function handleCopyLetter() {
+    setCopyState({ kind: "idle" });
+    copyHandoff.copy(draft, (outcome) => {
+      setCopyState({ kind: outcome.kind });
+    });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -542,6 +561,7 @@ function ContactSlide({
     setErrorMessage("");
     setFieldErrors({});
     setCanRecover(false);
+    invalidateCopy();
     setReceipt("");
 
     const fd = new FormData(formRef.current!);
@@ -602,6 +622,7 @@ function ContactSlide({
     setSentTo("");
     setReceipt("");
     setCanRecover(false);
+    invalidateCopy();
     setLetter({ name: "", email: "", message: "" });
     setErrorMessage("");
     setFieldErrors({});
@@ -637,6 +658,15 @@ function ContactSlide({
     }
     alertRef.current?.focus();
   }, [focusRequest, isActive]);
+
+  useEffect(
+    () => () => copyHandoff.invalidate(),
+    [copyHandoff],
+  );
+
+  useEffect(() => {
+    copyHandoff.invalidate();
+  }, [copyHandoff, interest]);
 
   return (
     <div
@@ -715,8 +745,9 @@ function ContactSlide({
                     </p>
                     {canRecover && (
                       <ContactCopyActions
-                        key={contactDraftBody(draft)}
                         draft={draft}
+                        copyState={copyState}
+                        onCopy={handleCopyLetter}
                       />
                     )}
                   </>
@@ -757,61 +788,48 @@ function ContactSlide({
   );
 }
 
-function ContactCopyActions({ draft }: { draft: ContactDraft }) {
-  const [copyState, setCopyState] = useState<ContactCopyView>({ kind: "idle" });
-  const [copyHandoff] = useState(() => createContactCopyHandoff());
-
-  useEffect(
-    () => () => copyHandoff.invalidate(),
-    [copyHandoff],
-  );
-
-  function handleCopyLetter() {
-    setCopyState({ kind: "idle" });
-    void copyHandoff.copy(draft, (outcome) => {
-      setCopyState(
-        outcome.kind === "copied"
-          ? { kind: "copied" }
-          : { kind: "manual", text: outcome.text },
-      );
-    });
-  }
-
+function ContactCopyActions({
+  draft,
+  copyState,
+  onCopy,
+}: {
+  draft: ContactDraft;
+  copyState: ContactCopyView;
+  onCopy: () => void;
+}) {
   return (
     <>
       <button
         type="button"
-        onClick={handleCopyLetter}
+        onClick={onCopy}
         className="plastic-facts__link mt-3 min-h-6 self-start cursor-pointer py-1 font-mono text-meta uppercase tracking-[0.14em]"
       >
         Copy letter
       </button>
-      {copyState.kind === "copied" && (
-        <p
-          role="status"
-          aria-live="polite"
-          className="mt-2 self-start font-mono text-meta text-foreground"
+      <p
+        role="status"
+        aria-live="polite"
+        className="mt-2 self-start font-mono text-meta text-foreground"
+      >
+        {copyState.kind === "copied" && "Letter copied."}
+        {copyState.kind === "manual" && "Copy failed. Select the letter below."}
+      </p>
+      <div className="mt-2 w-full">
+        <label
+          htmlFor="contact-copy-manual"
+          className="block font-mono text-meta uppercase tracking-[0.14em] text-foreground"
         >
-          Letter copied.
-        </p>
-      )}
-      {copyState.kind === "manual" && (
-        <div className="mt-2 w-full">
-          <label
-            htmlFor="contact-copy-manual"
-            className="block font-mono text-meta uppercase tracking-[0.14em] text-foreground"
-          >
-            Copy the letter from here
-          </label>
-          <textarea
-            id="contact-copy-manual"
-            readOnly
-            rows={6}
-            value={copyState.text}
-            className="mt-2 w-full resize-none border border-foreground/25 bg-transparent p-3 font-mono text-small leading-relaxed text-foreground"
-          />
-        </div>
-      )}
+          Copy the letter from here
+        </label>
+        <textarea
+          id="contact-copy-manual"
+          readOnly
+          rows={6}
+          value={contactDraftPlainText(draft)}
+          onFocus={(event) => event.currentTarget.select()}
+          className="mt-2 w-full resize-none border border-foreground/25 bg-transparent p-3 font-mono text-small leading-relaxed text-foreground"
+        />
+      </div>
     </>
   );
 }
