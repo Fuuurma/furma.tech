@@ -9,6 +9,7 @@ import {
   ProjectTrustRow,
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
+import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
 import { VanishingTurn } from "@/components/portfolio/VanishingTurn";
 import { liveUrlFor } from "@/lib/home-projects";
 import { getOgImageUrl } from "@/lib/metadata";
@@ -96,13 +97,14 @@ export default function TicTacToePage() {
         <ProjectTrustRow items={["React 19", "Vite", "Cloudflare"]} />
       </ProjectHero>
 
-      <ProjectSection>
+      <ProjectSection id="example" className="scroll-mt-24">
         <ProjectSectionHeader
           label="The rule"
           title="Hold three. Lose one to place another."
           description="Nothing else changes: same board, same lines, same win. What changes is that a threat has a lifetime — and the countdown starts the moment you make it."
         />
         <VanishingTurn />
+        <PortfolioExampleContinuation exampleId="tic-tac-toe" />
       </ProjectSection>
 
       <ProjectSection variant="muted">

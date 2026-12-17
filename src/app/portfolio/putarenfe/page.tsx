@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
 import { RenfeMeasurement } from "@/components/portfolio/RenfeMeasurement";
 import {
   ProjectLayout,
@@ -39,13 +40,14 @@ export default function RenfePage() {
         projectId="putarenfe"
       />
 
-      <ProjectSection>
+      <ProjectSection id="example" className="scroll-mt-24">
         <ProjectSectionHeader
           label="Method"
           title="Trace one arrival to its evidence"
           description="Local and illustrative: compare a scheduled and an observed time, then withdraw the observation to see why the delay becomes unknown. The planned dashboard will collect delays, cancellations and skipped stops from the operator's own open-data feeds and Adif infrastructure data, and report which lines and stations are affected once collection is built."
         />
         <RenfeMeasurement />
+        <PortfolioExampleContinuation exampleId="putarenfe" />
       </ProjectSection>
 
       <ProjectSection variant="muted">

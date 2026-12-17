@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PondHero } from "@/components/heroes/PondHero";
+import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
 import { PondPreview } from "@/components/portfolio/PondPreview";
 import {
   ProjectLayout,
@@ -48,13 +49,14 @@ export default function PondPage() {
         }
       />
 
-      <ProjectSection>
+      <ProjectSection id="example" className="scroll-mt-24">
         <ProjectSectionHeader
           label="Shape"
           title="Catch it, read it, move it"
           description="One compact example follows the same note from capture into the library and then across a changed plan."
         />
         <PondPreview />
+        <PortfolioExampleContinuation exampleId="pond" />
       </ProjectSection>
 
       <ProjectSection variant="muted">
