@@ -10,7 +10,14 @@ import { AnimatePresence, motion } from "framer-motion";
 
 import { submitContactForm } from "@/lib/server-actions";
 import { contactFormSchema, validateForm } from "@/lib/schemas";
-import { contactDraftMailto, type ContactDraft } from "@/lib/contact-mailto";
+import {
+  contactDraftBody,
+  contactDraftMailto,
+  copyDraftLetter,
+  CONTACT_EMAIL,
+  type ContactDraft,
+  type LetterCopyOutcome,
+} from "@/lib/contact-mailto";
 import {
   contactLocationUrl,
   parseContactLocation,
@@ -289,8 +296,6 @@ function PortfolioIndexSlide({
   );
 }
 
-const CONTACT_EMAIL = "hello@furma.tech";
-
 function readMessageId(data: unknown): string {
   if (typeof data !== "object" || data === null) return "";
   if (!("messageId" in data)) return "";
@@ -347,11 +352,13 @@ function ContactSentPanel({
 function ContactFields({
   fieldErrors,
   fieldsLocked,
+  values,
   onFieldChange,
 }: {
   fieldErrors: Record<string, string>;
   fieldsLocked: boolean;
-  onFieldChange: (field: string) => void;
+  values: ContactValues;
+  onFieldChange: (field: ContactFieldName, value: string) => void;
 }) {
   return (
     <>
@@ -366,6 +373,7 @@ function ContactFields({
           autoComplete="name"
           placeholder="Your name"
           required
+          value={values.name}
           className={cn(
             "plastic-letter__input",
             fieldErrors.name && "plastic-letter__input--invalid",
@@ -373,7 +381,7 @@ function ContactFields({
           aria-invalid={fieldErrors.name ? true : undefined}
           aria-describedby={fieldErrors.name ? "contact-name-error" : undefined}
           disabled={fieldsLocked}
-          onChange={() => onFieldChange("name")}
+          onChange={(e) => onFieldChange("name", e.target.value)}
         />
         {fieldErrors.name && (
           <p id="contact-name-error" className="plastic-field-error" role="alert">
@@ -394,6 +402,7 @@ function ContactFields({
           inputMode="email"
           placeholder="you@company.com"
           required
+          value={values.email}
           className={cn(
             "plastic-letter__input",
             fieldErrors.email && "plastic-letter__input--invalid",
@@ -401,7 +410,7 @@ function ContactFields({
           aria-invalid={fieldErrors.email ? true : undefined}
           aria-describedby={fieldErrors.email ? "contact-email-error" : undefined}
           disabled={fieldsLocked}
-          onChange={() => onFieldChange("email")}
+          onChange={(e) => onFieldChange("email", e.target.value)}
         />
         {fieldErrors.email && (
           <p id="contact-email-error" className="plastic-field-error" role="alert">
@@ -420,6 +429,7 @@ function ContactFields({
           rows={3}
           placeholder="A paragraph is plenty. A link is welcome."
           required
+          value={values.message}
           className={cn(
             "plastic-letter__input plastic-letter__input--area",
             fieldErrors.message && "plastic-letter__input--invalid",
@@ -431,7 +441,7 @@ function ContactFields({
               : "contact-message-hint"
           }
           disabled={fieldsLocked}
-          onChange={() => onFieldChange("message")}
+          onChange={(e) => onFieldChange("message", e.target.value)}
         />
         {fieldErrors.message && (
           <p id="contact-message-error" className="plastic-field-error" role="alert">
@@ -456,6 +466,10 @@ const CONTACT_INTEREST_FIELD = contactFormSchema.shape.interest;
 const CONTACT_FIELD_ORDER = ["name", "email", "message"] as const;
 
 type ContactFieldName = (typeof CONTACT_FIELD_ORDER)[number];
+
+type ContactValues = Record<ContactFieldName, string>;
+
+const EMPTY_CONTACT_VALUES: ContactValues = { name: "", email: "", message: "" };
 
 type ContactFocusRequest =
   | { kind: "field"; field: ContactFieldName }
@@ -486,15 +500,34 @@ function ContactSlide({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [sentTo, setSentTo] = useState("");
   const [receipt, setReceipt] = useState("");
-  const [draft, setDraft] = useState<ContactDraft | null>(null);
+  const [values, setValues] = useState<ContactValues>(EMPTY_CONTACT_VALUES);
+  const [deliveryFailed, setDeliveryFailed] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState<{
+    interest: ContactInterest;
+    outcome: LetterCopyOutcome;
+  } | null>(null);
+  const [lastCopyInterest, setLastCopyInterest] = useState(interest);
+  if (lastCopyInterest !== interest) {
+    setLastCopyInterest(interest);
+    setCopyFeedback(null);
+  }
   const [focusRequest, setFocusRequest] =
     useState<ContactFocusRequest | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const alertRef = useRef<HTMLParagraphElement>(null);
   const handledFocusRequest = useRef<ContactFocusRequest | null>(null);
+  const copyGeneration = useRef(0);
   const fieldsLocked = status === "sending";
   const interestProject = HOME_PROJECTS.find((p) => p.id === interest);
+  const draft: ContactDraft = {
+    name: values.name,
+    email: values.email,
+    message: values.message,
+    interestName: interestProject?.name,
+  };
+  const copyStatus =
+    copyFeedback?.interest === interest ? copyFeedback.outcome : null;
 
   function clearFieldError(field: string) {
     setFieldErrors((prev) => {
@@ -505,11 +538,37 @@ function ContactSlide({
     });
   }
 
+  function updateField(field: ContactFieldName, value: string) {
+    setValues((prev) => ({ ...prev, [field]: value }));
+    clearFieldError(field);
+    copyGeneration.current += 1;
+    setCopyFeedback(null);
+  }
+
+  function handleCopy() {
+    const generation = copyGeneration.current;
+    const capturedInterest = interest;
+    copyDraftLetter(
+      draft,
+      typeof navigator === "undefined" ? undefined : navigator.clipboard,
+      () =>
+        generation === copyGeneration.current && capturedInterest === interest,
+      (outcome) =>
+        setCopyFeedback(
+          outcome === null
+            ? null
+            : { interest: capturedInterest, outcome },
+        ),
+    );
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMessage("");
     setFieldErrors({});
-    setDraft(null);
+    setDeliveryFailed(false);
+    setCopyFeedback(null);
+    copyGeneration.current += 1;
     setReceipt("");
 
     const fd = new FormData(formRef.current!);
@@ -536,18 +595,13 @@ function ContactSlide({
       return;
     }
 
-    setDraft({
-      name: payload.name,
-      email: payload.email,
-      message: payload.message,
-      interestName: interestProject?.name,
-    });
     setStatus("sending");
     try {
       const result = await submitContactForm(fd);
       if (!result.success) {
         const errors = result.fieldErrors ?? {};
         setFieldErrors(errors);
+        setDeliveryFailed(true);
         setStatus("error");
         setErrorMessage(
           result.error ?? "Something went wrong. Please try again.",
@@ -557,11 +611,15 @@ function ContactSlide({
       }
       setSentTo(payload.email);
       setReceipt(readMessageId(result.data));
-      setDraft(null);
+      setDeliveryFailed(false);
+      setCopyFeedback(null);
+      copyGeneration.current += 1;
+      setValues(EMPTY_CONTACT_VALUES);
       setStatus("sent");
       formRef.current?.reset();
       setFocusRequest({ kind: "sent" });
     } catch {
+      setDeliveryFailed(true);
       setStatus("error");
       setErrorMessage("Couldn't send right now. Please try again in a moment.");
       setFocusRequest({ kind: "alert" });
@@ -572,7 +630,10 @@ function ContactSlide({
     setStatus("idle");
     setSentTo("");
     setReceipt("");
-    setDraft(null);
+    setDeliveryFailed(false);
+    setCopyFeedback(null);
+    copyGeneration.current += 1;
+    setValues(EMPTY_CONTACT_VALUES);
     setErrorMessage("");
     setFieldErrors({});
     setFocusRequest({ kind: "restart" });
@@ -658,29 +719,70 @@ function ContactSlide({
                 <ContactFields
                   fieldErrors={fieldErrors}
                   fieldsLocked={fieldsLocked}
-                  onFieldChange={clearFieldError}
+                  values={values}
+                  onFieldChange={updateField}
                 />
 
                 {status === "error" && (
-                  <p
-                    ref={alertRef}
-                    role="alert"
-                    tabIndex={-1}
-                    className="plastic-form-alert"
-                  >
-                    {errorMessage}
-                    {draft && (
+                  <>
+                    <p
+                      ref={alertRef}
+                      role="alert"
+                      tabIndex={-1}
+                      className="plastic-form-alert"
+                    >
+                      {errorMessage}
+                      {deliveryFailed && (
+                        <>
+                          {" "}
+                          <a
+                            href={contactDraftMailto(draft)}
+                            className="plastic-facts__link"
+                          >
+                            Send this as an email instead
+                          </a>
+                        </>
+                      )}
+                    </p>
+                    {deliveryFailed && (
                       <>
-                        {" "}
-                        <a
-                          href={contactDraftMailto(draft)}
-                          className="plastic-facts__link"
+                        <button
+                          type="button"
+                          onClick={handleCopy}
+                          className="plastic-facts__link w-fit text-left"
                         >
-                          Send this as an email instead
-                        </a>
+                          Copy letter
+                        </button>
+                        {copyStatus === "copied" && (
+                          <p
+                            role="status"
+                            aria-live="polite"
+                            className="plastic-letter__hint"
+                          >
+                            Letter copied to your clipboard.
+                          </p>
+                        )}
+                        {copyStatus === "manual" && (
+                          <div className="plastic-letter__field">
+                            <label
+                              htmlFor="contact-copy-text"
+                              className="plastic-letter__label"
+                            >
+                              Select and copy this letter
+                            </label>
+                            <textarea
+                              id="contact-copy-text"
+                              readOnly
+                              rows={4}
+                              value={contactDraftBody(draft)}
+                              onFocus={(e) => e.currentTarget.select()}
+                              className="plastic-letter__input plastic-letter__input--area"
+                            />
+                          </div>
+                        )}
                       </>
                     )}
-                  </p>
+                  </>
                 )}
 
                 <button
