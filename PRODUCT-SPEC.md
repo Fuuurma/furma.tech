@@ -34,7 +34,9 @@ can open it today.
 - **Work** — the contents index states what the studio builds, project
   slides carry each product's plate, `/portfolio` lists the catalogue, and
   `/portfolio/[project]` is the case page. If a stranger can open the
-  product, the page's action opens it.
+  product, the page's action opens it. On the Tic-Tac-Toe case page, one
+  prepared fourth move lets a visitor feel the vanish rule locally before
+  opening the live beta.
 - **Contact** — `/#contact` is the letter form; success is claimed only on
   the provider's receipt, never before. If delivery fails, the latest letter
   — with later edits and the current topic — can be sent by email or copied
