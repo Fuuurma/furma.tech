@@ -9,6 +9,7 @@ export interface PondNote {
 export interface PondPreviewState {
   readonly library: readonly string[];
   readonly plan: Readonly<Record<PondDay, readonly string[]>>;
+  readonly customNotes: readonly PondNote[];
 }
 
 export const POND_SAMPLE_NOTES: readonly PondNote[] = [
@@ -28,8 +29,12 @@ export const POND_SAMPLE_NOTES: readonly PondNote[] = [
   },
 ];
 
-function knownNote(noteId: string): boolean {
-  return POND_SAMPLE_NOTES.some((note) => note.id === noteId);
+export function pondNoteInState(state: PondPreviewState, noteId: string): PondNote | null {
+  return (
+    state.customNotes.find((note) => note.id === noteId) ??
+    POND_SAMPLE_NOTES.find((note) => note.id === noteId) ??
+    null
+  );
 }
 
 function withoutNote(noteIds: readonly string[], noteId: string): readonly string[] {
@@ -51,6 +56,7 @@ function withPlan(
       ...state.plan,
       [day]: noteIds,
     },
+    customNotes: state.customNotes,
   };
 }
 
@@ -61,6 +67,7 @@ export function createPondPreviewState(): PondPreviewState {
       today: [],
       tomorrow: [],
     },
+    customNotes: [],
   };
 }
 
@@ -68,11 +75,44 @@ export function resetPondPreviewState(): PondPreviewState {
   return createPondPreviewState();
 }
 
+export function capturePondNote(
+  state: PondPreviewState,
+  title: string,
+  text: string,
+): PondPreviewState {
+  const trimmedTitle = title.trim();
+  const trimmedText = text.trim();
+  if (trimmedTitle === "" || trimmedText === "") return state;
+  const note: PondNote = {
+    id: `visitor-note-${state.customNotes.length + 1}`,
+    title: trimmedTitle,
+    text: trimmedText,
+  };
+  return {
+    library: [...state.library, note.id],
+    plan: state.plan,
+    customNotes: [...state.customNotes, note],
+  };
+}
+
+export function searchPondNotes(state: PondPreviewState, query: string): readonly PondNote[] {
+  const notes = state.library.flatMap((noteId) => {
+    const note = pondNoteInState(state, noteId);
+    return note === null ? [] : [note];
+  });
+  const needle = query.trim().toLowerCase();
+  if (needle === "") return notes;
+  return notes.filter((note) =>
+    `${note.title} ${note.text}`.toLowerCase().includes(needle),
+  );
+}
+
 export function savePondNote(state: PondPreviewState, noteId: string): PondPreviewState {
-  if (!knownNote(noteId) || state.library.includes(noteId)) return state;
+  if (pondNoteInState(state, noteId) === null || state.library.includes(noteId)) return state;
   return {
     library: [...state.library, noteId],
     plan: state.plan,
+    customNotes: state.customNotes,
   };
 }
 
@@ -102,6 +142,7 @@ export function unplanPondNote(state: PondPreviewState, noteId: string): PondPre
   return {
     library: state.library,
     plan: { today, tomorrow },
+    customNotes: state.customNotes,
   };
 }
 

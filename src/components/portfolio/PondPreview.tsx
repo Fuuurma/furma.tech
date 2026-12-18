@@ -4,10 +4,12 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import {
   POND_SAMPLE_NOTES,
   assignPondNote,
+  capturePondNote,
   createPondPreviewState,
-  pondNoteById,
+  pondNoteInState,
   resetPondPreviewState,
   savePondNote,
+  searchPondNotes,
   unplanPondNote,
   type PondDay,
   type PondNote,
@@ -31,13 +33,19 @@ const STATUS_CLASS = [
   "text-foreground/75",
 ].join(" ");
 
+const INPUT_CLASS = [
+  "mt-2 block w-full border border-foreground/25 bg-background px-3 py-2",
+  "font-sans text-body text-foreground",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+].join(" ");
+
 const subscribe = () => () => {};
 const clientSnapshot = () => true;
 const serverSnapshot = () => false;
 
-function notesFor(noteIds: readonly string[]): PondNote[] {
+function notesFor(state: PondPreviewState, noteIds: readonly string[]): PondNote[] {
   return noteIds.flatMap((noteId) => {
-    const note = pondNoteById(noteId);
+    const note = pondNoteInState(state, noteId);
     return note === null ? [] : [note];
   });
 }
@@ -56,10 +64,25 @@ function assignKey(noteId: string, day: PondDay): string {
   return `${noteId}:${day}`;
 }
 
+interface PondCaptureControls {
+  title: string;
+  text: string;
+  onTitle: (value: string) => void;
+  onText: (value: string) => void;
+  onSave: () => void;
+}
+
+interface PondSearchControls {
+  query: string;
+  onChange: (value: string) => void;
+}
+
 interface PondPreviewViewProps {
   state: PondPreviewState;
   hydrated: boolean;
   feedback?: string;
+  capture?: PondCaptureControls;
+  search?: PondSearchControls;
   onSave: (noteId: string) => void;
   onAssign: (noteId: string, day: PondDay) => void;
   onUnplan: (noteId: string) => void;
@@ -72,6 +95,8 @@ export function PondPreviewView({
   state,
   hydrated,
   feedback = "",
+  capture,
+  search,
   onSave,
   onAssign,
   onUnplan,
@@ -79,7 +104,8 @@ export function PondPreviewView({
   saveButtonRefs,
   assignButtonRefs,
 }: PondPreviewViewProps) {
-  const libraryNotes = notesFor(state.library);
+  const query = search?.query ?? "";
+  const libraryNotes = searchPondNotes(state, query);
   const hasChanges =
     state.library.length > 0 ||
     state.plan.today.length > 0 ||
@@ -92,8 +118,9 @@ export function PondPreviewView({
         <p className="plastic-paragraph m-0 mt-3 max-w-[62ch] text-foreground/80">
           Two studio notes wait at capture. Once the page is ready, save either
           one without choosing a day, read the words in the library, then pull
-          that same note into Today or Tomorrow. Changes in this example
-          disappear when the page reloads.
+          that same note into Today or Tomorrow. Write your own note to run the
+          same loop with your words, and search the library to find one again.
+          Changes in this example disappear when the page reloads.
         </p>
       </div>
       <div className="grid divide-y divide-foreground/10 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
@@ -107,6 +134,44 @@ export function PondPreviewView({
               Capture
             </h3>
           </div>
+          {capture && hydrated ? (
+            <form
+              className="mt-5 space-y-3 border border-foreground/10 p-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                capture.onSave();
+              }}
+            >
+              <p className="plastic-label m-0 text-foreground/55">Your note</p>
+              <div>
+                <label htmlFor="pond-capture-title" className="plastic-label block">
+                  Title
+                </label>
+                <input
+                  id="pond-capture-title"
+                  type="text"
+                  value={capture.title}
+                  onChange={(event) => capture.onTitle(event.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label htmlFor="pond-capture-text" className="plastic-label block">
+                  Text
+                </label>
+                <textarea
+                  id="pond-capture-text"
+                  rows={3}
+                  value={capture.text}
+                  onChange={(event) => capture.onText(event.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <button type="submit" className={BUTTON_CLASS}>
+                Save my note
+              </button>
+            </form>
+          ) : null}
           <div className="mt-5 space-y-4">
             {POND_SAMPLE_NOTES.map((note) => {
               const saved = state.library.includes(note.id);
@@ -155,10 +220,28 @@ export function PondPreviewView({
               Library
             </h3>
           </div>
+          {search && hydrated ? (
+            <div className="mt-5">
+              <label htmlFor="pond-library-search" className="plastic-label block">
+                Search the library
+              </label>
+              <input
+                id="pond-library-search"
+                type="search"
+                value={search.query}
+                onChange={(event) => search.onChange(event.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+          ) : null}
           {libraryNotes.length === 0 ? (
-            <p className="font-sans text-body leading-relaxed m-0 mt-5 text-foreground/70">
-              Nothing is saved yet. A saved note keeps its full text here before
-              it has a day.
+            <p
+              role="status"
+              className="font-sans text-body leading-relaxed m-0 mt-5 text-foreground/70"
+            >
+              {state.library.length === 0
+                ? "Nothing is saved yet. A saved note keeps its full text here before it has a day."
+                : `No saved note matches “${query.trim()}”.`}
             </p>
           ) : (
             <div className="mt-5 space-y-4">
@@ -218,7 +301,7 @@ export function PondPreviewView({
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             {DAYS.map((day) => {
-              const dayNotes = notesFor(state.plan[day.id]);
+              const dayNotes = notesFor(state, state.plan[day.id]);
               return (
                 <section
                   key={day.id}
@@ -284,11 +367,14 @@ export function PondPreview() {
   const hydrated = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
   const [state, setState] = useState<PondPreviewState>(createPondPreviewState);
   const [feedback, setFeedback] = useState("");
+  const [query, setQuery] = useState("");
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftText, setDraftText] = useState("");
   const saveButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const assignButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const save = (noteId: string) => {
-    const note = pondNoteById(noteId);
+    const note = pondNoteInState(state, noteId);
     if (note === null) return;
     const next = savePondNote(state, noteId);
     if (next === state) return;
@@ -297,8 +383,24 @@ export function PondPreview() {
     requestAnimationFrame(() => assignButtonRefs.current[assignKey(noteId, "today")]?.focus());
   };
 
+  const capture = () => {
+    const next = capturePondNote(state, draftTitle, draftText);
+    if (next === state) {
+      setFeedback("Add a title and some words to capture a note.");
+      return;
+    }
+    const captured = next.customNotes[next.customNotes.length - 1];
+    setState(next);
+    setDraftTitle("");
+    setDraftText("");
+    setFeedback(`Captured “${captured.title}” into the library.`);
+    requestAnimationFrame(() =>
+      assignButtonRefs.current[assignKey(captured.id, "today")]?.focus(),
+    );
+  };
+
   const assign = (noteId: string, day: PondDay) => {
-    const note = pondNoteById(noteId);
+    const note = pondNoteInState(state, noteId);
     if (note === null) return;
     const wasPlanned = plannedDay(state, noteId) !== null;
     const next = assignPondNote(state, noteId, day);
@@ -316,7 +418,7 @@ export function PondPreview() {
   };
 
   const unplan = (noteId: string) => {
-    const note = pondNoteById(noteId);
+    const note = pondNoteInState(state, noteId);
     if (note === null) return;
     const currentDay = plannedDay(state, noteId);
     const next = unplanPondNote(state, noteId);
@@ -328,6 +430,9 @@ export function PondPreview() {
 
   const reset = () => {
     setState(resetPondPreviewState());
+    setQuery("");
+    setDraftTitle("");
+    setDraftText("");
     setFeedback("The Pond example is reset.");
     const firstNote = POND_SAMPLE_NOTES[0];
     requestAnimationFrame(() => {
@@ -340,6 +445,14 @@ export function PondPreview() {
       state={state}
       hydrated={hydrated}
       feedback={feedback}
+      capture={{
+        title: draftTitle,
+        text: draftText,
+        onTitle: setDraftTitle,
+        onText: setDraftText,
+        onSave: capture,
+      }}
+      search={{ query, onChange: setQuery }}
       onSave={save}
       onAssign={assign}
       onUnplan={unplan}
