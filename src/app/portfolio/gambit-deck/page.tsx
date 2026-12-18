@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Layers, Swords, UserCheck } from "lucide-react";
 import { GambitDeckHero } from "@/components/heroes/GambitDeckHero";
+import { GambitRuleSheet } from "@/components/portfolio/GambitRuleSheet";
 import { GambitTurn } from "@/components/portfolio/GambitTurn";
 import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
 import {
@@ -96,6 +97,7 @@ export default function GambitDeckPage() {
           description="A local example on this page, not the live game: draw a card and play the one chess move it allows, in place."
         />
         <GambitTurn />
+        <GambitRuleSheet />
         <PortfolioExampleContinuation exampleId="gambit-deck" />
       </ProjectSection>
 
