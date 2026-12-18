@@ -2,6 +2,7 @@ import {
   PORTFOLIO_EXAMPLES,
   portfolioExampleFor,
 } from "@/lib/portfolio-examples";
+import { TryTakeaway } from "@/components/portfolio/TryTakeaway";
 
 export function PortfolioExamplesNav() {
   return (
@@ -42,6 +43,10 @@ export function PortfolioExamplesNav() {
                 →
               </span>
             </a>
+            <TryTakeaway
+              projectId={example.projectId}
+              projectName={example.projectName}
+            />
           </li>
         ))}
       </ul>
