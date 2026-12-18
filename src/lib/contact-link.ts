@@ -1,3 +1,4 @@
+import type { PortfolioExampleId } from "./portfolio-examples";
 import type { ContactFormData } from "./schemas";
 
 export type ContactInterest = ContactFormData["interest"];
@@ -15,19 +16,25 @@ export interface ContactInterestField {
 const CONTACT_ANCHOR = "#contact";
 const GENERAL_INTEREST: ContactInterest = "all";
 
-const TRY_WRITE_SLUGS: ReadonlySet<string> = new Set([
-  "tic-tac-toe",
-  "gambit-deck",
-  "pond",
-  "qart",
-  "bloxs",
-  "putarenfe",
-]);
+const TRY_WRITE_SLUGS = {
+  "tic-tac-toe": true,
+  "gambit-deck": true,
+  pond: true,
+  qart: true,
+  bloxs: true,
+  putarenfe: true,
+} satisfies Record<PortfolioExampleId, true>;
 const MAX_TRIED_LENGTH = 64;
 
-function coerceTried(raw: string | null | undefined): string | undefined {
+function isTryWriteSlug(raw: string): raw is PortfolioExampleId {
+  return Object.hasOwn(TRY_WRITE_SLUGS, raw);
+}
+
+function coerceTried(
+  raw: string | null | undefined,
+): PortfolioExampleId | undefined {
   if (!raw || raw.length > MAX_TRIED_LENGTH) return undefined;
-  return TRY_WRITE_SLUGS.has(raw) ? raw : undefined;
+  return isTryWriteSlug(raw) ? raw : undefined;
 }
 
 function anchorParams(hash: string): URLSearchParams | null {
@@ -112,10 +119,9 @@ export function contactLocationUrl(
   const fragment = params.toString();
   const hash = fragment ? `${CONTACT_ANCHOR}?${fragment}` : CONTACT_ANCHOR;
 
-  const search = new URLSearchParams(location.search);
-  search.delete("interest");
-  search.delete("tried");
-  const query = search.toString();
+  searchParams.delete("interest");
+  searchParams.delete("tried");
+  const query = searchParams.toString();
   const url = `${location.pathname}${query ? `?${query}` : ""}${hash}`;
   return url === current ? null : url;
 }

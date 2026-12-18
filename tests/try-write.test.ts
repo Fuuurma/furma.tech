@@ -1,7 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  JsxEmit,
+  ModuleKind,
+  ScriptTarget,
+  transpileModule,
+} from "typescript";
 import {
   contactLocationUrl,
   parseContactLocation,
@@ -12,16 +21,85 @@ import {
   HOME_PROJECTS,
 } from "../src/lib/home-projects.ts";
 import type { PortfolioExample } from "../src/lib/portfolio-examples.ts";
-import {
+
+const read = (path: string) =>
+  readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
+
+type PortfolioExamplesModule = typeof import("../src/lib/portfolio-examples.ts");
+type TryWriteModule = typeof import("../src/lib/try-write.ts");
+type TryWriteLinkModule = typeof import("../src/components/portfolio/TryWriteLink.tsx");
+
+const rootUrl = new URL("../", import.meta.url);
+const sourceUrl = (path: string) => new URL(path, rootUrl).href;
+
+async function importTryWriteModules() {
+  const hooks = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (
+        (specifier === "./portfolio-examples" ||
+          specifier === "./home-projects") &&
+        context.parentURL
+      ) {
+        return {
+          url: new URL(`${specifier}.ts`, context.parentURL).href,
+          shortCircuit: true,
+        };
+      }
+      if (
+        specifier === "@/lib/contact-link" ||
+        specifier === "@/lib/portfolio-examples" ||
+        specifier === "@/lib/try-write"
+      ) {
+        return {
+          url: sourceUrl(`src/lib/${specifier.slice("@/lib/".length)}.ts`),
+          shortCircuit: true,
+        };
+      }
+      return nextResolve(specifier, context);
+    },
+    load(url, context, nextLoad) {
+      if (!url.endsWith(".tsx")) return nextLoad(url, context);
+      const transpiled = transpileModule(
+        readFileSync(fileURLToPath(url), "utf8"),
+        {
+          compilerOptions: {
+            jsx: JsxEmit.ReactJSX,
+            module: ModuleKind.ESNext,
+            target: ScriptTarget.ES2022,
+          },
+        },
+      );
+      return {
+        format: "module",
+        source: transpiled.outputText,
+        shortCircuit: true,
+      };
+    },
+  });
+  try {
+    const [portfolioExamples, tryWrite, tryWriteLink] = await Promise.all([
+      import(sourceUrl("src/lib/portfolio-examples.ts")) as Promise<PortfolioExamplesModule>,
+      import(sourceUrl("src/lib/try-write.ts")) as Promise<TryWriteModule>,
+      import(
+        sourceUrl("src/components/portfolio/TryWriteLink.tsx")
+      ) as Promise<TryWriteLinkModule>,
+    ]);
+    return { portfolioExamples, tryWrite, tryWriteLink };
+  } finally {
+    hooks.deregister();
+  }
+}
+
+const modules = await importTryWriteModules();
+const { PORTFOLIO_EXAMPLES } = modules.portfolioExamples;
+const {
   MAX_TRY_WRITE_SLUG_LENGTH,
   buildTryWrite,
   normalizeTryWriteSlug,
   tryWriteForProjectId,
   tryWriteLineForSlug,
-} from "../src/lib/try-write.ts";
-
-const read = (path: string) =>
-  readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
+} = modules.tryWrite;
+const { TryWriteLink } = modules.tryWriteLink;
 
 const field = contactFormSchema.shape.interest;
 const parse = (search: string, hash: string) =>
@@ -32,34 +110,13 @@ const at = (search: string, hash: string) => ({
   hash,
 });
 
-function catalogueExamples(): PortfolioExample[] {
-  const source = read("src/lib/portfolio-examples.ts");
-  const actions = new Map(
-    [...source.matchAll(/^\s+"?([a-z-]+)"?: "([^"]+)"/gm)].map((match) => [
-      match[1],
-      match[2],
-    ]),
-  );
-  return HOME_PROJECTS.map((project) => ({
-    projectId: project.id as PortfolioExample["projectId"],
-    projectName: project.name,
-    action: actions.get(project.id) ?? "",
-    href: `${project.href}#example`,
-    next: {
-      projectId: null,
-      projectName: null,
-      action: null,
-      href: "/portfolio#examples",
-      label: "Back to the examples index",
-    },
-  }));
-}
-
-const CATALOGUE_EXAMPLES = catalogueExamples();
-
 test("the builder names every advertised example from the catalogue", () => {
-  assert.equal(CATALOGUE_EXAMPLES.length, HOME_PROJECTS.length);
-  for (const example of CATALOGUE_EXAMPLES) {
+  assert.equal(PORTFOLIO_EXAMPLES.length, HOME_PROJECTS.length);
+  assert.deepEqual(
+    PORTFOLIO_EXAMPLES.map((example) => example.projectId),
+    HOME_PROJECTS.map((project) => project.id),
+  );
+  for (const example of PORTFOLIO_EXAMPLES) {
     assert.ok(example.action, `${example.projectId} action must parse`);
     assert.deepEqual(buildTryWrite(example), {
       interest: example.projectId,
@@ -79,7 +136,7 @@ test("the builder names every advertised example from the catalogue", () => {
 });
 
 test("the builder derives its line from the catalogue, not caller copy", () => {
-  const example = CATALOGUE_EXAMPLES.find((item) => item.projectId === "pond");
+  const example = PORTFOLIO_EXAMPLES.find((item) => item.projectId === "pond");
   assert.ok(example);
   const forged: PortfolioExample = {
     ...example,
@@ -116,7 +173,7 @@ test("archived ids are rejected by every builder entry point", () => {
 });
 
 test("slug validation keeps only known catalogue slugs", () => {
-  for (const example of CATALOGUE_EXAMPLES) {
+  for (const example of PORTFOLIO_EXAMPLES) {
     assert.equal(normalizeTryWriteSlug(example.projectId), example.projectId);
     assert.equal(
       tryWriteLineForSlug(example.projectId),
@@ -131,6 +188,9 @@ test("slug validation keeps only known catalogue slugs", () => {
     " pond",
     "pond ",
     "pond\nInjected line",
+    "constructor",
+    "toString",
+    "__proto__",
     "<script>alert(1)</script>",
     "pond%0aInjected",
     "p".repeat(MAX_TRY_WRITE_SLUG_LENGTH + 1),
@@ -144,11 +204,12 @@ test("slug validation keeps only known catalogue slugs", () => {
   for (const value of hostile) {
     assert.equal(normalizeTryWriteSlug(value), undefined, String(value));
     assert.equal(tryWriteLineForSlug(value), undefined, String(value));
+    assert.equal(tryWriteForProjectId(value as string), undefined, String(value));
   }
 });
 
 test("a tried link round-trips through the contact hash for every product", () => {
-  for (const example of CATALOGUE_EXAMPLES) {
+  for (const example of PORTFOLIO_EXAMPLES) {
     const write = buildTryWrite(example);
     assert.ok(write);
     const url = contactLocationUrl(at("", "#contact"), {
@@ -286,6 +347,33 @@ test("TryWriteLink renders a real anchor in the contact hash scheme", () => {
     source,
     /onClick|type="submit"|<button|fetch\(|sendBeacon|localStorage|sessionStorage/,
   );
+});
+
+test("TryWriteLink renders every real example link as escaped static markup", () => {
+  for (const project of HOME_PROJECTS) {
+    const markup = renderToStaticMarkup(
+      createElement(TryWriteLink, { exampleId: project.id }),
+    );
+    assert.ok(
+      markup.includes(
+        `href="/#contact?interest=${project.id}&amp;tried=${project.id}"`,
+      ),
+      markup,
+    );
+    assert.ok(
+      markup.includes(`Write about the ${project.name} example`),
+      markup,
+    );
+  }
+  for (const project of ARCHIVED_PROJECTS) {
+    assert.equal(
+      renderToStaticMarkup(
+        createElement(TryWriteLink, { exampleId: project.id }),
+      ),
+      "",
+      project.id,
+    );
+  }
 });
 
 test("the letter seeds the tried line once as editable message text", () => {

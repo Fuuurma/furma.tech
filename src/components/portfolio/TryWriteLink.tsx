@@ -14,7 +14,7 @@ export function TryWriteLink({ exampleId }: TryWriteLinkProps) {
   const href =
     contactLocationUrl(
       { pathname: "/", search: "", hash: "#contact" },
-      { contact: true, interest: example.projectId, tried: write.tried },
+      { contact: true, interest: write.interest, tried: write.tried },
     ) ?? "/#contact";
   return (
     <p className="m-0 mt-8 border-t border-foreground/10 pt-3 font-mono text-meta leading-relaxed text-foreground/75">
