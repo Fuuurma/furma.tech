@@ -5,6 +5,7 @@ import {
   dayAssumption,
   evaluateArrival,
   evaluateRoute,
+  selectRouteStops,
   type ObservationSource,
   type RouteStopInput,
 } from "@/lib/renfe-measurement";
@@ -20,6 +21,8 @@ export interface RenfeMeasurementState {
   readonly nextDay: boolean;
   readonly source: ObservationSource;
   readonly stops?: readonly RenfeStopState[];
+  readonly routeFromId?: string;
+  readonly routeToId?: string;
 }
 
 interface RenfeMeasurementViewProps {
@@ -32,6 +35,8 @@ interface RenfeMeasurementViewProps {
   onReset: () => void;
   onStopObserved?: (index: number, value: string) => void;
   onStopSource?: (index: number, source: ObservationSource) => void;
+  onRouteFrom?: (stopId: string) => void;
+  onRouteTo?: (stopId: string) => void;
   scheduledRef?: { current: HTMLInputElement | null };
 }
 
@@ -60,6 +65,13 @@ const ROUTE_TAIL = [
   { stopId: "stop-3", name: "Third stop", scheduledTime: "08:40" },
 ] as const;
 
+const MODELLED_STOPS = [
+  { stopId: "stop-1" },
+  ...ROUTE_TAIL.map((tail) => ({ stopId: tail.stopId })),
+];
+
+const ROUTE_WORDS: Readonly<Record<number, string>> = { 2: "Two", 3: "Three" };
+
 const subscribe = () => () => {};
 const clientSnapshot = () => true;
 const serverSnapshot = () => false;
@@ -74,6 +86,8 @@ function initialState(): RenfeMeasurementState {
       { observed: "", source: "available" },
       { observed: "", source: "available" },
     ],
+    routeFromId: "stop-1",
+    routeToId: "stop-3",
   };
 }
 
@@ -87,6 +101,8 @@ export function RenfeMeasurementView({
   onReset,
   onStopObserved,
   onStopSource,
+  onRouteFrom,
+  onRouteTo,
   scheduledRef,
 }: RenfeMeasurementViewProps) {
   const evaluation = evaluateArrival(
@@ -127,7 +143,22 @@ export function RenfeMeasurementView({
         }),
       ]
     : [];
-  const route = hasRoute ? evaluateRoute(routeInputs) : [];
+  const firstStopId = routeInputs[0]?.stopId ?? "";
+  const lastStopId = routeInputs[routeInputs.length - 1]?.stopId ?? "";
+  const requestedFromId = state.routeFromId ?? firstStopId;
+  const requestedToId = state.routeToId ?? lastStopId;
+  const selectedStops = selectRouteStops(
+    routeInputs,
+    requestedFromId,
+    requestedToId,
+  );
+  const displayedStops = selectedStops ?? routeInputs;
+  const effectiveFromId = displayedStops[0]?.stopId ?? firstStopId;
+  const effectiveToId =
+    displayedStops[displayedStops.length - 1]?.stopId ?? lastStopId;
+  const route = hasRoute ? evaluateRoute(displayedStops) : [];
+  const routeChanged =
+    effectiveFromId !== firstStopId || effectiveToId !== lastStopId;
   const stopsChanged = routeStops.some(
     (stop) => stop.observed !== "" || stop.source !== "available",
   );
@@ -136,7 +167,8 @@ export function RenfeMeasurementView({
     state.observed !== "" ||
     state.nextDay ||
     state.source !== "available" ||
-    stopsChanged;
+    stopsChanged ||
+    routeChanged;
 
   return (
     <div className="mt-10 border border-foreground/10">
@@ -312,8 +344,62 @@ export function RenfeMeasurementView({
             id="renfe-route-evaluation-heading"
             className="font-sans text-body font-semibold tracking-tight"
           >
-            Three-stop route
+            {`${ROUTE_WORDS[route.length] ?? route.length}-stop route`}
           </h3>
+          {hydrated ? (
+            <div className="mt-5 grid gap-6 sm:grid-cols-2">
+              <div className="min-w-0">
+                <label htmlFor="renfe-route-from" className="plastic-label block">
+                  From
+                </label>
+                <select
+                  id="renfe-route-from"
+                  value={effectiveFromId}
+                  onChange={(event) => {
+                    const stopId = event.target.value;
+                    if (
+                      selectRouteStops(routeInputs, stopId, effectiveToId) !==
+                      null
+                    ) {
+                      onRouteFrom?.(stopId);
+                    }
+                  }}
+                  className={INPUT_CLASS}
+                >
+                  {routeInputs.map((stop) => (
+                    <option key={stop.stopId} value={stop.stopId}>
+                      {stop.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="renfe-route-to" className="plastic-label block">
+                  To
+                </label>
+                <select
+                  id="renfe-route-to"
+                  value={effectiveToId}
+                  onChange={(event) => {
+                    const stopId = event.target.value;
+                    if (
+                      selectRouteStops(routeInputs, effectiveFromId, stopId) !==
+                      null
+                    ) {
+                      onRouteTo?.(stopId);
+                    }
+                  }}
+                  className={INPUT_CLASS}
+                >
+                  {routeInputs.map((stop) => (
+                    <option key={stop.stopId} value={stop.stopId}>
+                      {stop.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          ) : null}
           <ul className="mt-5 grid gap-4" aria-label="Route stop evaluation">
             {route.map((stop, index) => (
               <li
@@ -370,6 +456,24 @@ export function RenfeMeasurement() {
     requestAnimationFrame(() => scheduledRef.current?.focus());
   };
 
+  const changeRouteFrom = (fromId: string) => {
+    setState((current) => {
+      const toId = current.routeToId ?? "stop-3";
+      return selectRouteStops(MODELLED_STOPS, fromId, toId) === null
+        ? current
+        : { ...current, routeFromId: fromId };
+    });
+  };
+
+  const changeRouteTo = (toId: string) => {
+    setState((current) => {
+      const fromId = current.routeFromId ?? "stop-1";
+      return selectRouteStops(MODELLED_STOPS, fromId, toId) === null
+        ? current
+        : { ...current, routeToId: toId };
+    });
+  };
+
   const updateStop = (index: number, patch: Partial<RenfeStopState>) => {
     setState((current) => ({
       ...current,
@@ -389,6 +493,8 @@ export function RenfeMeasurement() {
       onSource={(source) => setState((current) => ({ ...current, source }))}
       onStopObserved={(index, observed) => updateStop(index, { observed })}
       onStopSource={(index, source) => updateStop(index, { source })}
+      onRouteFrom={changeRouteFrom}
+      onRouteTo={changeRouteTo}
       onReset={reset}
       scheduledRef={scheduledRef}
     />

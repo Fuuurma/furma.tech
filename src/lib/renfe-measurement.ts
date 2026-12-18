@@ -109,6 +109,21 @@ function delayText(delay: number): string {
   return `${delay} minutes late`;
 }
 
+export function selectRouteStops<T extends { readonly stopId: string }>(
+  stops: readonly T[],
+  fromId: string,
+  toId: string,
+): readonly T[] | null {
+  if (fromId === toId) return null;
+  const fromIndex = stops.findIndex((stop) => stop.stopId === fromId);
+  if (fromIndex === -1) return null;
+  const toIndex = stops.findIndex(
+    (stop, index) => index > fromIndex && stop.stopId === toId,
+  );
+  if (toIndex === -1) return null;
+  return stops.slice(fromIndex, toIndex + 1);
+}
+
 export function evaluateRoute(
   stops: readonly RouteStopInput[],
 ): readonly RouteStopEvaluation[] {
