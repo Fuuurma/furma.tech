@@ -11,6 +11,12 @@ import {
 } from "@/lib/renfe-measurement";
 import { buildRenfeRouteBrief } from "@/lib/renfe-route-brief";
 import { trackEvent } from "@/lib/track-event";
+import {
+  DEFAULT_DELAY_BUDGET_MINUTES,
+  delayBudgetStatement,
+  evaluateDelayBudget,
+  normalizeDelayBudget,
+} from "#renfe-delay-budget";
 
 export interface RenfeStopState {
   readonly observed: string;
@@ -25,6 +31,7 @@ export interface RenfeMeasurementState {
   readonly stops?: readonly RenfeStopState[];
   readonly routeFromId?: string;
   readonly routeToId?: string;
+  readonly budgetMinutes?: number;
 }
 
 interface RenfeMeasurementViewProps {
@@ -39,6 +46,7 @@ interface RenfeMeasurementViewProps {
   onStopSource?: (index: number, source: ObservationSource) => void;
   onRouteFrom?: (stopId: string) => void;
   onRouteTo?: (stopId: string) => void;
+  onBudgetMinutes?: (budgetMinutes: number) => void;
   scheduledRef?: { current: HTMLInputElement | null };
 }
 
@@ -92,6 +100,7 @@ function initialState(): RenfeMeasurementState {
     ],
     routeFromId: "stop-1",
     routeToId: "stop-3",
+    budgetMinutes: DEFAULT_DELAY_BUDGET_MINUTES,
   };
 }
 
@@ -107,6 +116,7 @@ export function RenfeMeasurementView({
   onStopSource,
   onRouteFrom,
   onRouteTo,
+  onBudgetMinutes,
   scheduledRef,
 }: RenfeMeasurementViewProps) {
   const [briefCopyStatus, setBriefCopyStatus] =
@@ -169,13 +179,18 @@ export function RenfeMeasurementView({
   const stopsChanged = routeStops.some(
     (stop) => stop.observed !== "" || stop.source !== "available",
   );
+  const budgetMinutes = normalizeDelayBudget(
+    state.budgetMinutes ?? DEFAULT_DELAY_BUDGET_MINUTES,
+  );
+  const budgetResult = evaluateDelayBudget(route, budgetMinutes);
   const changed =
     state.scheduled !== "" ||
     state.observed !== "" ||
     state.nextDay ||
     state.source !== "available" ||
     stopsChanged ||
-    routeChanged;
+    routeChanged ||
+    budgetMinutes !== DEFAULT_DELAY_BUDGET_MINUTES;
   const brief = buildRenfeRouteBrief(displayedStops, route);
   const shownBriefCopyStatus: BriefCopyStatus =
     copiedBrief === brief ? briefCopyStatus : "idle";
@@ -455,6 +470,41 @@ export function RenfeMeasurementView({
               </li>
             ))}
           </ul>
+          <div className="mt-6">
+            <label htmlFor="renfe-delay-budget" className="plastic-label block">
+              Acceptable delay budget
+            </label>
+            {hydrated ? (
+              <input
+                id="renfe-delay-budget"
+                type="range"
+                min={0}
+                max={60}
+                step={1}
+                value={budgetMinutes}
+                aria-describedby="renfe-delay-budget-verdict"
+                onChange={(event) =>
+                  onBudgetMinutes?.(
+                    normalizeDelayBudget(Number(event.target.value)),
+                  )
+                }
+                className="mt-3 block min-h-[44px] w-full cursor-pointer accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+              />
+            ) : null}
+            <p className="plastic-label m-0 mt-2 text-foreground/75">
+              Budget: {budgetMinutes} minutes
+            </p>
+            <p
+              id="renfe-delay-budget-verdict"
+              aria-live="polite"
+              className="font-sans text-body leading-relaxed m-0 mt-3 max-w-[62ch] text-foreground/80"
+            >
+              {delayBudgetStatement(budgetResult)}
+            </p>
+            <p className="plastic-label m-0 mt-3 text-foreground/60">
+              Local illustrative check only — no live feed, no service claim.
+            </p>
+          </div>
           {hydrated ? (
             <div className="mt-6 flex flex-wrap items-center gap-4">
               <button
@@ -540,6 +590,9 @@ export function RenfeMeasurement() {
       onStopSource={(index, source) => updateStop(index, { source })}
       onRouteFrom={changeRouteFrom}
       onRouteTo={changeRouteTo}
+      onBudgetMinutes={(budget) =>
+        setState((current) => ({ ...current, budgetMinutes: budget }))
+      }
       onReset={reset}
       scheduledRef={scheduledRef}
     />
