@@ -1,10 +1,12 @@
 import type { ContactFormData } from "./schemas";
 
 export type ContactInterest = ContactFormData["interest"];
+export type ContactTried = Exclude<ContactInterest, "all">;
 
 export interface ContactLocation {
   contact: boolean;
   interest: ContactInterest;
+  tried?: ContactTried;
 }
 
 export interface ContactInterestField {
@@ -13,6 +15,7 @@ export interface ContactInterestField {
 
 const CONTACT_ANCHOR = "#contact";
 const GENERAL_INTEREST: ContactInterest = "all";
+const MAX_TRIED_LENGTH = 64;
 
 function anchorParams(hash: string): URLSearchParams | null {
   if (hash === CONTACT_ANCHOR) return new URLSearchParams();
@@ -32,6 +35,17 @@ function coerceInterest(
     : GENERAL_INTEREST;
 }
 
+function coerceTried(
+  field: ContactInterestField,
+  raw: string | null,
+): ContactTried | undefined {
+  if (!raw || raw.length > MAX_TRIED_LENGTH) return undefined;
+  const parsed = field.safeParse(raw);
+  return parsed.success && parsed.data !== undefined && parsed.data !== "all"
+    ? parsed.data
+    : undefined;
+}
+
 export function parseContactLocation(
   parts: { search: string | URLSearchParams; hash: string },
   interestField: ContactInterestField,
@@ -49,7 +63,12 @@ export function parseContactLocation(
         : parts.search;
     raw = search.get("interest");
   }
-  return { contact: true, interest: coerceInterest(interestField, raw) };
+  const tried = coerceTried(interestField, params.get("tried"));
+  return {
+    contact: true,
+    interest: coerceInterest(interestField, raw),
+    ...(tried ? { tried } : {}),
+  };
 }
 
 export function contactLocationUrl(
@@ -62,6 +81,7 @@ export function contactLocationUrl(
     if (!anchorParams(location.hash)) return null;
     const search = new URLSearchParams(location.search);
     search.delete("interest");
+    search.delete("tried");
     const query = search.toString();
     const url = `${location.pathname}${query ? `?${query}` : ""}`;
     return url === current ? null : url;
@@ -69,14 +89,19 @@ export function contactLocationUrl(
 
   const params = anchorParams(location.hash) ?? new URLSearchParams();
   params.delete("interest");
+  params.delete("tried");
   if (desired.interest !== GENERAL_INTEREST) {
     params.set("interest", desired.interest);
+  }
+  if (desired.tried) {
+    params.set("tried", desired.tried);
   }
   const fragment = params.toString();
   const hash = fragment ? `${CONTACT_ANCHOR}?${fragment}` : CONTACT_ANCHOR;
 
   const search = new URLSearchParams(location.search);
   search.delete("interest");
+  search.delete("tried");
   const query = search.toString();
   const url = `${location.pathname}${query ? `?${query}` : ""}${hash}`;
   return url === current ? null : url;
