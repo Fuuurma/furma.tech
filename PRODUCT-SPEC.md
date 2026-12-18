@@ -39,12 +39,18 @@ can open it today.
   examples are not live products and persist nothing. If a stranger can open
   the product, the page's action opens it. On the Tic-Tac-Toe case page, one
   prepared fourth move lets a visitor feel the vanish rule locally before
-  opening the live beta. On the Pond case page, one local example lets a
-  visitor save a sample note, read it in the library and move it between days;
-  the example is illustrative and does not persist. On the Renfe case page, one
-  local arrival check compares a scheduled and an observed time, then withdraws
-  the observation to show why the delay becomes unknown; it uses no live feed,
-  makes no service claim and persists nothing.
+  opening the live beta. On the Gambit Deck case page, one local example
+  lets a visitor draw a card and play the one chess move it allows; the
+  live beta below is the full game. On the Pond case page, one local example
+  lets a visitor save a sample note, read it in the library and move it
+  between days; the example is illustrative and does not persist. On the
+  QArt case page, one local print-size check does the arithmetic against
+  the scannability bar — arithmetic only, with no decode claim. On the
+  Bloxs case page, one illustrative sample lets a visitor inspect a
+  piece's provenance record; nothing is saved. On the Renfe case page, one
+  local arrival check compares a scheduled and an observed time, then
+  withdraws the observation to show why the delay becomes unknown; it uses
+  no live feed, makes no service claim and persists nothing.
 - **Contact** — `/#contact` is the letter form; success is claimed only on
   the provider's receipt, never before. If delivery fails, the latest letter
   — with later edits and the current topic — can be sent by email or copied
