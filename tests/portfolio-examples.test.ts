@@ -112,10 +112,28 @@ const ORDER = [
     href: "/portfolio/tic-tac-toe-disappear#example",
   },
   {
+    id: "gambit-deck",
+    name: "Gambit Deck",
+    action: "draw a card",
+    href: "/portfolio/gambit-deck#example",
+  },
+  {
     id: "pond",
     name: "Pond",
     action: "move a saved note",
     href: "/portfolio/pond#example",
+  },
+  {
+    id: "qart",
+    name: "QArt",
+    action: "check a print size",
+    href: "/portfolio/qart#example",
+  },
+  {
+    id: "bloxs",
+    name: "Bloxs",
+    action: "inspect a provenance record",
+    href: "/portfolio/bloxs#example",
   },
   {
     id: "putarenfe",
@@ -127,7 +145,7 @@ const ORDER = [
 
 test("the ordered examples resolve names and hrefs from the catalogue", async () => {
   const { lib } = await modules();
-  assert.equal(lib.PORTFOLIO_EXAMPLES.length, 3);
+  assert.equal(lib.PORTFOLIO_EXAMPLES.length, 6);
   assert.deepEqual(
     lib.PORTFOLIO_EXAMPLES.map((example) => example.projectId),
     ORDER.map((entry) => entry.id),
@@ -154,21 +172,20 @@ test("the ordered examples resolve names and hrefs from the catalogue", async ()
     "the game slug does not match its catalogue id",
   );
   assert.equal(
-    lib.PORTFOLIO_EXAMPLES[2]?.href,
+    lib.PORTFOLIO_EXAMPLES[5]?.href,
     "/portfolio/putarenfe#example",
   );
   const exampleIds = new Set(
     lib.PORTFOLIO_EXAMPLES.map((example) => example.projectId),
   );
-  for (const project of HOME_PROJECTS) {
-    if (ORDER.some((entry) => entry.id === project.id)) continue;
-    assert.equal(
-      lib.portfolioExampleFor(project.id),
-      undefined,
-      `${project.id} has no example`,
-    );
-    assert.ok(!exampleIds.has(project.id));
-  }
+  const nonExamples = HOME_PROJECTS.filter(
+    (project) => !ORDER.some((entry) => entry.id === project.id),
+  );
+  assert.deepEqual(
+    nonExamples,
+    [],
+    "every advertised project must have an example",
+  );
   for (const project of ARCHIVED_PROJECTS) {
     assert.equal(lib.portfolioExampleFor(project.id), undefined);
     assert.ok(!exampleIds.has(project.id));
@@ -180,13 +197,13 @@ test("following each next destination walks the sequence to the index without du
   const visited = new Set<string>();
   let current = lib.PORTFOLIO_EXAMPLES[0];
   assert.ok(current);
-  for (let step = 0; step < 3; step += 1) {
+  for (let step = 0; step < lib.PORTFOLIO_EXAMPLES.length; step += 1) {
     assert.ok(current);
     assert.ok(!visited.has(current.href), `${current.href} is a duplicate stop`);
     visited.add(current.href);
     assert.notEqual(current.next.href, current.href);
     assert.ok(!visited.has(current.next.href));
-    if (step < 2) {
+    if (step < lib.PORTFOLIO_EXAMPLES.length - 1) {
       const next = lib.PORTFOLIO_EXAMPLES.find(
         (example) => example.href === current?.next.href,
       );
@@ -305,7 +322,7 @@ test("the action verbs sit on the work list's name inset at both widths", async 
   const anchors = [
     ...markup.matchAll(/<a\b[^>]*class="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
   ];
-  assert.equal(anchors.length, 3);
+  assert.equal(anchors.length, 6);
   for (const anchor of anchors) {
     const tokens = (anchor[1] ?? "").split(/\s+/);
     const phone = tokens.find((token) => token.startsWith("grid-cols-["));
@@ -323,7 +340,7 @@ test("the action verbs sit on the work list's name inset at both widths", async 
   }
 });
 
-test("the rendered index navigation names and links the three examples in order", async () => {
+test("the rendered index navigation names and links the six examples in order", async () => {
   const { components } = await modules();
   const markup = renderToStaticMarkup(
     createElement(components.PortfolioExamplesNav),
@@ -335,7 +352,7 @@ test("the rendered index navigation names and links the three examples in order"
     /id="portfolio-examples-title"[^>]*>Try an example</,
   );
   assert.match(markup, /Local examples, not live products\./);
-  assert.equal(markup.match(/<a\b/g)?.length, 3);
+  assert.equal(markup.match(/<a\b/g)?.length, 6);
   assert.doesNotMatch(markup, /<button/);
   assert.doesNotMatch(markup, /<a\b[^>]*<a\b/);
   const anchors = [
@@ -343,7 +360,7 @@ test("the rendered index navigation names and links the three examples in order"
       /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
     ),
   ];
-  assert.equal(anchors.length, 3);
+  assert.equal(anchors.length, 6);
   for (const [index, expected] of ORDER.entries()) {
     const anchor = anchors[index];
     assert.ok(anchor);
@@ -368,12 +385,30 @@ test("each rendered continuation points to the next example or back to the index
   const cases = [
     {
       projectId: "tic-tac-toe",
+      href: "/portfolio/gambit-deck#example",
+      name: "Gambit Deck",
+      action: "draw a card",
+    },
+    {
+      projectId: "gambit-deck",
       href: "/portfolio/pond#example",
       name: "Pond",
       action: "move a saved note",
     },
     {
       projectId: "pond",
+      href: "/portfolio/qart#example",
+      name: "QArt",
+      action: "check a print size",
+    },
+    {
+      projectId: "qart",
+      href: "/portfolio/bloxs#example",
+      name: "Bloxs",
+      action: "inspect a provenance record",
+    },
+    {
+      projectId: "bloxs",
       href: "/portfolio/putarenfe#example",
       name: "Renfe",
       action: "check a delay",
@@ -434,7 +469,10 @@ test("the portfolio index places the example navigation inside the list before t
   );
   assert.equal(view.match(/<PortfolioExamplesNav \/>/g)?.length, 1);
   assert.doesNotMatch(view, /PortfolioExampleContinuation/);
-  assert.doesNotMatch(view, /VanishingTurn|PondPreview|RenfeMeasurement/);
+  assert.doesNotMatch(
+    view,
+    /VanishingTurn|GambitTurn|PondPreview|QArtScanCheck|BloxsProvenance|RenfeMeasurement/,
+  );
   assert.match(view, /HOME_PROJECTS\.map/);
   const sectionStart = view.indexOf(
     '<section className="portfolio-list-page__list"',
@@ -466,6 +504,13 @@ test("each case page provides one example target with scroll margin and its cont
       exercise: "VanishingTurn",
       projectId: "tic-tac-toe",
       label: "The rule",
+      nextHref: "/portfolio/gambit-deck#example",
+    },
+    {
+      path: "../src/app/portfolio/gambit-deck/page.tsx",
+      exercise: "GambitTurn",
+      projectId: "gambit-deck",
+      label: "Try the rule",
       nextHref: "/portfolio/pond#example",
     },
     {
@@ -473,6 +518,20 @@ test("each case page provides one example target with scroll margin and its cont
       exercise: "PondPreview",
       projectId: "pond",
       label: "Shape",
+      nextHref: "/portfolio/qart#example",
+    },
+    {
+      path: "../src/app/portfolio/qart/page.tsx",
+      exercise: "QArtScanCheck",
+      projectId: "qart",
+      label: "Print check",
+      nextHref: "/portfolio/bloxs#example",
+    },
+    {
+      path: "../src/app/portfolio/bloxs/page.tsx",
+      exercise: "BloxsProvenance",
+      projectId: "bloxs",
+      label: "Provenance",
       nextHref: "/portfolio/putarenfe#example",
     },
     {

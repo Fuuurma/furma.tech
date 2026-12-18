@@ -1,12 +1,21 @@
 import { HOME_PROJECTS, type HomeProject } from "./home-projects";
 
-export type PortfolioExampleId = "tic-tac-toe" | "pond" | "putarenfe";
+export type PortfolioExampleId =
+  | "tic-tac-toe"
+  | "gambit-deck"
+  | "pond"
+  | "qart"
+  | "bloxs"
+  | "putarenfe";
 
 export const PORTFOLIO_EXAMPLES_INDEX_HREF = "/portfolio#examples";
 
 const EXAMPLE_ACTIONS: Record<PortfolioExampleId, string> = {
   "tic-tac-toe": "choose the fourth move",
+  "gambit-deck": "draw a card",
   pond: "move a saved note",
+  qart: "check a print size",
+  bloxs: "inspect a provenance record",
   putarenfe: "check a delay",
 };
 
