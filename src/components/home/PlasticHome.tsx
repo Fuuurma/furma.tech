@@ -38,6 +38,7 @@ import { StudioChrome } from "@/components/studio/StudioChrome";
 import ThemeToggle from "@/components/ThemeToggle";
 import { StudioWaterFooter } from "@/components/studio/StudioWaterFooter";
 import { ScrollProgress } from "@/components/home/ScrollProgress";
+import { CommissionBrief } from "@/components/home/CommissionBrief";
 import { ContactTopic } from "@/components/home/ContactTopic";
 import { PlasticProjectSlide } from "@/components/home/PlasticProjectSlide";
 import { PROJECT_HERO_MAP } from "@/lib/project-heroes";
@@ -477,7 +478,8 @@ type ContactFocusRequest =
   | { kind: "field"; field: ContactFieldName }
   | { kind: "alert" }
   | { kind: "sent" }
-  | { kind: "restart" };
+  | { kind: "restart" }
+  | { kind: "message" };
 
 type ContactCopyView =
   | { kind: "idle" }
@@ -550,6 +552,14 @@ function ContactSlide({
     setLetter((current) => updateContactLetter(current, field, value));
     clearFieldError(field);
     invalidateCopy();
+  }
+
+  function handleUseBrief(text: string, briefInterest: ContactInterest) {
+    setLetter((current) => updateContactLetter(current, "message", text));
+    onInterestChange(briefInterest);
+    clearFieldError("message");
+    invalidateCopy();
+    setFocusRequest({ kind: "message" });
   }
 
   function handleCopyLetter() {
@@ -649,6 +659,14 @@ function ContactSlide({
       form?.querySelector<HTMLElement>("#contact-name")?.focus();
       return;
     }
+    if (focusRequest.kind === "message") {
+      const messageField =
+        form?.querySelector<HTMLElement>("#contact-message");
+      if (messageField && !messageField.hasAttribute("disabled")) {
+        messageField.focus();
+      }
+      return;
+    }
     const input = form?.querySelector<HTMLElement>(
       `#contact-${focusRequest.field}`,
     );
@@ -703,6 +721,8 @@ function ContactSlide({
                 onWriteAnother={writeAnother}
               />
             ) : (
+              <>
+                <CommissionBrief onUseBrief={handleUseBrief} />
               <form
                 ref={formRef}
                 onSubmit={handleSubmit}
@@ -787,6 +807,7 @@ function ContactSlide({
                   </a>
                 </p>
               </form>
+              </>
             )}
           </SlideReveal>
         </div>
