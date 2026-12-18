@@ -10,20 +10,19 @@ function fallbackCopy(text: string): boolean {
   const area = document.createElement("textarea");
   area.value = text;
   area.setAttribute("readonly", "");
-  area.style.position = "fixed";
-  area.style.top = "0";
-  area.style.left = "0";
-  area.style.opacity = "0";
+  area.className = "fixed top-0 left-0 opacity-0";
+  const previousFocus = document.activeElement;
   document.body.appendChild(area);
-  area.focus();
-  area.select();
-  let copied = false;
   try {
-    copied = document.execCommand("copy");
+    area.focus({ preventScroll: true });
+    area.select();
+    return document.execCommand("copy");
   } finally {
     area.remove();
+    if (previousFocus instanceof HTMLElement) {
+      previousFocus.focus({ preventScroll: true });
+    }
   }
-  return copied;
 }
 
 async function clipboardWrite(text: string): Promise<boolean> {
@@ -63,10 +62,10 @@ export function GambitChallengeNote() {
   return (
     <div className="border border-foreground/15 bg-foreground/[0.03] px-4 py-4 md:px-5 md:py-5">
       <p className="plastic-label m-0">Challenge a colleague</p>
-      <p className="m-0 mt-3 max-w-[62ch] font-mono text-small leading-relaxed text-foreground">
+      <p className="m-0 mt-3 max-w-[62ch] font-mono text-small leading-relaxed wrap-anywhere text-foreground">
         {note}
       </p>
-      <div className="mt-4 flex flex-wrap items-center gap-4">
+      <div className="mt-4 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
         <button
           type="button"
           onClick={() => void copyNote()}
@@ -77,12 +76,12 @@ export function GambitChallengeNote() {
         <span
           role="status"
           aria-live="polite"
-          className="font-mono text-small leading-relaxed text-foreground/75"
+          className="min-h-[2lh] font-mono text-small leading-relaxed text-foreground/75 sm:min-h-0 sm:flex-1"
         >
           {state === "copied"
             ? "Copied — paste it to a colleague."
             : state === "failed"
-              ? "Copy failed — select the note above and copy it manually."
+              ? "Copy failed — select and copy the note manually."
               : ""}
         </span>
       </div>
