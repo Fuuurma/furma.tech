@@ -192,6 +192,17 @@ test("ProofSheet is a client component tracking the print", () => {
   assert.match(source, /furma\.tech\/portfolio/);
 });
 
+test("screen text stays at or above 60% of the foreground", () => {
+  const source = readSource("src/components/portfolio/ProofSheet.tsx");
+  for (const match of source.matchAll(/text-(?:foreground|background)\/(\d+)/g)) {
+    assert.ok(
+      Number(match[1]) >= 60,
+      `text opacity /${match[1]} falls below the DESIGN.md 60% floor`,
+    );
+  }
+  assert.match(source, /disabled:text-foreground\/70/);
+});
+
 test("portfolio page mounts the proof sheet below the list", () => {
   const source = readSource("src/app/portfolio/page.tsx");
   assert.match(source, /ProofSheet/);

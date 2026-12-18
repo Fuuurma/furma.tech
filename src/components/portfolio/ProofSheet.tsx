@@ -73,7 +73,7 @@ export function ProofSheet() {
             type="button"
             onClick={handlePrint}
             disabled={!sheet}
-            className="text-small mt-8 border border-foreground px-5 py-2.5 text-foreground disabled:cursor-not-allowed disabled:border-foreground/25 disabled:text-foreground/40"
+            className="text-small mt-8 border border-foreground px-5 py-2.5 text-foreground disabled:cursor-not-allowed disabled:border-foreground/25 disabled:text-foreground/70"
           >
             Print proof sheet
           </button>
