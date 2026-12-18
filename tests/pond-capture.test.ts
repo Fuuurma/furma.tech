@@ -141,15 +141,32 @@ type PondPreviewModule = {
     onSave: (noteId: string) => void;
     onAssign: (noteId: string, day: "today" | "tomorrow") => void;
     onUnplan: (noteId: string) => void;
+    onDownload: (noteId: string) => void;
     onReset: () => void;
   }) => React.ReactNode;
 };
 
 async function loadPondPreviewModule(): Promise<PondPreviewModule> {
-  const source = read("../src/components/portfolio/PondPreview.tsx").replace(
-    /from\s+"@\/lib\/pond-preview"/,
+  moduleCounter += 1;
+  const exportName = `.pond-export-shim-${process.pid}-${moduleCounter}.mjs`;
+  const exportSource = read("../src/lib/pond-export.ts").replace(
+    /from\s+"@\/lib\/pond-preview"/g,
     'from "../src/lib/pond-preview.ts"',
   );
+  const exportGenerated = fileURLToPath(new URL(`./${exportName}`, import.meta.url));
+  writeFileSync(
+    exportGenerated,
+    transpileModule(exportSource, {
+      compilerOptions: {
+        module: ModuleKind.ES2022,
+        target: ScriptTarget.ES2022,
+      },
+      fileName: "pond-export.ts",
+    }).outputText,
+  );
+  const source = read("../src/components/portfolio/PondPreview.tsx")
+    .replace(/from\s+"@\/lib\/pond-preview"/g, 'from "../src/lib/pond-preview.ts"')
+    .replace(/from\s+"@\/lib\/pond-export"/g, `from "./${exportName}"`);
   const transpiled = transpileModule(source, {
     compilerOptions: {
       jsx: JsxEmit.ReactJSX,
@@ -167,6 +184,7 @@ async function loadPondPreviewModule(): Promise<PondPreviewModule> {
     return (await import(pathToFileURL(generated).href)) as PondPreviewModule;
   } finally {
     rmSync(generated, { force: true });
+    rmSync(exportGenerated, { force: true });
   }
 }
 
@@ -185,6 +203,7 @@ function renderPreview(
     onSave: noop,
     onAssign: noop,
     onUnplan: noop,
+    onDownload: noop,
     onReset: noop,
   }));
 }
