@@ -26,6 +26,7 @@ import {
   type ContactInterest,
 } from "@/lib/contact-link";
 import { HOME_PROJECTS } from "@/lib/home-projects";
+import { tryWriteLineForSlug } from "@/lib/try-write";
 import { EASE_OUT_EXPO } from "@/lib/motion";
 import {
   buildHomeReelItems,
@@ -498,10 +499,12 @@ function focusRequestForFieldErrors(
 function ContactSlide({
   isActive,
   interest,
+  tried,
   onInterestChange,
 }: {
   isActive: boolean;
   interest: ContactInterest;
+  tried?: string;
   onInterestChange: (interest: ContactInterest) => void;
 }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
@@ -525,6 +528,7 @@ function ContactSlide({
   const statusRef = useRef<HTMLDivElement>(null);
   const alertRef = useRef<HTMLParagraphElement>(null);
   const handledFocusRequest = useRef<ContactFocusRequest | null>(null);
+  const [seededTried, setSeededTried] = useState<string | undefined>(undefined);
   const fieldsLocked = status === "sending";
   const interestProject = HOME_PROJECTS.find((p) => p.id === interest);
   const draft = contactLetterDraft(letter, interestProject);
@@ -532,6 +536,17 @@ function ContactSlide({
   if (copyInterest !== interest) {
     setCopyInterest(interest);
     setCopyState({ kind: "idle" });
+  }
+  if (tried && seededTried !== tried) {
+    setSeededTried(tried);
+    const line = tryWriteLineForSlug(tried);
+    if (line && !letter.message.trim()) {
+      setLetter((current) =>
+        current.message.trim()
+          ? current
+          : updateContactLetter(current, "message", line),
+      );
+    }
   }
 
   function clearFieldError(field: string) {
@@ -880,6 +895,9 @@ export default function PlasticHome() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [contactInterest, setContactInterest] =
     useState<ContactInterest>("all");
+  const [contactTried, setContactTried] = useState<string | undefined>(
+    undefined,
+  );
   const contactWasActive = useRef(false);
   const announcement = `Section ${activeIndex + 1} of ${TOTAL}: ${sectionLabel(activeIndex)}`;
 
@@ -899,19 +917,25 @@ export default function PlasticHome() {
       const onContact = index === CONTACT_SECTION;
       if (!onContact && !contactWasActive.current) return;
       contactWasActive.current = onContact;
-      if (!onContact) queueMicrotask(() => setContactInterest("all"));
+      if (!onContact)
+        queueMicrotask(() => {
+          setContactInterest("all");
+          setContactTried(undefined);
+        });
       const next = contactLocationUrl(window.location, {
         contact: onContact,
         interest: onContact ? contactInterest : "all",
+        tried: onContact ? contactTried : undefined,
       });
       if (next !== null) window.history.replaceState(null, "", next);
     },
-    [contactInterest],
+    [contactInterest, contactTried],
   );
 
   const navigateToContact = useCallback(() => {
     preferContactFormFocus.current = true;
     setContactInterest("all");
+    setContactTried(undefined);
     navigate(CONTACT_SECTION, { force: true, focus: true });
   }, [navigate]);
 
@@ -974,9 +998,11 @@ export default function PlasticHome() {
       );
       if (!location.contact) {
         setContactInterest("all");
+        setContactTried(undefined);
         return;
       }
       setContactInterest(location.interest);
+      setContactTried(location.tried);
       preferContactFormFocus.current = true;
       navigate(CONTACT_SECTION, { force: true, focus: true });
     };
@@ -1116,6 +1142,7 @@ export default function PlasticHome() {
                   <ContactSlide
                     isActive={isActive}
                     interest={contactInterest}
+                    tried={contactTried}
                     onInterestChange={handleContactInterestChange}
                   />
                 )}
