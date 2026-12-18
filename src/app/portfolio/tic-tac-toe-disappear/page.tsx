@@ -9,6 +9,7 @@ import {
   ProjectTrustRow,
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
+import { BetaChallengeNote } from "@/components/portfolio/BetaChallengeNote";
 import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
 import { VanishingTurn } from "@/components/portfolio/VanishingTurn";
 import { liveUrlFor } from "@/lib/home-projects";
@@ -105,6 +106,7 @@ export default function TicTacToePage() {
         />
         <VanishingTurn />
         <PortfolioExampleContinuation exampleId="tic-tac-toe" />
+        <BetaChallengeNote productId="tic-tac-toe" />
       </ProjectSection>
 
       <ProjectSection variant="muted">
