@@ -77,6 +77,61 @@ test("V2WorkIndex renders a sibling try-example anchor, not nested inside the ca
   }
 });
 
+test("the try anchor is a direct sibling of the case Link inside the row motion.li", () => {
+  const rowBlocks = [
+    ...componentSource.matchAll(/<motion\.li[\s\S]*?<\/motion\.li>/g),
+  ].map((match) => match[0]);
+  const row = rowBlocks.find((block) => block.includes("Try the example"));
+  assert.ok(row, "the try anchor must live inside a motion.li work row");
+
+  const liStart = row.indexOf("<motion.li");
+  const linkStart = row.indexOf("<Link", liStart);
+  assert.ok(linkStart > liStart, "the row must render a case Link");
+  const beforeLink = row.slice(liStart, linkStart);
+  assert.equal(
+    (beforeLink.match(/<[a-zA-Z]/g) ?? []).length,
+    1,
+    "the case Link must be a direct child of motion.li",
+  );
+
+  assert.match(
+    row,
+    /<\/Link>\s*\{\s*exampleHref\s*\?\s*\(\s*<a\b/,
+    "the try anchor must directly follow the case Link with no wrapper element",
+  );
+});
+
+test("the try anchor binds href={exampleHref} inside the exampleHref conditional", () => {
+  assert.match(
+    componentSource,
+    /const exampleHref = portfolioExampleFor\(project\.id\)\?\.href/,
+    "exampleHref must be derived from portfolioExampleFor(project.id)",
+  );
+
+  const tryAnchors = [
+    ...componentSource.matchAll(
+      /<a\b[\s\S]*?Try the example[\s\S]*?<\/a>/g,
+    ),
+  ].map((match) => match[0]);
+  assert.ok(
+    tryAnchors.length > 0,
+    "component must render a try-example anchor element",
+  );
+  for (const anchor of tryAnchors) {
+    assert.match(
+      anchor,
+      /href=\{exampleHref\}/,
+      "try-example anchor must bind href to the derived exampleHref value",
+    );
+  }
+
+  assert.match(
+    componentSource,
+    /\{\s*exampleHref\s*\?\s*\(\s*<a\b[\s\S]*?Try the example[\s\S]*?<\/a>\s*\)\s*:/,
+    "the try anchor must render only inside the exampleHref conditional",
+  );
+});
+
 test("every v2 project resolves to a catalogue example href anchored to #example", () => {
   assert.equal(V2_PROJECTS.length, 6);
   for (const project of V2_PROJECTS) {
