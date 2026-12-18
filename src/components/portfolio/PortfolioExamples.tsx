@@ -4,6 +4,7 @@ import {
   type PortfolioExample,
   type PortfolioExampleId,
 } from "@/lib/portfolio-examples";
+import { TryLink } from "@/components/portfolio/TryLink";
 import { TryTakeaway } from "@/components/portfolio/TryTakeaway";
 
 export interface TryWrite {
@@ -128,10 +129,17 @@ export function PortfolioExamplesNav() {
                 →
               </span>
             </a>
-            <TryTakeaway
-              projectId={example.projectId}
-              projectName={example.projectName}
-            />
+            <div className="flex flex-wrap items-start justify-end gap-x-6 gap-y-1">
+              <TryLink
+                projectId={example.projectId}
+                projectName={example.projectName}
+                noteEditable={false}
+              />
+              <TryTakeaway
+                projectId={example.projectId}
+                projectName={example.projectName}
+              />
+            </div>
           </li>
         ))}
       </ul>
@@ -150,15 +158,21 @@ export function PortfolioExampleContinuation({
   if (!example) return null;
 
   return (
-    <p className="m-0 mt-8 flex flex-wrap items-center gap-x-6 border-t border-foreground/10 pt-3 font-mono text-meta leading-relaxed text-foreground/75">
-      <a
-        href={example.next.href}
-        className="inline-flex min-h-[44px] items-center gap-2 text-foreground underline underline-offset-4 transition-colors hover:text-foreground/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-      >
-        {example.next.label}
-        <span aria-hidden="true">→</span>
-      </a>
-      <TryWriteLink example={example} />
-    </p>
+    <div className="mt-8 border-t border-foreground/10 pt-3 font-mono text-meta leading-relaxed text-foreground/75">
+      <p className="m-0 flex flex-wrap items-center gap-x-6">
+        <a
+          href={example.next.href}
+          className="inline-flex min-h-[44px] items-center gap-2 text-foreground underline underline-offset-4 transition-colors hover:text-foreground/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        >
+          {example.next.label}
+          <span aria-hidden="true">→</span>
+        </a>
+        <TryWriteLink example={example} />
+      </p>
+      <TryLink
+        projectId={example.projectId}
+        projectName={example.projectName}
+      />
+    </div>
   );
 }
