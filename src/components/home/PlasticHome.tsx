@@ -25,6 +25,7 @@ import {
   parseContactLocation,
   type ContactInterest,
 } from "@/lib/contact-link";
+import { tryWriteForTried, type TryWrite } from "@/lib/try-write";
 import { HOME_PROJECTS } from "@/lib/home-projects";
 import { EASE_OUT_EXPO } from "@/lib/motion";
 import {
@@ -491,15 +492,22 @@ function focusRequestForFieldErrors(
   return field ? { kind: "field", field } : { kind: "alert" };
 }
 
+function triedLineMessage(message: string, line: string): string {
+  if (message === line || message.startsWith(`${line}\n`)) return message;
+  return message ? `${line}\n\n${message}` : line;
+}
+
 // The address is the contact's headline: one tap opens a mail client, and a
 // second control copies it for the reader who has none.
 function ContactSlide({
   isActive,
   interest,
+  tryWrite,
   onInterestChange,
 }: {
   isActive: boolean;
   interest: ContactInterest;
+  tryWrite?: TryWrite;
   onInterestChange: (interest: ContactInterest) => void;
 }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
@@ -523,6 +531,7 @@ function ContactSlide({
   const statusRef = useRef<HTMLDivElement>(null);
   const alertRef = useRef<HTMLParagraphElement>(null);
   const handledFocusRequest = useRef<ContactFocusRequest | null>(null);
+  const seededTriedRef = useRef<Set<string>>(new Set());
   const fieldsLocked = status === "sending";
   const interestProject = HOME_PROJECTS.find((p) => p.id === interest);
   const draft = contactLetterDraft(letter, interestProject);
@@ -661,6 +670,23 @@ function ContactSlide({
     }
     alertRef.current?.focus();
   }, [focusRequest, isActive]);
+
+  useEffect(() => {
+    if (!tryWrite || seededTriedRef.current.has(tryWrite.tried)) return;
+    seededTriedRef.current.add(tryWrite.tried);
+    setLetter((current) => {
+      const message = triedLineMessage(current.message, tryWrite.line);
+      return message === current.message ? current : { ...current, message };
+    });
+    setFieldErrors((current) => {
+      if (!current.message) return current;
+      const next = { ...current };
+      delete next.message;
+      return next;
+    });
+    copyHandoff.invalidate();
+    setCopyState({ kind: "idle" });
+  }, [copyHandoff, tryWrite]);
 
   useEffect(
     () => () => copyHandoff.invalidate(),
@@ -859,6 +885,7 @@ export default function PlasticHome() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [contactInterest, setContactInterest] =
     useState<ContactInterest>("all");
+  const [contactTryWrite, setContactTryWrite] = useState<TryWrite | undefined>();
   const contactWasActive = useRef(false);
   const announcement = `Section ${activeIndex + 1} of ${TOTAL}: ${sectionLabel(activeIndex)}`;
 
@@ -878,19 +905,26 @@ export default function PlasticHome() {
       const onContact = index === CONTACT_SECTION;
       if (!onContact && !contactWasActive.current) return;
       contactWasActive.current = onContact;
-      if (!onContact) queueMicrotask(() => setContactInterest("all"));
+      if (!onContact) {
+        queueMicrotask(() => {
+          setContactInterest("all");
+          setContactTryWrite(undefined);
+        });
+      }
       const next = contactLocationUrl(window.location, {
         contact: onContact,
         interest: onContact ? contactInterest : "all",
+        tried: onContact ? contactTryWrite?.tried : undefined,
       });
       if (next !== null) window.history.replaceState(null, "", next);
     },
-    [contactInterest],
+    [contactInterest, contactTryWrite],
   );
 
   const navigateToContact = useCallback(() => {
     preferContactFormFocus.current = true;
     setContactInterest("all");
+    setContactTryWrite(undefined);
     navigate(CONTACT_SECTION, { force: true, focus: true });
   }, [navigate]);
 
@@ -953,9 +987,14 @@ export default function PlasticHome() {
       );
       if (!location.contact) {
         setContactInterest("all");
+        setContactTryWrite(undefined);
         return;
       }
+      const write = location.tried
+        ? tryWriteForTried(location.tried)
+        : undefined;
       setContactInterest(location.interest);
+      setContactTryWrite(write);
       preferContactFormFocus.current = true;
       navigate(CONTACT_SECTION, { force: true, focus: true });
     };
@@ -1095,6 +1134,7 @@ export default function PlasticHome() {
                   <ContactSlide
                     isActive={isActive}
                     interest={contactInterest}
+                    tryWrite={contactTryWrite}
                     onInterestChange={handleContactInterestChange}
                   />
                 )}

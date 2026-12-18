@@ -1,3 +1,4 @@
+import { TryWriteLink } from "@/components/portfolio/TryWriteLink";
 import {
   PORTFOLIO_EXAMPLES,
   portfolioExampleFor,
@@ -60,7 +61,7 @@ export function PortfolioExampleContinuation({
   if (!example) return null;
 
   return (
-    <p className="m-0 mt-8 border-t border-foreground/10 pt-3 font-mono text-meta leading-relaxed text-foreground/75">
+    <p className="m-0 mt-8 flex flex-wrap items-center gap-x-6 border-t border-foreground/10 pt-3 font-mono text-meta leading-relaxed text-foreground/75">
       <a
         href={example.next.href}
         className="inline-flex min-h-[44px] items-center gap-2 text-foreground underline underline-offset-4 transition-colors hover:text-foreground/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
@@ -68,6 +69,7 @@ export function PortfolioExampleContinuation({
         {example.next.label}
         <span aria-hidden="true">→</span>
       </a>
+      <TryWriteLink example={example} />
     </p>
   );
 }

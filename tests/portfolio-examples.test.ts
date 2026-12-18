@@ -56,37 +56,69 @@ async function loadExamplesModules(): Promise<{
 }> {
   const suffix = `${process.pid}-${++moduleCounter}`;
   const libName = `.portfolio-examples-lib-${suffix}.mjs`;
+  const writeName = `.portfolio-examples-write-${suffix}.mjs`;
+  const linkName = `.portfolio-examples-link-${suffix}.mjs`;
   const viewName = `.portfolio-examples-view-${suffix}.mjs`;
   const libFile = fileURLToPath(new URL(`./${libName}`, import.meta.url));
+  const writeFile = fileURLToPath(new URL(`./${writeName}`, import.meta.url));
+  const linkFile = fileURLToPath(new URL(`./${linkName}`, import.meta.url));
   const viewFile = fileURLToPath(new URL(`./${viewName}`, import.meta.url));
   const libSource = read("../src/lib/portfolio-examples.ts").replace(
     /from\s+"\.\/home-projects"/,
     'from "../src/lib/home-projects.ts"',
   );
-  const libTranspiled = transpileModule(libSource, {
-    compilerOptions: {
-      jsx: JsxEmit.ReactJSX,
-      module: ModuleKind.ES2022,
-      target: ScriptTarget.ES2022,
-    },
-    fileName: "portfolio-examples.ts",
-  }).outputText;
-  writeFileSync(libFile, libTranspiled);
-  const componentSource = read(
-    "../src/components/portfolio/PortfolioExamples.tsx",
-  ).replace(
-    /from\s+"@\/lib\/portfolio-examples"/,
+  const writeSource = read("../src/lib/try-write.ts").replace(
+    /from\s+"\.\/portfolio-examples"/,
     `from "./${libName}"`,
   );
-  const componentTranspiled = transpileModule(componentSource, {
-    compilerOptions: {
-      jsx: JsxEmit.ReactJSX,
-      module: ModuleKind.ES2022,
-      target: ScriptTarget.ES2022,
-    },
-    fileName: "PortfolioExamples.tsx",
-  }).outputText;
-  writeFileSync(viewFile, componentTranspiled);
+  const linkSource = read("../src/components/portfolio/TryWriteLink.tsx").replace(
+    /from\s+"@\/lib\/try-write"/,
+    `from "./${writeName}"`,
+  );
+  const componentSource = read(
+    "../src/components/portfolio/PortfolioExamples.tsx",
+  )
+    .replace(
+      /from\s+"@\/lib\/portfolio-examples"/,
+      `from "./${libName}"`,
+    )
+    .replace(
+      /from\s+"@\/components\/portfolio\/TryWriteLink"/,
+      `from "./${linkName}"`,
+    );
+  const compilerOptions = {
+    jsx: JsxEmit.ReactJSX,
+    module: ModuleKind.ES2022,
+    target: ScriptTarget.ES2022,
+  } as const;
+  writeFileSync(
+    libFile,
+    transpileModule(libSource, {
+      compilerOptions,
+      fileName: "portfolio-examples.ts",
+    }).outputText,
+  );
+  writeFileSync(
+    writeFile,
+    transpileModule(writeSource, {
+      compilerOptions,
+      fileName: "try-write.ts",
+    }).outputText,
+  );
+  writeFileSync(
+    linkFile,
+    transpileModule(linkSource, {
+      compilerOptions,
+      fileName: "TryWriteLink.tsx",
+    }).outputText,
+  );
+  writeFileSync(
+    viewFile,
+    transpileModule(componentSource, {
+      compilerOptions,
+      fileName: "PortfolioExamples.tsx",
+    }).outputText,
+  );
   try {
     const lib = (await import(pathToFileURL(libFile).href)) as ExamplesLib;
     const components = (await import(
@@ -95,6 +127,8 @@ async function loadExamplesModules(): Promise<{
     return { lib, components };
   } finally {
     rmSync(libFile, { force: true });
+    rmSync(writeFile, { force: true });
+    rmSync(linkFile, { force: true });
     rmSync(viewFile, { force: true });
   }
 }
@@ -420,7 +454,7 @@ test("each rendered continuation points to the next example or back to the index
         exampleId: entry.projectId,
       }),
     );
-    assert.equal(markup.match(/<a\b/g)?.length, 1);
+    assert.equal(markup.match(/<a\b/g)?.length, 2);
     const anchor = markup.match(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
     assert.ok(anchor, `${entry.projectId} must render one continuation link`);
     assert.equal(anchor[1], entry.href);
@@ -433,7 +467,7 @@ test("each rendered continuation points to the next example or back to the index
       exampleId: "putarenfe",
     }),
   );
-  assert.equal(returnMarkup.match(/<a\b/g)?.length, 1);
+  assert.equal(returnMarkup.match(/<a\b/g)?.length, 2);
   const returnAnchor = returnMarkup.match(
     /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/,
   );
