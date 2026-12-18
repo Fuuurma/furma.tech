@@ -15,6 +15,7 @@ import {
   type PondNote,
   type PondPreviewState,
 } from "@/lib/pond-preview";
+import { pondNoteFilename, pondNoteToMarkdown } from "@/lib/pond-export";
 
 const DAYS: readonly { id: PondDay; label: string }[] = [
   { id: "today", label: "Today" },
@@ -64,6 +65,12 @@ function assignKey(noteId: string, day: PondDay): string {
   return `${noteId}:${day}`;
 }
 
+function downloadLabel(note: PondNote): string {
+  const text = note.text.trim();
+  const shortened = text.length > 60 ? `${text.slice(0, 60).trimEnd()}…` : text;
+  return `Download “${shortened}”`;
+}
+
 interface PondCaptureControls {
   title: string;
   text: string;
@@ -86,6 +93,7 @@ interface PondPreviewViewProps {
   onSave: (noteId: string) => void;
   onAssign: (noteId: string, day: PondDay) => void;
   onUnplan: (noteId: string) => void;
+  onDownload: (noteId: string) => void;
   onReset: () => void;
   saveButtonRefs?: { current: Record<string, HTMLButtonElement | null> };
   assignButtonRefs?: { current: Record<string, HTMLButtonElement | null> };
@@ -100,6 +108,7 @@ export function PondPreviewView({
   onSave,
   onAssign,
   onUnplan,
+  onDownload,
   onReset,
   saveButtonRefs,
   assignButtonRefs,
@@ -262,27 +271,37 @@ export function PondPreviewView({
                     {note.text}
                   </p>
                     {hydrated ? (
-                      <div
-                        role="group"
-                        aria-label={`Choose a day for “${note.title}”`}
-                        className="mt-4 flex flex-wrap gap-2"
-                      >
-                        {DAYS.filter((day) => day.id !== currentDay).map((day) => (
-                          <button
-                            key={day.id}
-                            ref={(element) => {
-                              if (assignButtonRefs) {
-                                assignButtonRefs.current[assignKey(note.id, day.id)] = element;
-                              }
-                            }}
-                            type="button"
-                            onClick={() => onAssign(note.id, day.id)}
-                            aria-label={`${action} “${note.title}” to ${day.label}`}
-                            className={BUTTON_CLASS}
-                          >
-                            {day.label}
-                          </button>
-                        ))}
+                      <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <div
+                          role="group"
+                          aria-label={`Choose a day for “${note.title}”`}
+                          className="flex flex-wrap gap-2"
+                        >
+                          {DAYS.filter((day) => day.id !== currentDay).map((day) => (
+                            <button
+                              key={day.id}
+                              ref={(element) => {
+                                if (assignButtonRefs) {
+                                  assignButtonRefs.current[assignKey(note.id, day.id)] = element;
+                                }
+                              }}
+                              type="button"
+                              onClick={() => onAssign(note.id, day.id)}
+                              aria-label={`${action} “${note.title}” to ${day.label}`}
+                              className={BUTTON_CLASS}
+                            >
+                              {day.label}
+                            </button>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onDownload(note.id)}
+                          aria-label={downloadLabel(note)}
+                          className={BUTTON_CLASS}
+                        >
+                          Download
+                        </button>
                       </div>
                     ) : null}
                   </article>
@@ -428,6 +447,21 @@ export function PondPreview() {
     requestAnimationFrame(() => assignButtonRefs.current[assignKey(noteId, "today")]?.focus());
   };
 
+  const download = (noteId: string) => {
+    const note = pondNoteInState(state, noteId);
+    const markdown = pondNoteToMarkdown(state, noteId);
+    if (note === null || markdown === null) return;
+    const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = pondNoteFilename(note);
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    setFeedback("Note downloaded.");
+  };
+
   const reset = () => {
     setState(resetPondPreviewState());
     setQuery("");
@@ -456,6 +490,7 @@ export function PondPreview() {
       onSave={save}
       onAssign={assign}
       onUnplan={unplan}
+      onDownload={download}
       onReset={reset}
       saveButtonRefs={saveButtonRefs}
       assignButtonRefs={assignButtonRefs}
