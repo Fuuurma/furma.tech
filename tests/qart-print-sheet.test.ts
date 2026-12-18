@@ -166,6 +166,46 @@ test("the quiet-zone boundary is a true-size rectangle inset by four modules", a
   }
 });
 
+test("every text line fits inside the quiet-zone boundary at every size", async () => {
+  const { buildQArtPrintSheetSvg } = await loadPrintSheetModule();
+  for (const versionModules of QART_VERSION_MODULES) {
+    for (const printWidthMm of QART_PRINT_WIDTHS_MM) {
+      const svg = buildQArtPrintSheetSvg({ versionModules, printWidthMm });
+      const total = totalModules(versionModules);
+      const moduleMm = moduleSizeMm(printWidthMm, total);
+      const inset = QUIET_ZONE_MODULES * moduleMm;
+      const inner = printWidthMm - inset * 2;
+      const texts = [
+        ...svg.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g),
+      ].map((match) => match[0]);
+      assert.equal(texts.length, 7, `expected title plus six lines for ${versionModules}@${printWidthMm}`);
+      for (const tag of texts) {
+        const content = tag.replace(/<[^>]+>/g, "");
+        const fontSize = Number(attr(tag, "font-size"));
+        const baseline = Number(attr(tag, "y"));
+        const advance = 0.65 * fontSize;
+        const halfWidth = (content.length * advance) / 2;
+        assert.ok(
+          printWidthMm / 2 - halfWidth >= inset,
+          `text crosses left quiet-zone boundary at ${versionModules}@${printWidthMm}: ${content}`,
+        );
+        assert.ok(
+          printWidthMm / 2 + halfWidth <= inset + inner,
+          `text crosses right quiet-zone boundary at ${versionModules}@${printWidthMm}: ${content}`,
+        );
+        assert.ok(
+          baseline - fontSize >= inset - 0.01,
+          `text crosses top quiet-zone boundary at ${versionModules}@${printWidthMm}: ${content}`,
+        );
+        assert.ok(
+          baseline <= inset + inner,
+          `text crosses bottom quiet-zone boundary at ${versionModules}@${printWidthMm}: ${content}`,
+        );
+      }
+    }
+  }
+});
+
 test("the sheet states product, version, module count, module size and verdict", async () => {
   const { buildQArtPrintSheetSvg } = await loadPrintSheetModule();
   const cases = [
