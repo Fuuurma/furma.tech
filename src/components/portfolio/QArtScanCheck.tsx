@@ -9,6 +9,7 @@ import {
   buildPrintBrief,
   createPrintBriefCopyHandoff,
   createScanCheckState,
+  evaluateScanCheck,
   formatModuleMm,
   formatModulePx,
   resetScanCheckState,
@@ -54,6 +55,12 @@ const TEXTAREA_CLASS = [
   "font-mono text-meta leading-relaxed text-foreground",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
 ].join(" ");
+
+const LADDER_HEAD_CLASS =
+  "border-t border-foreground/10 py-2 pr-4 text-left align-top font-mono text-label uppercase tracking-[0.12em] text-foreground/70";
+
+const LADDER_CELL_CLASS =
+  "border-t border-foreground/10 py-2 pr-4 align-top font-mono text-meta leading-relaxed text-foreground/80";
 
 interface QArtScanCheckViewProps {
   state: ScanCheckState;
@@ -119,6 +126,14 @@ export function QArtScanCheckView({
   const statusText = brief.ok
     ? `${brief.check.statement}${copySuffix}`
     : (statusProblem ?? "");
+  const ladderChecks = brief.ok
+    ? QART_PRINT_WIDTHS_MM.map((printWidthMm) =>
+        evaluateScanCheck(brief.check.versionModules, printWidthMm),
+      )
+    : [];
+  const firstComfortableWidthMm =
+    ladderChecks.find((check) => check.verdict === "comfortable")
+      ?.printWidthMm ?? null;
 
   const handleCopy = () => {
     if (!brief.ok) return;
@@ -307,6 +322,54 @@ export function QArtScanCheckView({
                 <dd className={VALUE_CLASS}>{brief.adjustmentText}</dd>
               </div>
             </dl>
+            <div className="mt-6">
+              <p className={LEGEND_CLASS}>Every catalogue width</p>
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-0 border-collapse text-left">
+                  <caption className="sr-only">
+                    The scan-check verdict at each catalogue print width
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" className={LADDER_HEAD_CLASS}>
+                        Width
+                      </th>
+                      <th scope="col" className={LADDER_HEAD_CLASS}>
+                        Module size
+                      </th>
+                      <th scope="col" className={LADDER_HEAD_CLASS}>
+                        Verdict
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ladderChecks.map((check) => (
+                      <tr key={check.printWidthMm}>
+                        <td className={LADDER_CELL_CLASS}>
+                          {check.printWidthMm} mm
+                        </td>
+                        <td className={LADDER_CELL_CLASS}>
+                          {formatModuleMm(check.moduleMm)}
+                        </td>
+                        <td className={LADDER_CELL_CLASS}>
+                          {check.verdictLabel}
+                          {check.printWidthMm === firstComfortableWidthMm ? (
+                            <span className="text-foreground">
+                              {" — first comfortable width"}
+                            </span>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className={NOTE_CLASS}>
+                {firstComfortableWidthMm === null
+                  ? "None of the catalogue widths is comfortable for this version."
+                  : `First comfortable width: ${firstComfortableWidthMm} mm.`}
+              </p>
+            </div>
             <div className="mt-6">
               <label htmlFor="qart-print-note" className="plastic-label">
                 Sizing note
