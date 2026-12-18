@@ -16,6 +16,14 @@ export const MODULE_MM_COMFORTABLE = 1;
 
 export const MODULE_MM_TIGHT = 0.75;
 
+export const QR_MODULES_MIN = 21;
+
+export const QR_MODULES_MAX = 177;
+
+export const QR_MODULES_STEP = 4;
+
+export const MAX_PRINT_WIDTH_MM = 10000;
+
 export type ScanVerdict = "comfortable" | "tight" | "too-small";
 
 export interface VerdictBoundary {
@@ -40,6 +48,8 @@ export const VERDICT_LABELS: Readonly<Record<ScanVerdict, string>> = {
 export interface ScanCheckState {
   readonly versionModules: number;
   readonly printWidthMm: number;
+  readonly modulesText?: string;
+  readonly widthText?: string;
 }
 
 export interface ScanCheck {
@@ -72,7 +82,11 @@ export function verdictFor(moduleMm: number): ScanVerdict {
 }
 
 export function formatModuleMm(moduleMm: number): string {
-  return `${moduleMm.toFixed(2)} mm`;
+  const rounded = moduleMm.toFixed(2);
+  if (verdictFor(Number(rounded)) === verdictFor(moduleMm)) return `${rounded} mm`;
+  const boundary =
+    moduleMm >= MODULE_MM_TIGHT ? MODULE_MM_COMFORTABLE : MODULE_MM_TIGHT;
+  return `< ${boundary.toFixed(2)} mm`;
 }
 
 export function formatModulePx(modulePx: number): string {
@@ -113,12 +127,254 @@ export function resetScanCheckState(): ScanCheckState {
 
 export function withVersion(state: ScanCheckState, versionModules: number): ScanCheckState {
   if (!QART_VERSION_MODULES.includes(versionModules)) return state;
-  if (state.versionModules === versionModules) return state;
-  return { ...state, versionModules };
+  const modulesText = String(versionModules);
+  if (
+    state.versionModules === versionModules &&
+    (state.modulesText ?? String(state.versionModules)) === modulesText
+  ) {
+    return state;
+  }
+  return { ...state, versionModules, modulesText };
 }
 
 export function withPrintWidth(state: ScanCheckState, printWidthMm: number): ScanCheckState {
   if (!QART_PRINT_WIDTHS_MM.includes(printWidthMm)) return state;
-  if (state.printWidthMm === printWidthMm) return state;
-  return { ...state, printWidthMm };
+  const widthText = String(printWidthMm);
+  if (
+    state.printWidthMm === printWidthMm &&
+    (state.widthText ?? String(state.printWidthMm)) === widthText
+  ) {
+    return state;
+  }
+  return { ...state, printWidthMm, widthText };
+}
+
+export function isQrModulesCount(value: number): boolean {
+  return (
+    Number.isInteger(value) &&
+    value >= QR_MODULES_MIN &&
+    value <= QR_MODULES_MAX &&
+    (value - QR_MODULES_MIN) % QR_MODULES_STEP === 0
+  );
+}
+
+export type FieldParse<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly message: string };
+
+const MODULES_TEXT_PATTERN = /^\d+$/;
+const WIDTH_TEXT_PATTERN = /^\d+([.,]\d{1,2})?$/;
+
+function parseModulesText(modulesText: string): FieldParse<number> {
+  const text = modulesText.trim();
+  if (text === "") {
+    return { ok: false, message: "Enter the module count — a whole number, like 37." };
+  }
+  if (!MODULES_TEXT_PATTERN.test(text)) {
+    return { ok: false, message: "Module count must be a whole number, like 37." };
+  }
+  const value = Number(text);
+  if (!isQrModulesCount(value)) {
+    return {
+      ok: false,
+      message:
+        "Standard QR sides run 21 to 177 modules in steps of four — " +
+        "21, 25, 29, 33, 37 and so on.",
+    };
+  }
+  return { ok: true, value };
+}
+
+function parseWidthText(widthText: string): FieldParse<number> {
+  const text = widthText.trim();
+  if (text === "") {
+    return { ok: false, message: "Enter the printed width in millimetres." };
+  }
+  if (!WIDTH_TEXT_PATTERN.test(text)) {
+    return {
+      ok: false,
+      message:
+        "Width must be a number in millimetres with at most two decimals — " +
+        "33.75 or 33,75.",
+    };
+  }
+  const value = Number(text.replace(",", "."));
+  if (!Number.isFinite(value) || value <= 0 || value > MAX_PRINT_WIDTH_MM) {
+    return {
+      ok: false,
+      message: "Width must be above 0 mm and at most 10000 mm.",
+    };
+  }
+  return { ok: true, value };
+}
+
+export function withModulesText(
+  state: ScanCheckState,
+  modulesText: string,
+): ScanCheckState {
+  if ((state.modulesText ?? String(state.versionModules)) === modulesText) {
+    return state;
+  }
+  const parsed = parseModulesText(modulesText);
+  return {
+    ...state,
+    modulesText,
+    versionModules: parsed.ok ? parsed.value : state.versionModules,
+  };
+}
+
+export function withWidthText(
+  state: ScanCheckState,
+  widthText: string,
+): ScanCheckState {
+  if ((state.widthText ?? String(state.printWidthMm)) === widthText) {
+    return state;
+  }
+  const parsed = parseWidthText(widthText);
+  return {
+    ...state,
+    widthText,
+    printWidthMm: parsed.ok ? parsed.value : state.printWidthMm,
+  };
+}
+
+export interface PrintBriefFieldErrors {
+  readonly modules?: string;
+  readonly width?: string;
+}
+
+export interface PrintBriefOk {
+  readonly ok: true;
+  readonly check: ScanCheck;
+  readonly minimumWidthMm: number;
+  readonly extraWidthMm: number;
+  readonly needsEnlargement: boolean;
+  readonly currentWidthText: string;
+  readonly minimumWidthText: string;
+  readonly extraWidthText: string;
+  readonly adjustmentText: string;
+  readonly pitchText: string;
+  readonly note: string;
+}
+
+export type PrintBriefResult =
+  | PrintBriefOk
+  | { readonly ok: false; readonly errors: PrintBriefFieldErrors };
+
+function formatWidthMm(mm: number): string {
+  return `${mm.toFixed(2)} mm`;
+}
+
+export function buildPrintBrief(
+  modulesText: string,
+  widthText: string,
+): PrintBriefResult {
+  const modules = parseModulesText(modulesText);
+  const width = parseWidthText(widthText);
+  const errors: { modules?: string; width?: string } = {};
+  if (!modules.ok) errors.modules = modules.message;
+  if (!width.ok) errors.width = width.message;
+  if (!modules.ok || !width.ok) return { ok: false, errors };
+
+  const check = evaluateScanCheck(modules.value, width.value);
+  const minimumWidthMm = check.totalModules * MODULE_MM_COMFORTABLE;
+  const extraWidthMm = Math.max(0, minimumWidthMm - check.printWidthMm);
+  const needsEnlargement = extraWidthMm > 0;
+  const currentWidthText = formatWidthMm(check.printWidthMm);
+  const minimumWidthText = formatWidthMm(minimumWidthMm);
+  const extraWidthText = formatWidthMm(extraWidthMm);
+  const adjustmentText = needsEnlargement
+    ? `Grow by ${extraWidthText}`
+    : "No enlargement needed";
+  const pitchText = formatModuleMm(check.moduleMm);
+  const note = [
+    "QArt print sizing — studio arithmetic, not a scan guarantee.",
+    `Symbol: ${check.versionModules} × ${check.versionModules} modules, ` +
+      `with a four-module quiet-zone margin on each side — ` +
+      `${check.totalModules} modules across the print.`,
+    `Width: ${currentWidthText} printed, pitch ${pitchText} per module.`,
+    `Verdict: ${check.verdictLabel}. Studio minimum ${minimumWidthText} — ` +
+      `${adjustmentText.charAt(0).toLowerCase()}${adjustmentText.slice(1)}.`,
+    "Test a physical proof before the print run.",
+  ].join("\n");
+
+  return {
+    ok: true,
+    check,
+    minimumWidthMm,
+    extraWidthMm,
+    needsEnlargement,
+    currentWidthText,
+    minimumWidthText,
+    extraWidthText,
+    adjustmentText,
+    pitchText,
+    note,
+  };
+}
+
+export interface PrintBriefClipboard {
+  writeText(text: string): Promise<void>;
+}
+
+export type PrintBriefCopyOutcome =
+  | { readonly kind: "copied" }
+  | { readonly kind: "manual" };
+
+export interface PrintBriefCopyHandoff {
+  copy(
+    text: string,
+    onOutcome: (outcome: PrintBriefCopyOutcome) => void,
+  ): boolean;
+  invalidate(): void;
+}
+
+function browserClipboard(): PrintBriefClipboard | undefined {
+  if (typeof navigator === "undefined") return undefined;
+  const clipboard = navigator.clipboard;
+  if (!clipboard || typeof clipboard.writeText !== "function") return undefined;
+  return clipboard;
+}
+
+export function createPrintBriefCopyHandoff(
+  getClipboard: () => PrintBriefClipboard | null | undefined = browserClipboard,
+): PrintBriefCopyHandoff {
+  let generation = 0;
+  let writing = false;
+  return {
+    copy(text, onOutcome) {
+      if (writing) return false;
+      writing = true;
+      const ticket = generation;
+      const settle = (outcome: PrintBriefCopyOutcome) => {
+        writing = false;
+        if (ticket === generation) onOutcome(outcome);
+      };
+      let clipboard: PrintBriefClipboard | null | undefined;
+      try {
+        clipboard = getClipboard();
+      } catch {
+        clipboard = undefined;
+      }
+      if (!clipboard || typeof clipboard.writeText !== "function") {
+        settle({ kind: "manual" });
+        return false;
+      }
+      let pending: Promise<void>;
+      try {
+        pending = clipboard.writeText(text);
+      } catch {
+        settle({ kind: "manual" });
+        return false;
+      }
+      void Promise.resolve(pending).then(
+        () => settle({ kind: "copied" }),
+        () => settle({ kind: "manual" }),
+      );
+      return true;
+    },
+    invalidate() {
+      generation += 1;
+    },
+  };
 }
