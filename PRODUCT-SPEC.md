@@ -51,7 +51,9 @@ can open it today.
   piece's provenance record; nothing is saved. On the Renfe case page, one
   local arrival check compares a scheduled and an observed time, then
   withdraws the observation to show why the delay becomes unknown; it uses
-  no live feed, makes no service claim and persists nothing.
+  no live feed, makes no service claim and persists nothing. Where an
+  example earns it, the case page offers a take-home artifact — a
+  handout, a rule sheet, a piece source — so the rule outlives the tab.
 - **Contact** — `/#contact` is the letter form; success is claimed only on
   the provider's receipt, never before. If delivery fails, the latest letter
   — with later edits and the current topic — can be sent by email or copied
@@ -67,9 +69,8 @@ can open it today.
 The DESIGN.md hard contract in brief: quiet mono editorial (Instrument
 Sans / Cormorant / JetBrains Mono, B/W). One home direction on `/`; `/v2`
 is an alternate concept, not the public face. Monochrome chrome — colour
-lives only inside a product's own picture. All chrome type comes from the
-four-step ladder (`--text-label`, `--text-meta`, `--text-small`,
-`--text-body`). Reduced motion is honoured wherever motion exists.
+lives only inside a product's own picture. Chrome type comes from the
+four-step ladder. Reduced motion is honoured wherever motion exists.
 
 ## 5. Simplify before add
 
