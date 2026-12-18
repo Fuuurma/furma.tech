@@ -5,6 +5,7 @@ import type { ComponentType } from "react";
 import { ParallaxFrame } from "@/components/motion/ParallaxFrame";
 import { SlideReveal } from "@/components/motion/SlideReveal";
 import type { HomeProject, HomeProjectLayout } from "@/lib/home-projects";
+import { portfolioExampleFor } from "@/lib/portfolio-examples";
 import { cn } from "@/lib/utils";
 
 interface PlasticProjectSlideProps {
@@ -90,6 +91,19 @@ function ProjectMeta({
   );
 }
 
+function TryDoor({ project }: { project: HomeProject }) {
+  const example = portfolioExampleFor(project.id);
+  if (!example) return null;
+  return (
+    <a
+      href={example.href}
+      className="plastic-label motion-link-subtle hover:text-foreground"
+    >
+      Try: {example.action}
+    </a>
+  );
+}
+
 function ProjectActions({
   project,
   className,
@@ -123,6 +137,7 @@ function ProjectActions({
           <span aria-hidden>→</span>
         </Link>
       )}
+      <TryDoor project={project} />
     </div>
   );
 }
