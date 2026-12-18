@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/ProjectLayout";
 import { BetaChallengeNote } from "@/components/portfolio/BetaChallengeNote";
 import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import { TttHandout } from "@/components/portfolio/TttHandout";
 import { VanishingTurn } from "@/components/portfolio/VanishingTurn";
 import { liveUrlFor } from "@/lib/home-projects";
 import { getOgImageUrl } from "@/lib/metadata";
@@ -105,6 +106,7 @@ export default function TicTacToePage() {
           description="Nothing else changes: same board, same lines, same win. What changes is that a threat has a lifetime — and the countdown starts the moment you make it."
         />
         <VanishingTurn />
+        <TttHandout />
         <PortfolioExampleContinuation exampleId="tic-tac-toe" />
         <BetaChallengeNote productId="tic-tac-toe" />
       </ProjectSection>
