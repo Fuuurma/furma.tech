@@ -7,10 +7,12 @@ import {
   evaluateRoute,
   selectRouteStops,
   type ObservationSource,
+  type RouteStopEvaluation,
   type RouteStopInput,
 } from "@/lib/renfe-measurement";
 import { buildRenfeRouteBrief } from "@/lib/renfe-route-brief";
 import { trackEvent } from "@/lib/track-event";
+import type { DelayBudgetVerdict } from "#renfe-delay-budget";
 
 export interface RenfeStopState {
   readonly observed: string;
@@ -25,6 +27,7 @@ export interface RenfeMeasurementState {
   readonly stops?: readonly RenfeStopState[];
   readonly routeFromId?: string;
   readonly routeToId?: string;
+  readonly budgetMinutes?: number;
 }
 
 interface RenfeMeasurementViewProps {
@@ -39,6 +42,7 @@ interface RenfeMeasurementViewProps {
   onStopSource?: (index: number, source: ObservationSource) => void;
   onRouteFrom?: (stopId: string) => void;
   onRouteTo?: (stopId: string) => void;
+  onBudget?: (minutes: number) => void;
   scheduledRef?: { current: HTMLInputElement | null };
 }
 
@@ -76,6 +80,64 @@ const MODELLED_STOPS = [
 
 const ROUTE_WORDS: Readonly<Record<number, string>> = { 2: "Two", 3: "Three" };
 
+const DELAY_BUDGET_MIN = 0;
+const DELAY_BUDGET_MAX = 60;
+const DELAY_BUDGET_DEFAULT = 15;
+
+function clampBudgetMinutes(value: number): number {
+  if (!Number.isFinite(value)) return DELAY_BUDGET_DEFAULT;
+  return Math.min(
+    DELAY_BUDGET_MAX,
+    Math.max(DELAY_BUDGET_MIN, Math.round(value)),
+  );
+}
+
+function budgetVerdictFor(
+  evaluations: readonly RouteStopEvaluation[],
+  budgetMinutes: number,
+): DelayBudgetVerdict {
+  const budget = clampBudgetMinutes(budgetMinutes);
+  let firstUnknown: RouteStopEvaluation | null = null;
+  for (const stop of evaluations) {
+    const delay = stop.propagatedDelayMinutes;
+    if (stop.basis === "observed" && delay !== null) {
+      if (delay > budget) {
+        const overage = delay - budget;
+        return {
+          kind: "breaks",
+          budgetMinutes: budget,
+          stopId: stop.stopId,
+          stopName: stop.name,
+          delayMinutes: delay,
+          overageMinutes: overage,
+          statement: `First over budget at ${stop.name}: observed delay ${delay} minutes against a ${budget}-minute budget (${overage} minutes over).`,
+        };
+      }
+      continue;
+    }
+    if (firstUnknown === null) firstUnknown = stop;
+  }
+  if (firstUnknown !== null) {
+    const reason = firstUnknown.arrival.reason ?? firstUnknown.statement;
+    return {
+      kind: "unknown",
+      budgetMinutes: budget,
+      stopId: firstUnknown.stopId,
+      stopName: firstUnknown.name,
+      reason,
+      statement: `A ${budget}-minute budget cannot be judged at ${firstUnknown.name}. ${reason}`,
+    };
+  }
+  return {
+    kind: "holds",
+    budgetMinutes: budget,
+    statement:
+      evaluations.length === 0
+        ? `No stops to check — the ${budget}-minute budget is never tested.`
+        : `All ${evaluations.length} stops stay within the ${budget}-minute budget — the route holds.`,
+  };
+}
+
 const subscribe = () => () => {};
 const clientSnapshot = () => true;
 const serverSnapshot = () => false;
@@ -107,6 +169,7 @@ export function RenfeMeasurementView({
   onStopSource,
   onRouteFrom,
   onRouteTo,
+  onBudget,
   scheduledRef,
 }: RenfeMeasurementViewProps) {
   const [briefCopyStatus, setBriefCopyStatus] =
@@ -169,14 +232,20 @@ export function RenfeMeasurementView({
   const stopsChanged = routeStops.some(
     (stop) => stop.observed !== "" || stop.source !== "available",
   );
+  const budgetChanged =
+    (state.budgetMinutes ?? DELAY_BUDGET_DEFAULT) !== DELAY_BUDGET_DEFAULT;
   const changed =
     state.scheduled !== "" ||
     state.observed !== "" ||
     state.nextDay ||
     state.source !== "available" ||
     stopsChanged ||
-    routeChanged;
+    routeChanged ||
+    budgetChanged;
   const brief = buildRenfeRouteBrief(displayedStops, route);
+  const budgetVerdict = hasRoute
+    ? budgetVerdictFor(route, state.budgetMinutes ?? DELAY_BUDGET_DEFAULT)
+    : null;
   const shownBriefCopyStatus: BriefCopyStatus =
     copiedBrief === brief ? briefCopyStatus : "idle";
 
@@ -455,6 +524,34 @@ export function RenfeMeasurementView({
               </li>
             ))}
           </ul>
+          {hydrated && budgetVerdict !== null ? (
+            <div className="mt-6 border-t border-foreground/10 pt-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <label htmlFor="renfe-delay-budget" className="plastic-label">
+                  Delay budget
+                </label>
+                <p className="plastic-label m-0 text-foreground/65">
+                  {`${budgetVerdict.budgetMinutes} min`}
+                </p>
+              </div>
+              <input
+                id="renfe-delay-budget"
+                type="range"
+                min={DELAY_BUDGET_MIN}
+                max={DELAY_BUDGET_MAX}
+                step={1}
+                value={budgetVerdict.budgetMinutes}
+                onChange={(event) => onBudget?.(Number(event.target.value))}
+                className="mt-3 block h-11 w-full max-w-[26rem] cursor-pointer accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+              />
+              <p
+                aria-live="polite"
+                className="font-sans text-body leading-relaxed m-0 mt-3 max-w-[62ch] text-foreground/80"
+              >
+                {budgetVerdict.statement}
+              </p>
+            </div>
+          ) : null}
           {hydrated ? (
             <div className="mt-6 flex flex-wrap items-center gap-4">
               <button
@@ -540,6 +637,9 @@ export function RenfeMeasurement() {
       onStopSource={(index, source) => updateStop(index, { source })}
       onRouteFrom={changeRouteFrom}
       onRouteTo={changeRouteTo}
+      onBudget={(budgetMinutes) =>
+        setState((current) => ({ ...current, budgetMinutes }))
+      }
       onReset={reset}
       scheduledRef={scheduledRef}
     />
