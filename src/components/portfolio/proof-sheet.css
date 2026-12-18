@@ -1,0 +1,70 @@
+.proof-sheet-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 2cm;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .proof-sheet-screen {
+    display: none !important;
+  }
+
+  .proof-sheet-sheet,
+  .proof-sheet-sheet * {
+    visibility: visible;
+  }
+
+  .proof-sheet-sheet {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    color: #000;
+    background: #fff;
+    font-size: 12pt;
+    line-height: 1.45;
+  }
+
+  .proof-sheet-studio {
+    font-size: 16pt;
+    font-weight: 600;
+    margin: 0 0 18pt;
+    padding-bottom: 8pt;
+    border-bottom: 1pt solid #000;
+  }
+
+  .proof-sheet-entries {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .proof-sheet-entry {
+    padding: 10pt 0;
+    border-bottom: 0.5pt solid #000;
+    break-inside: avoid;
+  }
+
+  .proof-sheet-entry p {
+    margin: 0;
+  }
+
+  .proof-sheet-entry-name {
+    font-weight: 600;
+  }
+
+  .proof-sheet-entry-path {
+    font-size: 10pt;
+  }
+
+  .proof-sheet-footer {
+    margin-top: 18pt;
+    font-size: 10pt;
+  }
+}
