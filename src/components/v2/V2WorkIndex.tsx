@@ -11,6 +11,7 @@ import {
   useTransform,
   useVelocity,
 } from "framer-motion";
+import { portfolioExampleFor } from "@/lib/portfolio-examples";
 import { V2_PROJECTS, type V2Project } from "@/lib/v2-projects";
 
 function FloatingPreview({ project }: { project: V2Project | null }) {
@@ -102,6 +103,8 @@ function WorkRow({
   itemIndex: number;
   onHover: (p: V2Project | null) => void;
 }) {
+  const exampleHref = portfolioExampleFor(project.id)?.href;
+
   return (
     <motion.li
       initial={{ opacity: 0, y: 18 }}
@@ -125,7 +128,7 @@ function WorkRow({
       <Link
         href={project.href}
         data-cursor-label="open"
-        className="group grid grid-cols-[2.75rem_1fr_auto] items-center gap-x-4 px-1 py-6 md:grid-cols-[4rem_1fr_auto_auto_2rem] md:gap-x-8 md:py-8"
+        className="group grid grid-cols-[2.75rem_1fr_auto] items-center gap-x-4 px-1 pt-6 pb-3 md:grid-cols-[4rem_1fr_auto_auto_2rem] md:gap-x-8 md:pt-8 md:pb-3"
         aria-label={`${project.name} — ${project.category}, ${project.statusLabel}. View project.`}
       >
         <span className="v2-label tabular-nums">{project.index}</span>
@@ -134,7 +137,6 @@ function WorkRow({
           <span className="v2-work-row__name block font-[family-name:var(--v2-font-display)] text-[clamp(1.35rem,5.6vw,3rem)] leading-[1.02] font-extrabold tracking-[-0.02em] uppercase [font-stretch:120%] md:truncate">
             {project.name}
           </span>
-          {/* touch devices get the note inline, hover users get the preview */}
           <span className="v2-work-row__note mt-2 block max-w-[52ch] text-[0.82rem] leading-[1.5] text-[var(--v2-ink-60)] lg:hidden">
             {project.note}
           </span>
@@ -156,6 +158,20 @@ function WorkRow({
           ↗
         </span>
       </Link>
+      {exampleHref ? (
+        <div className="px-1 pb-6 pl-[calc(0.25rem+2.75rem+1rem)] md:pb-8 md:pl-[calc(0.25rem+4rem+2rem)]">
+          <a
+            href={exampleHref}
+            aria-label={`Try the ${project.name} example`}
+            className="v2-label inline-flex items-center gap-2 underline decoration-[var(--v2-line)] underline-offset-4 transition-[color,text-decoration-color,opacity] duration-200 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+          >
+            Try the example
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      ) : (
+        <div className="pb-3 md:pb-5" aria-hidden="true" />
+      )}
     </motion.li>
   );
 }
@@ -188,7 +204,7 @@ export function V2WorkIndex() {
         </div>
         <p className="v2-label hidden pb-2 md:block">
           Hover a row to preview —<br />
-          click to open the case file
+          open the case file or try the example
         </p>
       </motion.div>
 
