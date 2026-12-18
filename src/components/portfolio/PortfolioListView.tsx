@@ -8,6 +8,7 @@ import { PortfolioExamplesNav } from "@/components/portfolio/PortfolioExamples";
 import { PortfolioHero } from "@/components/portfolio/PortfolioHero";
 import { PortfolioListItem } from "@/components/portfolio/PortfolioListItem";
 import { ProductCompare } from "@/components/portfolio/ProductCompare";
+import { TryPacket } from "@/components/portfolio/TryPacket";
 import { FilmGrain } from "@/components/motion/FilmGrain";
 import { SplitReveal } from "@/components/motion/SplitReveal";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
@@ -45,6 +46,7 @@ export function PortfolioListView() {
             />
           ))}
         </ul>
+        <TryPacket />
       </section>
 
       <ProductCompare />
