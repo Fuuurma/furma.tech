@@ -5,6 +5,7 @@ import { BetaChallengeNote } from "@/components/portfolio/BetaChallengeNote";
 import { GambitRuleSheet } from "@/components/portfolio/GambitRuleSheet";
 import { GambitTurn } from "@/components/portfolio/GambitTurn";
 import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import { TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import {
   ProjectLayout,
   ProjectHero,
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/ProjectLayout";
 import { liveUrlFor } from "@/lib/home-projects";
 import { getOgImageUrl } from "@/lib/metadata";
+import { portfolioExampleFor } from "@/lib/portfolio-examples";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/gambit-deck" },
@@ -54,6 +56,7 @@ const features = [
 ];
 
 const LIVE = liveUrlFor("gambit-deck");
+const example = portfolioExampleFor("gambit-deck");
 
 export default function GambitDeckPage() {
   return (
@@ -100,6 +103,7 @@ export default function GambitDeckPage() {
         <GambitTurn />
         <GambitRuleSheet />
         <PortfolioExampleContinuation exampleId="gambit-deck" />
+        {example && <TryWriteLink example={example} />}
         <BetaChallengeNote productId="gambit-deck" />
       </ProjectSection>
 

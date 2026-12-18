@@ -11,9 +11,11 @@ import {
 } from "@/components/ui/ProjectLayout";
 import { BetaChallengeNote } from "@/components/portfolio/BetaChallengeNote";
 import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import { TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import { VanishingTurn } from "@/components/portfolio/VanishingTurn";
 import { liveUrlFor } from "@/lib/home-projects";
 import { getOgImageUrl } from "@/lib/metadata";
+import { portfolioExampleFor } from "@/lib/portfolio-examples";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/tic-tac-toe-disappear" },
@@ -71,6 +73,7 @@ const underneath = [
 ];
 
 const LIVE = liveUrlFor("tic-tac-toe");
+const example = portfolioExampleFor("tic-tac-toe");
 
 export default function TicTacToePage() {
   return (
@@ -106,6 +109,7 @@ export default function TicTacToePage() {
         />
         <VanishingTurn />
         <PortfolioExampleContinuation exampleId="tic-tac-toe" />
+        {example && <TryWriteLink example={example} />}
         <BetaChallengeNote productId="tic-tac-toe" />
       </ProjectSection>
 

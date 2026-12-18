@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import { TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import { RenfeMeasurement } from "@/components/portfolio/RenfeMeasurement";
 import { RenfeOwnTimes } from "@/components/portfolio/RenfeOwnTimes";
 import {
@@ -10,6 +11,7 @@ import {
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
 import { getOgImageUrl } from "@/lib/metadata";
+import { portfolioExampleFor } from "@/lib/portfolio-examples";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/putarenfe" },
@@ -29,6 +31,8 @@ export const metadata: Metadata = {
     ],
   },
 };
+
+const example = portfolioExampleFor("putarenfe");
 
 export default function RenfePage() {
   return (
@@ -50,6 +54,7 @@ export default function RenfePage() {
         <RenfeMeasurement />
         <RenfeOwnTimes />
         <PortfolioExampleContinuation exampleId="putarenfe" />
+        {example && <TryWriteLink example={example} />}
       </ProjectSection>
 
       <ProjectSection variant="muted">
