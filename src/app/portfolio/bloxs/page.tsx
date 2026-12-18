@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BookOpen, Boxes, ShieldCheck } from "lucide-react";
 import { BloxsHero } from "@/components/heroes/BloxsHero";
 import { BloxsProvenance } from "@/components/portfolio/BloxsProvenance";
+import { BloxsTakeaway } from "@/components/portfolio/BloxsTakeaway";
 import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
 import {
   ProjectLayout,
@@ -83,6 +84,7 @@ export default function BloxsPage() {
           description="A sample record shows what travels with a piece: where it was studied from, which licence applies, what was learned, and what was deliberately left behind."
         />
         <BloxsProvenance />
+        <BloxsTakeaway />
         <PortfolioExampleContinuation exampleId="bloxs" />
       </ProjectSection>
 
