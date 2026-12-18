@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PondHero } from "@/components/heroes/PondHero";
 import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import { TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import { PondPreview } from "@/components/portfolio/PondPreview";
 import { PondOwnNote } from "@/components/portfolio/PondOwnNote";
 import {
@@ -11,6 +12,7 @@ import {
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
 import { getOgImageUrl } from "@/lib/metadata";
+import { portfolioExampleFor } from "@/lib/portfolio-examples";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/pond" },
@@ -31,6 +33,7 @@ export const metadata: Metadata = {
   },
 };
 
+const example = portfolioExampleFor("pond");
 
 export default function PondPage() {
   return (
@@ -59,6 +62,7 @@ export default function PondPage() {
         <PondPreview />
         <PondOwnNote />
         <PortfolioExampleContinuation exampleId="pond" />
+        {example && <TryWriteLink example={example} />}
       </ProjectSection>
 
       <ProjectSection variant="muted">

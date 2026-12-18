@@ -4,6 +4,7 @@ import { BloxsHero } from "@/components/heroes/BloxsHero";
 import { BloxsPieceSource } from "@/components/portfolio/BloxsPieceSource";
 import { BloxsProvenance } from "@/components/portfolio/BloxsProvenance";
 import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import { TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import {
   ProjectLayout,
   ProjectHero,
@@ -13,6 +14,7 @@ import {
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
 import { getOgImageUrl } from "@/lib/metadata";
+import { portfolioExampleFor } from "@/lib/portfolio-examples";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/bloxs" },
@@ -51,6 +53,8 @@ const features = [
   },
 ];
 
+const example = portfolioExampleFor("bloxs");
+
 export default function BloxsPage() {
   return (
     <ProjectLayout>
@@ -86,6 +90,7 @@ export default function BloxsPage() {
         <BloxsProvenance />
         <BloxsPieceSource />
         <PortfolioExampleContinuation exampleId="bloxs" />
+        {example && <TryWriteLink example={example} />}
       </ProjectSection>
 
       <ProjectSection variant="muted">
