@@ -13,6 +13,7 @@ import {
   ProjectFeatures,
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
+import { GambitChallengeNote } from "@/components/portfolio/GambitChallengeNote";
 import { liveUrlFor } from "@/lib/home-projects";
 import { getOgImageUrl } from "@/lib/metadata";
 
@@ -102,6 +103,12 @@ export default function GambitDeckPage() {
         <PortfolioExampleContinuation exampleId="gambit-deck" />
         <BetaChallengeNote productId="gambit-deck" />
       </ProjectSection>
+
+      <div className="border-b border-foreground/10 bg-background px-6 py-10 md:px-12 md:py-14">
+        <div className="mx-auto max-w-[1280px]">
+          <GambitChallengeNote />
+        </div>
+      </div>
 
       <ProjectSection variant="muted">
         <ProjectSectionHeader
