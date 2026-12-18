@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BLOXS_PROVENANCE_SAMPLES,
   bloxsProvenanceById,
@@ -39,11 +39,15 @@ export function BloxsTakeaway() {
     () => BLOXS_PROVENANCE_SAMPLES[0]?.id ?? "",
   );
   const [copyResult, setCopyResult] = useState<CopyResult | null>(null);
+  const selectedRef = useRef(selectedId);
 
   useEffect(() => {
     const sync = () => {
       const record = inspectedRecord();
-      if (record) setSelectedId(record.id);
+      if (!record || record.id === selectedRef.current) return;
+      selectedRef.current = record.id;
+      setCopyResult(null);
+      setSelectedId(record.id);
     };
     sync();
     const observer = new MutationObserver(sync);
@@ -68,13 +72,15 @@ export function BloxsTakeaway() {
 
   async function copyBrief() {
     const id = selectedId;
+    setCopyResult(null);
     try {
       await navigator.clipboard.writeText(brief);
-      setCopyResult({ id, ok: true });
-      trackEvent("bloxs_takeaway_copy", { product: "bloxs" });
     } catch {
       setCopyResult({ id, ok: false });
+      return;
     }
+    setCopyResult({ id, ok: true });
+    trackEvent("bloxs_takeaway_copy", { product: "bloxs" });
   }
 
   return (

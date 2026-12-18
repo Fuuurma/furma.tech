@@ -206,3 +206,33 @@ test("the bloxs page mounts the takeaway once, directly below the provenance ins
   assert.ok(takeawayAt > provenanceAt);
   assert.ok(continuationAt === -1 || continuationAt > takeawayAt);
 });
+
+test("the copy acknowledgement follows only the clipboard outcome and never revives stale state", () => {
+  const source = read("../src/components/portfolio/BloxsTakeaway.tsx");
+  const writeAt = source.indexOf("await navigator.clipboard.writeText");
+  const catchAt = source.indexOf("catch");
+  const failureAt = source.indexOf("ok: false");
+  const returnAt = source.indexOf("return;", failureAt);
+  const successAt = source.indexOf("ok: true");
+  const trackAt = source.indexOf('trackEvent("bloxs_takeaway_copy"');
+  assert.ok(
+    writeAt !== -1 && writeAt < catchAt,
+    "the clipboard write is awaited inside the try",
+  );
+  assert.ok(catchAt < failureAt, "the failure state is set from the catch path");
+  assert.ok(
+    failureAt < returnAt && returnAt < successAt,
+    "a failed copy returns before any success can be recorded",
+  );
+  assert.ok(
+    catchAt < trackAt && successAt < trackAt,
+    "tracking fires only on the success path, outside the try/catch",
+  );
+  const syncAt = source.indexOf("const sync = () =>");
+  const clearAt = source.indexOf("setCopyResult(null)", syncAt);
+  const selectAt = source.indexOf("setSelectedId(record.id)", syncAt);
+  assert.ok(
+    syncAt !== -1 && clearAt !== -1 && selectAt !== -1 && clearAt < selectAt,
+    "changing the inspected piece clears the acknowledgement before the selection updates",
+  );
+});
