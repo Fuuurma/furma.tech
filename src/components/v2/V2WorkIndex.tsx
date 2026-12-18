@@ -159,16 +159,14 @@ function WorkRow({
         </span>
       </Link>
       {exampleHref ? (
-        <div className="px-1 pb-6 pl-[calc(0.25rem+2.75rem+1rem)] md:pb-8 md:pl-[calc(0.25rem+4rem+2rem)]">
-          <a
-            href={exampleHref}
-            aria-label={`Try the ${project.name} example`}
-            className="v2-label inline-flex items-center gap-2 underline decoration-[var(--v2-line)] underline-offset-4 transition-[color,text-decoration-color,opacity] duration-200 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
-          >
-            Try the example
-            <span aria-hidden="true">→</span>
-          </a>
-        </div>
+        <a
+          href={exampleHref}
+          aria-label={`Try the ${project.name} example`}
+          className="v2-label mb-6 ms-[calc(0.25rem+2.75rem+1rem)] inline-flex items-center gap-2 underline decoration-[var(--v2-line)] underline-offset-4 transition-[color,text-decoration-color,opacity] duration-200 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current md:mb-8 md:ms-[calc(0.25rem+4rem+2rem)]"
+        >
+          Try the example
+          <span aria-hidden="true">→</span>
+        </a>
       ) : (
         <div className="pb-3 md:pb-5" aria-hidden="true" />
       )}
