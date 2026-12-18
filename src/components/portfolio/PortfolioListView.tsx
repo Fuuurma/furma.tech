@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { HOME_PROJECTS } from "@/lib/home-projects";
+import { FitCheck } from "@/components/portfolio/FitCheck";
 import { PortfolioExamplesNav } from "@/components/portfolio/PortfolioExamples";
 import { PortfolioHero } from "@/components/portfolio/PortfolioHero";
 import { PortfolioListItem } from "@/components/portfolio/PortfolioListItem";
@@ -32,6 +33,7 @@ export function PortfolioListView() {
 
       <section className="portfolio-list-page__list" aria-label="Project list">
         <FilmGrain className="portfolio-list-page__grain" />
+        <FitCheck />
         <PortfolioExamplesNav />
         <ul ref={itemsRef} className="portfolio-list-page__items">
           {HOME_PROJECTS.map((project, i) => (
