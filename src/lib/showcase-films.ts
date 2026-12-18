@@ -1,3 +1,6 @@
+import type { HomeProject } from "./home-projects";
+import type { PortfolioExample } from "./portfolio-examples";
+
 /**
  * Motion showcase films (rendered in the furma-motion Remotion repo), for
  * advertised work only: archived pages fall back to their concept visual.
@@ -90,3 +93,59 @@ export const CURRENT_SHOWCASE: ShowcaseEntry[] = [
     "/portfolio/putarenfe",
   ),
 ];
+
+export interface ShowcaseExample {
+  href: string;
+  action: string;
+}
+
+export interface ShowcaseItem {
+  id: string;
+  name: string;
+  kind: string;
+  status: ShowcaseEntry["status"];
+  line: string;
+  href?: string;
+  film?: ShowcaseFilm;
+  example?: ShowcaseExample;
+}
+
+const EXAMPLE_ACTION_FALLBACK: Record<string, string> = {
+  "gambit-deck": "draw a card and play its move",
+  bloxs: "inspect a provenance record",
+};
+
+export function buildShowcaseItems(
+  projects: readonly HomeProject[],
+  exampleFor: (projectId: string) => PortfolioExample | undefined,
+): ShowcaseItem[] {
+  return projects.map((project) => {
+    const filmed = CURRENT_SHOWCASE.find((entry) => entry.href === project.href);
+    if (filmed) {
+      return {
+        id: project.id,
+        name: filmed.name,
+        kind: filmed.kind,
+        status: filmed.status,
+        line: filmed.line,
+        href: filmed.href,
+        film: filmed.film,
+      };
+    }
+    const example = exampleFor(project.id);
+    return {
+      id: project.id,
+      name: project.name,
+      kind: project.category,
+      status: project.status as ShowcaseEntry["status"],
+      line: project.description,
+      example: {
+        href: example?.href ?? `${project.href}#example`,
+        action:
+          example?.action ??
+          EXAMPLE_ACTION_FALLBACK[project.id] ??
+          "try the example",
+      },
+    };
+  });
+}
