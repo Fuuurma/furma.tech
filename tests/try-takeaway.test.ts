@@ -287,10 +287,15 @@ function loadTryTakeawayComponent(): Promise<TryTakeawayComponents> {
     const suffix = `${process.pid}-${Date.now()}`;
     const name = `.try-takeaway-component-${suffix}.mjs`;
     const file = fileURLToPath(new URL(`./${name}`, import.meta.url));
-    const source = read("src/components/portfolio/TryTakeaway.tsx").replace(
-      /from\s+"@\/lib\/try-takeaway"/,
-      'from "../src/lib/try-takeaway.ts"',
-    );
+    const source = read("src/components/portfolio/TryTakeaway.tsx")
+      .replace(
+        /from\s+"@\/lib\/try-takeaway"/,
+        'from "../src/lib/try-takeaway.ts"',
+      )
+      .replace(
+        /from\s+"@\/lib\/try-letter-brief"/,
+        'from "../src/lib/try-letter-brief.ts"',
+      );
     const transpiled = transpileModule(source, {
       compilerOptions: {
         jsx: JsxEmit.ReactJSX,
