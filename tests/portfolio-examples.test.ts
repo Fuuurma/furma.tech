@@ -56,8 +56,16 @@ async function loadExamplesModules(): Promise<{
 }> {
   const suffix = `${process.pid}-${++moduleCounter}`;
   const libName = `.portfolio-examples-lib-${suffix}.mjs`;
+  const takeawayLibName = `.try-takeaway-lib-${suffix}.mjs`;
+  const takeawayName = `.try-takeaway-view-${suffix}.mjs`;
   const viewName = `.portfolio-examples-view-${suffix}.mjs`;
   const libFile = fileURLToPath(new URL(`./${libName}`, import.meta.url));
+  const takeawayLibFile = fileURLToPath(
+    new URL(`./${takeawayLibName}`, import.meta.url),
+  );
+  const takeawayFile = fileURLToPath(
+    new URL(`./${takeawayName}`, import.meta.url),
+  );
   const viewFile = fileURLToPath(new URL(`./${viewName}`, import.meta.url));
   const libSource = read("../src/lib/portfolio-examples.ts").replace(
     /from\s+"\.\/home-projects"/,
@@ -72,12 +80,50 @@ async function loadExamplesModules(): Promise<{
     fileName: "portfolio-examples.ts",
   }).outputText;
   writeFileSync(libFile, libTranspiled);
+  const takeawayLibSource = read("../src/lib/try-takeaway.ts")
+    .replace(
+      /from\s+"\.\/home-projects"/,
+      'from "../src/lib/home-projects.ts"',
+    )
+    .replace(
+      /from\s+"\.\/portfolio-examples"/,
+      `from "./${libName}"`,
+    );
+  const takeawayLibTranspiled = transpileModule(takeawayLibSource, {
+    compilerOptions: {
+      jsx: JsxEmit.ReactJSX,
+      module: ModuleKind.ES2022,
+      target: ScriptTarget.ES2022,
+    },
+    fileName: "try-takeaway.ts",
+  }).outputText;
+  writeFileSync(takeawayLibFile, takeawayLibTranspiled);
+  const takeawaySource = read(
+    "../src/components/portfolio/TryTakeaway.tsx",
+  ).replace(
+    /from\s+"@\/lib\/try-takeaway"/,
+    `from "./${takeawayLibName}"`,
+  );
+  const takeawayTranspiled = transpileModule(takeawaySource, {
+    compilerOptions: {
+      jsx: JsxEmit.ReactJSX,
+      module: ModuleKind.ES2022,
+      target: ScriptTarget.ES2022,
+    },
+    fileName: "TryTakeaway.tsx",
+  }).outputText;
+  writeFileSync(takeawayFile, takeawayTranspiled);
   const componentSource = read(
     "../src/components/portfolio/PortfolioExamples.tsx",
-  ).replace(
-    /from\s+"@\/lib\/portfolio-examples"/,
-    `from "./${libName}"`,
-  );
+  )
+    .replace(
+      /from\s+"@\/lib\/portfolio-examples"/,
+      `from "./${libName}"`,
+    )
+    .replace(
+      /from\s+"@\/components\/portfolio\/TryTakeaway"/,
+      `from "./${takeawayName}"`,
+    );
   const componentTranspiled = transpileModule(componentSource, {
     compilerOptions: {
       jsx: JsxEmit.ReactJSX,
@@ -95,6 +141,8 @@ async function loadExamplesModules(): Promise<{
     return { lib, components };
   } finally {
     rmSync(libFile, { force: true });
+    rmSync(takeawayLibFile, { force: true });
+    rmSync(takeawayFile, { force: true });
     rmSync(viewFile, { force: true });
   }
 }
@@ -353,7 +401,12 @@ test("the rendered index navigation names and links the six examples in order", 
   );
   assert.match(markup, /Local examples, not live products\./);
   assert.equal(markup.match(/<a\b/g)?.length, 6);
-  assert.doesNotMatch(markup, /<button/);
+  assert.equal(
+    markup.match(/<button\b/g)?.length,
+    6,
+    "each example row carries one copy-brief control",
+  );
+  assert.equal(markup.match(/Copy brief/g)?.length, 6);
   assert.doesNotMatch(markup, /<a\b[^>]*<a\b/);
   const anchors = [
     ...markup.matchAll(
