@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Layers, Swords, UserCheck } from "lucide-react";
 import { GambitDeckHero } from "@/components/heroes/GambitDeckHero";
+import { BetaChallengeNote } from "@/components/portfolio/BetaChallengeNote";
 import { GambitTurn } from "@/components/portfolio/GambitTurn";
 import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
 import {
@@ -97,6 +98,7 @@ export default function GambitDeckPage() {
         />
         <GambitTurn />
         <PortfolioExampleContinuation exampleId="gambit-deck" />
+        <BetaChallengeNote productId="gambit-deck" />
       </ProjectSection>
 
       <ProjectSection variant="muted">
