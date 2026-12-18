@@ -108,18 +108,15 @@ export interface ShowcaseItem {
   href?: string;
   film?: ShowcaseFilm;
   example?: ShowcaseExample;
+  tryHref?: string;
 }
-
-const EXAMPLE_ACTION_FALLBACK: Record<string, string> = {
-  "gambit-deck": "draw a card and play its move",
-  bloxs: "inspect a provenance record",
-};
 
 export function buildShowcaseItems(
   projects: readonly HomeProject[],
   exampleFor: (projectId: string) => PortfolioExample | undefined,
 ): ShowcaseItem[] {
   return projects.map((project) => {
+    const example = exampleFor(project.id);
     const filmed = CURRENT_SHOWCASE.find((entry) => entry.href === project.href);
     if (filmed) {
       return {
@@ -130,22 +127,18 @@ export function buildShowcaseItems(
         line: filmed.line,
         href: filmed.href,
         film: filmed.film,
+        tryHref: example?.href,
       };
     }
-    const example = exampleFor(project.id);
     return {
       id: project.id,
       name: project.name,
       kind: project.category,
       status: project.status as ShowcaseEntry["status"],
       line: project.description,
-      example: {
-        href: example?.href ?? `${project.href}#example`,
-        action:
-          example?.action ??
-          EXAMPLE_ACTION_FALLBACK[project.id] ??
-          "try the example",
-      },
+      example: example
+        ? { href: example.href, action: example.action }
+        : undefined,
     };
   });
 }

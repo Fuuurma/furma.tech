@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/showcase" },
   title: "Showcase — Furma.tech",
   description:
-    "The current catalogue: a short film for each product that has one, and a door to the case page's tryable example for each that does not.",
+    "The current catalogue: a short film for each product that has one, and a door to the case page's tryable example for every product.",
 };
 
 export default function ShowcasePage() {
@@ -46,7 +46,7 @@ export default function ShowcasePage() {
                 <p className="plastic-paragraph text-foreground/65 max-w-lg mt-4">
                   The current catalogue: a short film for each product that
                   has one, and a door to the case page&apos;s tryable example
-                  for each that does not. Where a film shows example numbers,
+                  for every product. Where a film shows example numbers,
                   they are illustrative.
                 </p>
               </ScrollReveal>
@@ -111,6 +111,15 @@ export default function ShowcasePage() {
                       className="col-start-2 plastic-label hover:text-foreground motion-link-subtle"
                     >
                       {item.example.action} <span aria-hidden>→</span>
+                    </Link>
+                  ) : null}
+                  {item.tryHref ? (
+                    <Link
+                      href={item.tryHref}
+                      aria-label={`Try the example: ${item.name}`}
+                      className="col-start-2 plastic-label hover:text-foreground motion-link-subtle"
+                    >
+                      Try the example <span aria-hidden>→</span>
                     </Link>
                   ) : null}
                 </div>
