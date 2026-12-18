@@ -44,14 +44,14 @@ can open it today.
   the one chess move it allows; the live beta below is the full game. On
   the Pond case page, one local example lets a visitor save a sample note,
   read it in the library, move it between days and download the plan as a
-  calendar file; the example is illustrative and does not persist. On the
+  calendar file, and a visitor can capture their own note, find it by searching the library, and give it a day; the example is illustrative and does not persist. On the
   QArt case page, one local print-size check takes real module counts and
   widths, does the arithmetic against the scannability bar and copies a
   sizing note for the printer — arithmetic only, with no decode claim. On
   the Bloxs case page, one illustrative sample lets a visitor inspect a
   piece's provenance record; nothing is saved. On the Renfe case page, one
   local arrival check compares a scheduled and an observed time, then
-  withdraws the observation to show why the delay becomes unknown; it uses
+  withdraws the observation to show why the delay becomes unknown, and a visitor can check their own scheduled and observed times for the honest delay verdict; it uses
   no live feed, makes no service claim and persists nothing. Where an example earns it, the case page offers a take-home artifact — a handout, a rule sheet, a piece source — so the rule outlives the tab.
 - **Contact** — `/#contact` is the letter form; success is claimed only on
   the provider's receipt, never before. If delivery fails, the latest letter
@@ -67,7 +67,7 @@ can open it today.
 
 The DESIGN.md hard contract in brief: quiet mono editorial (Instrument
 Sans / Cormorant / JetBrains Mono, B/W). One home direction on `/`; `/v2`
-is an alternate concept, not the public face. Monochrome chrome — colour
+is an alternate concept, not the public face, and each work row there carries a try door to that product's tryable example. Monochrome chrome — colour
 lives only inside a product's own picture. All chrome type comes from the
 four-step ladder (`--text-label`, `--text-meta`, `--text-small`,
 `--text-body`). Reduced motion is honoured wherever motion exists.

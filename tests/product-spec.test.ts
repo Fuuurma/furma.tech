@@ -50,6 +50,30 @@ test("PRODUCT-SPEC.md names the live host of every playable project", () => {
   }
 });
 
+test("PRODUCT-SPEC.md records the bring-your-own Pond and Renfe proofs", () => {
+  const text = readSpec().replace(/\s+/g, " ");
+  assert.ok(
+    text.includes("their own note"),
+    "PRODUCT-SPEC.md must record that a Pond visitor can capture, search and plan their own note",
+  );
+  assert.ok(
+    text.includes("their own scheduled and observed times"),
+    "PRODUCT-SPEC.md must record that a Renfe visitor can check their own scheduled and observed times",
+  );
+});
+
+test("PRODUCT-SPEC.md records the /v2 work-row try door", () => {
+  const text = readSpec().replace(/\s+/g, " ");
+  assert.ok(
+    text.includes("work row"),
+    "PRODUCT-SPEC.md must record the /v2 work row",
+  );
+  assert.ok(
+    text.includes("tryable example"),
+    "PRODUCT-SPEC.md must record the try door to each product's tryable example",
+  );
+});
+
 test("PRODUCT-SPEC.md stays within its 80-line cap", () => {
   const text = readSpec();
   const lineCount = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
