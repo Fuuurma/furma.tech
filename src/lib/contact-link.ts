@@ -5,6 +5,7 @@ export type ContactInterest = ContactFormData["interest"];
 export interface ContactLocation {
   contact: boolean;
   interest: ContactInterest;
+  brief?: string | null;
 }
 
 export interface ContactInterestField {
@@ -13,6 +14,7 @@ export interface ContactInterestField {
 
 const CONTACT_ANCHOR = "#contact";
 const GENERAL_INTEREST: ContactInterest = "all";
+const MAX_BRIEF_LENGTH = 512;
 
 function anchorParams(hash: string): URLSearchParams | null {
   if (hash === CONTACT_ANCHOR) return new URLSearchParams();
@@ -49,7 +51,13 @@ export function parseContactLocation(
         : parts.search;
     raw = search.get("interest");
   }
-  return { contact: true, interest: coerceInterest(interestField, raw) };
+  const brief = params.get("brief");
+  const location: ContactLocation = {
+    contact: true,
+    interest: coerceInterest(interestField, raw),
+  };
+  if (brief && brief.length <= MAX_BRIEF_LENGTH) location.brief = brief;
+  return location;
 }
 
 export function contactLocationUrl(
@@ -71,6 +79,11 @@ export function contactLocationUrl(
   params.delete("interest");
   if (desired.interest !== GENERAL_INTEREST) {
     params.set("interest", desired.interest);
+  }
+  if (desired.brief) {
+    params.set("brief", desired.brief);
+  } else if (desired.brief !== undefined) {
+    params.delete("brief");
   }
   const fragment = params.toString();
   const hash = fragment ? `${CONTACT_ANCHOR}?${fragment}` : CONTACT_ANCHOR;

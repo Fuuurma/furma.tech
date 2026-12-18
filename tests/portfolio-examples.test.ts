@@ -57,11 +57,15 @@ async function loadExamplesModules(): Promise<{
   const suffix = `${process.pid}-${++moduleCounter}`;
   const libName = `.portfolio-examples-lib-${suffix}.mjs`;
   const takeawayLibName = `.try-takeaway-lib-${suffix}.mjs`;
+  const letterLibName = `.try-letter-brief-lib-${suffix}.mjs`;
   const takeawayName = `.try-takeaway-view-${suffix}.mjs`;
   const viewName = `.portfolio-examples-view-${suffix}.mjs`;
   const libFile = fileURLToPath(new URL(`./${libName}`, import.meta.url));
   const takeawayLibFile = fileURLToPath(
     new URL(`./${takeawayLibName}`, import.meta.url),
+  );
+  const letterLibFile = fileURLToPath(
+    new URL(`./${letterLibName}`, import.meta.url),
   );
   const takeawayFile = fileURLToPath(
     new URL(`./${takeawayName}`, import.meta.url),
@@ -98,12 +102,30 @@ async function loadExamplesModules(): Promise<{
     fileName: "try-takeaway.ts",
   }).outputText;
   writeFileSync(takeawayLibFile, takeawayLibTranspiled);
-  const takeawaySource = read(
-    "../src/components/portfolio/TryTakeaway.tsx",
-  ).replace(
-    /from\s+"@\/lib\/try-takeaway"/,
+  const letterLibSource = read("../src/lib/try-letter-brief.ts").replace(
+    /from\s+"\.\/try-takeaway"/,
     `from "./${takeawayLibName}"`,
   );
+  const letterLibTranspiled = transpileModule(letterLibSource, {
+    compilerOptions: {
+      jsx: JsxEmit.ReactJSX,
+      module: ModuleKind.ES2022,
+      target: ScriptTarget.ES2022,
+    },
+    fileName: "try-letter-brief.ts",
+  }).outputText;
+  writeFileSync(letterLibFile, letterLibTranspiled);
+  const takeawaySource = read(
+    "../src/components/portfolio/TryTakeaway.tsx",
+  )
+    .replace(
+      /from\s+"@\/lib\/try-takeaway"/,
+      `from "./${takeawayLibName}"`,
+    )
+    .replace(
+      /from\s+"@\/lib\/try-letter-brief"/,
+      `from "./${letterLibName}"`,
+    );
   const takeawayTranspiled = transpileModule(takeawaySource, {
     compilerOptions: {
       jsx: JsxEmit.ReactJSX,
@@ -142,6 +164,7 @@ async function loadExamplesModules(): Promise<{
   } finally {
     rmSync(libFile, { force: true });
     rmSync(takeawayLibFile, { force: true });
+    rmSync(letterLibFile, { force: true });
     rmSync(takeawayFile, { force: true });
     rmSync(viewFile, { force: true });
   }
@@ -369,7 +392,15 @@ test("the action verbs sit on the work list's name inset at both widths", async 
   );
   const anchors = [
     ...markup.matchAll(/<a\b[^>]*class="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
-  ];
+  ].filter((anchor) =>
+    (anchor[1] ?? "")
+      .split(/\s+/)
+      .some(
+        (token) =>
+          token.startsWith("grid-cols-[") ||
+          token.startsWith("md:grid-cols-["),
+      ),
+  );
   assert.equal(anchors.length, 6);
   for (const anchor of anchors) {
     const tokens = (anchor[1] ?? "").split(/\s+/);
@@ -400,24 +431,39 @@ test("the rendered index navigation names and links the six examples in order", 
     /id="portfolio-examples-title"[^>]*>Try an example</,
   );
   assert.match(markup, /Local examples, not live products\./);
-  assert.equal(markup.match(/<a\b/g)?.length, 6);
+  assert.equal(markup.match(/<a\b/g)?.length, 12);
   assert.equal(
     markup.match(/<button\b/g)?.length,
     6,
     "each example row carries one copy-brief control",
   );
   assert.equal(markup.match(/Copy brief/g)?.length, 6);
+  assert.equal(markup.match(/Add to my letter/g)?.length, 6);
   assert.doesNotMatch(markup, /<a\b[^>]*<a\b/);
   const anchors = [
     ...markup.matchAll(
       /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
     ),
   ];
-  assert.equal(anchors.length, 6);
+  assert.equal(anchors.length, 12);
+  const exampleAnchors = anchors.filter((anchor) =>
+    (anchor[1] ?? "").startsWith("/portfolio/"),
+  );
+  const doorAnchors = anchors.filter((anchor) =>
+    (anchor[1] ?? "").startsWith("/#contact"),
+  );
+  assert.equal(exampleAnchors.length, 6);
+  assert.equal(doorAnchors.length, 6);
   for (const [index, expected] of ORDER.entries()) {
-    const anchor = anchors[index];
+    const anchor = exampleAnchors[index];
     assert.ok(anchor);
     assert.equal(anchor[1], expected.href);
+    const door = doorAnchors[index];
+    assert.ok(door);
+    assert.equal(
+      door[1].replace(/&amp;/g, "&"),
+      `/#contact?interest=${expected.id}&tried=${expected.id}&brief=${expected.id}`,
+    );
     const text = anchor[2]
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
