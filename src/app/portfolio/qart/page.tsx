@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Palette, ScanLine, SlidersHorizontal } from "lucide-react";
+import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
 import { QArtScanCheck } from "@/components/portfolio/QArtScanCheck";
 import {
   ProjectLayout,
@@ -74,6 +75,7 @@ export default function QArtPage() {
           description="Pick a code version and a print width to see the module size the print would carry, and whether it clears the studio's scannability bar. The check is arithmetic only: it does not decode a code."
         />
         <QArtScanCheck />
+        <PortfolioExampleContinuation exampleId="qart" />
       </ProjectSection>
 
       <ProjectSection variant="muted">

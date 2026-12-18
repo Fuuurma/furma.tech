@@ -33,9 +33,10 @@ can open it today.
   projects (the tour) and Contact (the form).
 - **Work** — the contents index states what the studio builds, project
   slides carry each product's plate, `/portfolio` lists the catalogue, and
-  `/portfolio/[project]` is the case page. `/portfolio#examples` offers three
-  local examples in catalogue order — Tic-Tac-Toe, Pond and Renfe — and each
-  case page continues to the next, with Renfe returning to that index. The
+  `/portfolio/[project]` is the case page. `/portfolio#examples` offers six
+  local examples in catalogue order — Tic-Tac-Toe, Gambit Deck, Pond, QArt,
+  Bloxs and Renfe — and each case page continues to the next, with Renfe
+  returning to that index. The
   examples are not live products and persist nothing. If a stranger can open
   the product, the page's action opens it. On the Tic-Tac-Toe case page, one
   prepared fourth move lets a visitor feel the vanish rule locally before
