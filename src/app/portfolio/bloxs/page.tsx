@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BookOpen, Boxes, ShieldCheck } from "lucide-react";
 import { BloxsHero } from "@/components/heroes/BloxsHero";
+import { BloxsProvenance } from "@/components/portfolio/BloxsProvenance";
 import {
   ProjectLayout,
   ProjectHero,
@@ -72,6 +73,15 @@ export default function BloxsPage() {
           title="How a blox is made"
           features={features}
         />
+      </ProjectSection>
+
+      <ProjectSection id="example" className="scroll-mt-24">
+        <ProjectSectionHeader
+          label="Provenance"
+          title="One record, in full"
+          description="A sample record shows what travels with a piece: where it was studied from, which licence applies, what was learned, and what was deliberately left behind."
+        />
+        <BloxsProvenance />
       </ProjectSection>
 
       <ProjectSection variant="muted">
