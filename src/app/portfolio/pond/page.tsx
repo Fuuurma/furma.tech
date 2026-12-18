@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PondHero } from "@/components/heroes/PondHero";
 import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
 import { PondPreview } from "@/components/portfolio/PondPreview";
+import { PondOwnNote } from "@/components/portfolio/PondOwnNote";
 import {
   ProjectLayout,
   ProjectHero,
@@ -56,6 +57,7 @@ export default function PondPage() {
           description="One compact example follows the same note from capture into the library and then across a changed plan."
         />
         <PondPreview />
+        <PondOwnNote />
         <PortfolioExampleContinuation exampleId="pond" />
       </ProjectSection>
 
