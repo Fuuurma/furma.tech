@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Palette, ScanLine, SlidersHorizontal } from "lucide-react";
+import { QArtScanCheck } from "@/components/portfolio/QArtScanCheck";
 import {
   ProjectLayout,
   ProjectHero,
@@ -64,6 +65,15 @@ export default function QArtPage() {
           title="What the bar is"
           features={features}
         />
+      </ProjectSection>
+
+      <ProjectSection id="example" className="scroll-mt-24">
+        <ProjectSectionHeader
+          label="Print check"
+          title="Test a size against the bar"
+          description="Pick a code version and a print width to see the module size the print would carry, and whether it clears the studio's scannability bar. The check is arithmetic only: it does not decode a code."
+        />
+        <QArtScanCheck />
       </ProjectSection>
 
       <ProjectSection variant="muted">
