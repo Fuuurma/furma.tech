@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
 import { RenfeMeasurement } from "@/components/portfolio/RenfeMeasurement";
+import { RenfeOwnTimes } from "@/components/portfolio/RenfeOwnTimes";
 import {
   ProjectLayout,
   ProjectHero,
@@ -47,6 +48,7 @@ export default function RenfePage() {
           description="Local and illustrative: compare a scheduled and an observed time, then withdraw the observation to see why the delay becomes unknown. The planned dashboard will collect delays, cancellations and skipped stops from the operator's own open-data feeds and Adif infrastructure data, and report which lines and stations are affected once collection is built."
         />
         <RenfeMeasurement />
+        <RenfeOwnTimes />
         <PortfolioExampleContinuation exampleId="putarenfe" />
       </ProjectSection>
 
