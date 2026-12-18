@@ -45,16 +45,10 @@ async function loadRenfeMeasurementModule(): Promise<{
     onReset: () => void;
   }) => React.ReactNode;
 }> {
-  const source = component
-    .replace(
-      /from\s+"@\/lib\/renfe-measurement"/,
-      'from "../src/lib/renfe-measurement.ts"',
-    )
-    .replace(
-      /from\s+"@\/lib\/renfe-route-brief"/,
-      'from "../src/lib/renfe-route-brief.ts"',
-    )
-    .replace(/from\s+"@\/lib\/track-event"/, 'from "../src/lib/track-event.ts"');
+  const source = component.replace(
+    /from\s+"@\/lib\/renfe-measurement"/,
+    'from "../src/lib/renfe-measurement.ts"',
+  );
   const transpiled = transpileModule(source, {
     compilerOptions: {
       jsx: JsxEmit.ReactJSX,

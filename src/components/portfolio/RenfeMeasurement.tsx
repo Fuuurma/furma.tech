@@ -9,8 +9,6 @@ import {
   type ObservationSource,
   type RouteStopInput,
 } from "@/lib/renfe-measurement";
-import { buildRenfeRouteBrief } from "@/lib/renfe-route-brief";
-import { trackEvent } from "@/lib/track-event";
 
 export interface RenfeStopState {
   readonly observed: string;
@@ -41,8 +39,6 @@ interface RenfeMeasurementViewProps {
   onRouteTo?: (stopId: string) => void;
   scheduledRef?: { current: HTMLInputElement | null };
 }
-
-type BriefCopyStatus = "idle" | "copied" | "failed";
 
 const SOURCES: readonly { id: ObservationSource; label: string }[] = [
   { id: "available", label: "Available" },
@@ -109,9 +105,6 @@ export function RenfeMeasurementView({
   onRouteTo,
   scheduledRef,
 }: RenfeMeasurementViewProps) {
-  const [briefCopyStatus, setBriefCopyStatus] =
-    useState<BriefCopyStatus>("idle");
-  const [copiedBrief, setCopiedBrief] = useState<string | null>(null);
   const evaluation = evaluateArrival(
     state.scheduled,
     state.observed,
@@ -176,22 +169,6 @@ export function RenfeMeasurementView({
     state.source !== "available" ||
     stopsChanged ||
     routeChanged;
-  const brief = buildRenfeRouteBrief(displayedStops, route);
-  const shownBriefCopyStatus: BriefCopyStatus =
-    copiedBrief === brief ? briefCopyStatus : "idle";
-
-  async function copyBrief() {
-    try {
-      await navigator.clipboard.writeText(brief);
-    } catch {
-      setBriefCopyStatus("failed");
-      setCopiedBrief(brief);
-      return;
-    }
-    setBriefCopyStatus("copied");
-    setCopiedBrief(brief);
-    trackEvent("renfe_route_brief_copy", { product: "putarenfe" });
-  }
 
   return (
     <div className="mt-10 border border-foreground/10">
@@ -455,28 +432,6 @@ export function RenfeMeasurementView({
               </li>
             ))}
           </ul>
-          {hydrated ? (
-            <div className="mt-6 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={() => void copyBrief()}
-                className={BUTTON_CLASS}
-              >
-                Copy route brief
-              </button>
-              <p
-                role="status"
-                aria-live="polite"
-                className="plastic-label m-0 text-foreground/75"
-              >
-                {shownBriefCopyStatus === "copied"
-                  ? "Copied — paste the route brief where you need it."
-                  : shownBriefCopyStatus === "failed"
-                    ? "Copy failed — try copying the route brief again."
-                    : ""}
-              </p>
-            </div>
-          ) : null}
         </section>
       ) : null}
 

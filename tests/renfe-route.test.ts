@@ -57,16 +57,10 @@ async function loadComponent(): Promise<{
     ),
     "utf8",
   );
-  const source = component
-    .replace(
-      /from\s+"@\/lib\/renfe-measurement"/,
-      'from "../src/lib/renfe-measurement.ts"',
-    )
-    .replace(
-      /from\s+"@\/lib\/renfe-route-brief"/,
-      'from "../src/lib/renfe-route-brief.ts"',
-    )
-    .replace(/from\s+"@\/lib\/track-event"/, 'from "../src/lib/track-event.ts"');
+  const source = component.replace(
+    /from\s+"@\/lib\/renfe-measurement"/,
+    'from "../src/lib/renfe-measurement.ts"',
+  );
   const transpiled = transpileModule(source, {
     compilerOptions: {
       jsx: JsxEmit.ReactJSX,
@@ -433,8 +427,8 @@ test("the populated view shows three stops, per-stop basis text and toggle contr
   assert.match(markup, /scheduled 08:20/);
   assert.match(markup, /scheduled 08:40/);
   assert.equal(markup.match(/Withdraw observation/g)?.length, 2);
-  assert.equal(markup.match(/<button/g)?.length, 7);
-  assert.equal(markup.match(/role="status"/g)?.length, 2);
+  assert.equal(markup.match(/<button/g)?.length, 6);
+  assert.equal(markup.match(/role="status"/g)?.length, 1);
 });
 
 test("a withdrawn route stop disables its observed input and offers restore", async () => {

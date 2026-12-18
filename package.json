@@ -3,9 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@10.34.5",
-  "imports": {
-    "#gambit-turn": "./src/lib/gambit-turn.ts"
-  },
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 3080",
     "build": "next build",

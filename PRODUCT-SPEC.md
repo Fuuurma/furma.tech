@@ -37,7 +37,7 @@ can open it today.
   local examples in catalogue order — Tic-Tac-Toe, Gambit Deck, Pond, QArt,
   Bloxs and Renfe — and each case page continues to the next, with Renfe
   returning to that index. The examples are not live products and persist
-  nothing. If a stranger can open the product, the page's action opens it. The `/portfolio` fit check starts from the visitor's need and names one first proof.
+  nothing. If a stranger can open the product, the page's action opens it.
   On the Tic-Tac-Toe case page, one prepared fourth move lets a visitor
   feel the vanish rule locally before opening the live beta. On the Gambit
   Deck case page, one local example lets a visitor draw a card and play
