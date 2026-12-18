@@ -71,6 +71,12 @@ function downloadLabel(note: PondNote): string {
   return `Download “${shortened}”`;
 }
 
+function calendarLabel(note: PondNote): string {
+  const title = note.title.trim();
+  const shortened = title.length > 60 ? `${title.slice(0, 60).trimEnd()}…` : title;
+  return `Download “${shortened}” with the plan as pond-plan.ics`;
+}
+
 interface PondCaptureControls {
   title: string;
   text: string;
@@ -94,6 +100,7 @@ interface PondPreviewViewProps {
   onAssign: (noteId: string, day: PondDay) => void;
   onUnplan: (noteId: string) => void;
   onDownload: (noteId: string) => void;
+  onDownloadPlan?: () => void;
   onReset: () => void;
   saveButtonRefs?: { current: Record<string, HTMLButtonElement | null> };
   assignButtonRefs?: { current: Record<string, HTMLButtonElement | null> };
@@ -109,6 +116,7 @@ export function PondPreviewView({
   onAssign,
   onUnplan,
   onDownload,
+  onDownloadPlan,
   onReset,
   saveButtonRefs,
   assignButtonRefs,
@@ -345,14 +353,26 @@ export function PondPreviewView({
                             {note.title}
                           </h5>
                           {hydrated ? (
-                            <button
-                              type="button"
-                              onClick={() => onUnplan(note.id)}
-                              aria-label={`Remove “${note.title}” from ${day.label}`}
-                              className={`${BUTTON_CLASS} mt-3`}
-                            >
-                              Remove
-                            </button>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => onUnplan(note.id)}
+                                aria-label={`Remove “${note.title}” from ${day.label}`}
+                                className={BUTTON_CLASS}
+                              >
+                                Remove
+                              </button>
+                              {onDownloadPlan ? (
+                                <button
+                                  type="button"
+                                  onClick={onDownloadPlan}
+                                  aria-label={calendarLabel(note)}
+                                  className={BUTTON_CLASS}
+                                >
+                                  Download .ics
+                                </button>
+                              ) : null}
+                            </div>
                           ) : null}
                         </article>
                       ))
@@ -462,6 +482,31 @@ export function PondPreview() {
     setFeedback("Note downloaded.");
   };
 
+  const downloadPlan = async () => {
+    const plannedCount = state.plan.today.length + state.plan.tomorrow.length;
+    if (plannedCount === 0) return;
+    const [{ pondPlanToIcs }, { trackEvent }] = await Promise.all([
+      import("@/lib/pond-calendar"),
+      import("@/lib/track-event"),
+    ]);
+    const ics = pondPlanToIcs(state, new Date());
+    const url = URL.createObjectURL(
+      new Blob([ics], { type: "text/calendar;charset=utf-8" }),
+    );
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "pond-plan.ics";
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    trackEvent("pond_calendar_download", {
+      product: "pond",
+      notes: plannedCount,
+    });
+    setFeedback("Plan downloaded as pond-plan.ics.");
+  };
+
   const reset = () => {
     setState(resetPondPreviewState());
     setQuery("");
@@ -491,6 +536,7 @@ export function PondPreview() {
       onAssign={assign}
       onUnplan={unplan}
       onDownload={download}
+      onDownloadPlan={downloadPlan}
       onReset={reset}
       saveButtonRefs={saveButtonRefs}
       assignButtonRefs={assignButtonRefs}
