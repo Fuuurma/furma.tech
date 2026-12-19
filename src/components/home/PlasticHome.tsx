@@ -27,6 +27,13 @@ import {
   type ContactLocation,
 } from "@/lib/contact-link";
 import { HOME_PROJECTS } from "@/lib/home-projects";
+import {
+  briefSpanInMessage,
+  clearBriefFromMessage,
+  insertBriefIntoMessage,
+  tryLetterBriefIdFromHash,
+  tryLetterBriefInsert,
+} from "@/lib/try-letter-brief";
 import { EASE_OUT_EXPO } from "@/lib/motion";
 import {
   buildHomeReelItems,
@@ -498,6 +505,11 @@ interface ContactLocationWithTried extends ContactLocation {
   tried?: string;
 }
 
+interface BriefView {
+  id: string;
+  overflow: boolean;
+}
+
 function focusRequestForFieldErrors(
   errors: Record<string, string>,
 ): ContactFocusRequest {
@@ -511,12 +523,16 @@ function ContactSlide({
   isActive,
   interest,
   tryWrite,
+  briefId,
   onInterestChange,
+  onBriefCleared,
 }: {
   isActive: boolean;
   interest: ContactInterest;
   tryWrite?: TryWrite;
+  briefId?: string;
   onInterestChange: (interest: ContactInterest) => void;
+  onBriefCleared: () => void;
 }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
     "idle",
@@ -540,6 +556,8 @@ function ContactSlide({
   const alertRef = useRef<HTMLParagraphElement>(null);
   const handledFocusRequest = useRef<ContactFocusRequest | null>(null);
   const seededTriedRef = useRef<Set<string>>(new Set());
+  const [briefView, setBriefView] = useState<BriefView | null>(null);
+  const [seenBriefId, setSeenBriefId] = useState<string | undefined>(briefId);
   const fieldsLocked = status === "sending";
   const interestProject = HOME_PROJECTS.find((p) => p.id === interest);
   const draft = contactLetterDraft(letter, interestProject);
@@ -548,6 +566,38 @@ function ContactSlide({
     setCopyInterest(interest);
     setCopyState({ kind: "idle" });
   }
+
+  if (seenBriefId !== briefId) {
+    setSeenBriefId(briefId);
+    const id = briefId;
+    const insert = id ? tryLetterBriefInsert(id) : null;
+    if (!id || !insert) {
+      setBriefView(null);
+    } else {
+      const result = insertBriefIntoMessage(letter.message, insert);
+      setBriefView({ id, overflow: result.overflow });
+      if (result.message !== letter.message) {
+        setLetter((current) => {
+          const applied = insertBriefIntoMessage(current.message, insert);
+          return applied.message === current.message
+            ? current
+            : { ...current, message: applied.message };
+        });
+        setFieldErrors((current) => {
+          if (!current.message) return current;
+          const next = { ...current };
+          delete next.message;
+          return next;
+        });
+        copyHandoff.invalidate();
+        setCopyState({ kind: "idle" });
+      }
+    }
+  }
+  const activeInsert = briefView ? tryLetterBriefInsert(briefView.id) : null;
+  const briefSpan = activeInsert
+    ? briefSpanInMessage(letter.message, activeInsert)
+    : null;
 
   function clearFieldError(field: string) {
     setFieldErrors((prev) => {
@@ -574,6 +624,24 @@ function ContactSlide({
     onInterestChange(briefInterest);
     clearFieldError("message");
     invalidateCopy();
+    setFocusRequest({ kind: "message" });
+  }
+
+  function handleClearBrief() {
+    if (!activeInsert || !briefSpan) return;
+    const insert = activeInsert;
+    setLetter((current) => {
+      const span = briefSpanInMessage(current.message, insert);
+      if (!span) return current;
+      const message = clearBriefFromMessage(current.message, span);
+      return message === current.message ? current : { ...current, message };
+    });
+    setBriefView(null);
+    setSeenBriefId(undefined);
+    copyHandoff.invalidate();
+    setCopyState({ kind: "idle" });
+    clearFieldError("message");
+    onBriefCleared();
     setFocusRequest({ kind: "message" });
   }
 
@@ -781,6 +849,28 @@ function ContactSlide({
                   onFieldChange={handleFieldChange}
                 />
 
+                {briefSpan ? (
+                  <div className="mt-3 flex flex-wrap items-start justify-between gap-3 border-t border-foreground/10 pt-3">
+                    <p className="m-0 max-w-[52ch] font-mono text-meta leading-relaxed text-foreground/70">
+                      The brief goes with the letter you send. It adds no
+                      storage beyond your draft.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleClearBrief}
+                      className="plastic-facts__link min-h-[44px] cursor-pointer py-1 font-mono text-meta uppercase tracking-[0.14em]"
+                    >
+                      Clear brief
+                    </button>
+                  </div>
+                ) : null}
+                {briefView?.overflow ? (
+                  <p role="status" className="plastic-field-error mt-3">
+                    There isn&apos;t room for the brief in a 2000-character
+                    letter. Make space, then add it again.
+                  </p>
+                ) : null}
+
                 {status === "error" && (
                   <>
                     <p
@@ -915,6 +1005,7 @@ export default function PlasticHome() {
   const [contactTryWrite, setContactTryWrite] = useState<
     TryWrite | undefined
   >();
+  const [contactBriefId, setContactBriefId] = useState<string | undefined>();
   const contactWasActive = useRef(false);
   const announcement = `Section ${activeIndex + 1} of ${TOTAL}: ${sectionLabel(activeIndex)}`;
 
@@ -952,6 +1043,7 @@ export default function PlasticHome() {
       let next = contactLocationUrl(wantedLocation, {
         contact: onContact,
         interest: onContact ? contactInterest : "all",
+        brief: onContact ? contactBriefId ?? null : null,
       });
       if (next === null) {
         const wanted = `${wantedLocation.pathname}${wantedLocation.search}${wantedLocation.hash}`;
@@ -960,13 +1052,14 @@ export default function PlasticHome() {
       }
       if (next !== null) window.history.replaceState(null, "", next);
     },
-    [contactInterest, contactTryWrite],
+    [contactBriefId, contactInterest, contactTryWrite],
   );
 
   const navigateToContact = useCallback(() => {
     preferContactFormFocus.current = true;
     setContactInterest("all");
     setContactTryWrite(undefined);
+    setContactBriefId(undefined);
     navigate(CONTACT_SECTION, { force: true, focus: true });
   }, [navigate]);
 
@@ -976,6 +1069,22 @@ export default function PlasticHome() {
       setContactInterest(parsed.data);
     }
   }, []);
+
+  const handleContactBriefCleared = useCallback(() => {
+    setContactBriefId(undefined);
+    if (typeof window === "undefined") return;
+    const current = {
+      pathname: window.location.pathname,
+      search: window.location.search,
+      hash: window.location.hash,
+    };
+    const next = contactLocationUrl(current, {
+      contact: true,
+      interest: contactInterest,
+      brief: null,
+    });
+    if (next !== null) window.history.replaceState(null, "", next);
+  }, [contactInterest]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -1030,6 +1139,7 @@ export default function PlasticHome() {
       if (!location.contact) {
         setContactInterest("all");
         setContactTryWrite(undefined);
+        setContactBriefId(undefined);
         return;
       }
       const tried =
@@ -1037,6 +1147,7 @@ export default function PlasticHome() {
       const write = tryWriteForTried(tried ?? "");
       setContactInterest(location.interest);
       setContactTryWrite(write);
+      setContactBriefId(tryLetterBriefIdFromHash(window.location.hash));
       preferContactFormFocus.current = true;
       navigate(CONTACT_SECTION, { force: true, focus: true });
     };
@@ -1177,7 +1288,9 @@ export default function PlasticHome() {
                     isActive={isActive}
                     interest={contactInterest}
                     tryWrite={contactTryWrite}
+                    briefId={contactBriefId}
                     onInterestChange={handleContactInterestChange}
+                    onBriefCleared={handleContactBriefCleared}
                   />
                 )}
                 {section.type === "footer" && (
