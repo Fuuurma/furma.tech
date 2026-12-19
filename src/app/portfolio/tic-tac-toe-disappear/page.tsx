@@ -10,11 +10,18 @@ import {
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
 import { BetaChallengeNote } from "@/components/portfolio/BetaChallengeNote";
-import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import {
+  PortfolioExampleContinuation,
+  TryWriteLink as SharedTryWriteLink,
+} from "@/components/portfolio/PortfolioExamples";
 import { TttHandout } from "@/components/portfolio/TttHandout";
 import { VanishingTurn } from "@/components/portfolio/VanishingTurn";
 import { liveUrlFor } from "@/lib/home-projects";
 import { getOgImageUrl } from "@/lib/metadata";
+import {
+  portfolioExampleFor,
+  type PortfolioExampleId,
+} from "@/lib/portfolio-examples";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/tic-tac-toe-disappear" },
@@ -73,6 +80,12 @@ const underneath = [
 
 const LIVE = liveUrlFor("tic-tac-toe");
 
+function TryWriteLink({ exampleId }: { exampleId: PortfolioExampleId }) {
+  const example = portfolioExampleFor(exampleId);
+  if (!example) return null;
+  return <SharedTryWriteLink example={example} />;
+}
+
 export default function TicTacToePage() {
   return (
     <ProjectLayout live={{ href: LIVE, label: "Play" }}>
@@ -108,6 +121,7 @@ export default function TicTacToePage() {
         <VanishingTurn />
         <TttHandout />
         <PortfolioExampleContinuation exampleId="tic-tac-toe" />
+        <TryWriteLink exampleId="tic-tac-toe" />
         <BetaChallengeNote productId="tic-tac-toe" />
       </ProjectSection>
 

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Palette, ScanLine, SlidersHorizontal } from "lucide-react";
-import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import {
+  PortfolioExampleContinuation,
+  TryWriteLink as SharedTryWriteLink,
+} from "@/components/portfolio/PortfolioExamples";
 import { QArtScanCheck } from "@/components/portfolio/QArtScanCheck";
 import { QArtPrintSheet } from "@/components/portfolio/QArtPrintSheet";
 import {
@@ -12,6 +15,10 @@ import {
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
 import { getOgImageUrl } from "@/lib/metadata";
+import {
+  portfolioExampleFor,
+  type PortfolioExampleId,
+} from "@/lib/portfolio-examples";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/qart" },
@@ -50,6 +57,12 @@ const features = [
   },
 ];
 
+function TryWriteLink({ exampleId }: { exampleId: PortfolioExampleId }) {
+  const example = portfolioExampleFor(exampleId);
+  if (!example) return null;
+  return <SharedTryWriteLink example={example} />;
+}
+
 export default function QArtPage() {
   return (
     <ProjectLayout>
@@ -78,6 +91,7 @@ export default function QArtPage() {
         <QArtScanCheck />
         <QArtPrintSheet />
         <PortfolioExampleContinuation exampleId="qart" />
+        <TryWriteLink exampleId="qart" />
       </ProjectSection>
 
       <ProjectSection variant="muted">

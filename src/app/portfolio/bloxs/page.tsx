@@ -3,7 +3,10 @@ import { BookOpen, Boxes, ShieldCheck } from "lucide-react";
 import { BloxsHero } from "@/components/heroes/BloxsHero";
 import { BloxsPieceSource } from "@/components/portfolio/BloxsPieceSource";
 import { BloxsProvenance } from "@/components/portfolio/BloxsProvenance";
-import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import {
+  PortfolioExampleContinuation,
+  TryWriteLink as SharedTryWriteLink,
+} from "@/components/portfolio/PortfolioExamples";
 import {
   ProjectLayout,
   ProjectHero,
@@ -13,6 +16,10 @@ import {
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
 import { getOgImageUrl } from "@/lib/metadata";
+import {
+  portfolioExampleFor,
+  type PortfolioExampleId,
+} from "@/lib/portfolio-examples";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/bloxs" },
@@ -51,6 +58,12 @@ const features = [
   },
 ];
 
+function TryWriteLink({ exampleId }: { exampleId: PortfolioExampleId }) {
+  const example = portfolioExampleFor(exampleId);
+  if (!example) return null;
+  return <SharedTryWriteLink example={example} />;
+}
+
 export default function BloxsPage() {
   return (
     <ProjectLayout>
@@ -86,6 +99,7 @@ export default function BloxsPage() {
         <BloxsProvenance />
         <BloxsPieceSource />
         <PortfolioExampleContinuation exampleId="bloxs" />
+        <TryWriteLink exampleId="bloxs" />
       </ProjectSection>
 
       <ProjectSection variant="muted">
