@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   BLOXS_PROVENANCE_SAMPLES,
   BLOXS_SAMPLE_DISCLAIMER,
   bloxsProvenanceById,
+  buildBloxsTakeaway,
+  createBloxsTakeawayCopyHandoff,
   type BloxsProvenanceRecord,
 } from "@/lib/bloxs-provenance";
 
@@ -32,10 +34,44 @@ const subscribe = () => () => {};
 const clientSnapshot = () => true;
 const serverSnapshot = () => false;
 
+type TakeawayCopyState =
+  | { kind: "idle" }
+  | { kind: "pending" }
+  | { kind: "copied" }
+  | { kind: "manual" };
+
 interface BloxsProvenanceViewProps {
   selectedId: string;
   hydrated: boolean;
   onSelect: (id: string) => void;
+}
+
+interface BloxsTakeawayCopyProps {
+  pieceName: string;
+  brief: string;
+  state: TakeawayCopyState;
+  onCopy: () => void;
+}
+
+function takeawayStatusText(state: TakeawayCopyState, pieceName: string): string {
+  if (state.kind === "pending") {
+    return "Copying the brief…";
+  }
+  if (state.kind === "copied") {
+    return `Copied the “${pieceName}” brief — paste it into a note or message.`;
+  }
+  if (state.kind === "manual") {
+    return "Copy failed — select the brief below and copy it by hand.";
+  }
+  return `Copies the on-screen record for “${pieceName}” as Markdown.`;
+}
+
+function reportBloxsTakeawayCopy(): void {
+  void import("@/lib/track-event")
+    .then(({ trackEvent }) => {
+      trackEvent("bloxs_takeaway_copy", { product: "bloxs" });
+    })
+    .catch(() => undefined);
 }
 
 export function BloxsProvenanceView({
@@ -104,6 +140,53 @@ export function BloxsProvenanceView({
   );
 }
 
+export function BloxsTakeawayCopy({
+  pieceName,
+  brief,
+  state,
+  onCopy,
+}: BloxsTakeawayCopyProps) {
+  return (
+    <div className="mt-6 border border-foreground/10">
+      <div className="p-5 md:p-6">
+        <p className="plastic-label m-0">Take the record with you</p>
+        <p className="plastic-paragraph m-0 mt-3 max-w-[62ch] text-foreground/80">
+          Copy the provenance record for “{pieceName}” as Markdown — the same
+          fields on screen, with the disclaimer that travels with it.
+        </p>
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+          <button
+            type="button"
+            onClick={onCopy}
+            disabled={state.kind === "pending"}
+            aria-label={`Copy the provenance brief for ${pieceName}`}
+            className={`${BUTTON_CLASS} disabled:cursor-not-allowed disabled:opacity-60`}
+          >
+            Copy brief
+          </button>
+          <p
+            role="status"
+            aria-live="polite"
+            className="m-0 min-w-0 flex-1 font-mono text-meta leading-relaxed text-foreground/70"
+          >
+            {takeawayStatusText(state, pieceName)}
+          </p>
+        </div>
+        {state.kind === "manual" ? (
+          <textarea
+            readOnly
+            rows={7}
+            value={brief}
+            onFocus={(event) => event.currentTarget.select()}
+            aria-label={`Copy the ${pieceName} brief from here`}
+            className="mt-4 block w-full resize-none border border-foreground/25 bg-transparent p-3 font-mono text-meta leading-relaxed text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function BloxsProvenance() {
   const hydrated = useSyncExternalStore(
     subscribe,
@@ -113,12 +196,53 @@ export function BloxsProvenance() {
   const [selectedId, setSelectedId] = useState(
     BLOXS_PROVENANCE_SAMPLES[0]?.id ?? "",
   );
+  const [handoff] = useState(() => createBloxsTakeawayCopyHandoff());
+  const [copyState, setCopyState] = useState<TakeawayCopyState>({
+    kind: "idle",
+  });
+
+  useEffect(() => () => handoff.invalidate(), [handoff]);
+
+  const selected = bloxsProvenanceById(selectedId);
+  const pieceName = selected?.piece ?? "";
+  const brief = buildBloxsTakeaway(selectedId);
+
+  const handleSelect = (id: string) => {
+    if (id === selectedId) {
+      return;
+    }
+    handoff.invalidate();
+    setCopyState({ kind: "idle" });
+    setSelectedId(id);
+  };
+
+  const handleCopy = () => {
+    const started = handoff.copy(selectedId, (outcome) => {
+      setCopyState({ kind: outcome.kind });
+      if (outcome.kind === "copied") {
+        reportBloxsTakeawayCopy();
+      }
+    });
+    if (started) {
+      setCopyState({ kind: "pending" });
+    }
+  };
 
   return (
-    <BloxsProvenanceView
-      selectedId={selectedId}
-      hydrated={hydrated}
-      onSelect={setSelectedId}
-    />
+    <>
+      <BloxsProvenanceView
+        selectedId={selectedId}
+        hydrated={hydrated}
+        onSelect={handleSelect}
+      />
+      {hydrated && brief !== null ? (
+        <BloxsTakeawayCopy
+          pieceName={pieceName}
+          brief={brief}
+          state={copyState}
+          onCopy={handleCopy}
+        />
+      ) : null}
+    </>
   );
 }
