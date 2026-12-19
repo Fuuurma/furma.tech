@@ -58,6 +58,7 @@ async function loadExamplesModules(): Promise<{
   const libName = `.portfolio-examples-lib-${suffix}.mjs`;
   const takeawayLibName = `.try-takeaway-lib-${suffix}.mjs`;
   const takeawayName = `.try-takeaway-view-${suffix}.mjs`;
+  const tryLinkName = `.try-link-stub-${suffix}.mjs`;
   const viewName = `.portfolio-examples-view-${suffix}.mjs`;
   const libFile = fileURLToPath(new URL(`./${libName}`, import.meta.url));
   const takeawayLibFile = fileURLToPath(
@@ -65,6 +66,9 @@ async function loadExamplesModules(): Promise<{
   );
   const takeawayFile = fileURLToPath(
     new URL(`./${takeawayName}`, import.meta.url),
+  );
+  const tryLinkFile = fileURLToPath(
+    new URL(`./${tryLinkName}`, import.meta.url),
   );
   const viewFile = fileURLToPath(new URL(`./${viewName}`, import.meta.url));
   const libSource = read("../src/lib/portfolio-examples.ts").replace(
@@ -113,12 +117,20 @@ async function loadExamplesModules(): Promise<{
     fileName: "TryTakeaway.tsx",
   }).outputText;
   writeFileSync(takeawayFile, takeawayTranspiled);
+  writeFileSync(
+    tryLinkFile,
+    "export function TryLink() { return null; }\n",
+  );
   const componentSource = read(
     "../src/components/portfolio/PortfolioExamples.tsx",
   )
     .replace(
       /from\s+"@\/lib\/portfolio-examples"/,
       `from "./${libName}"`,
+    )
+    .replace(
+      /from\s+"@\/components\/portfolio\/TryLink"/,
+      `from "./${tryLinkName}"`,
     )
     .replace(
       /from\s+"@\/components\/portfolio\/TryTakeaway"/,
@@ -143,6 +155,7 @@ async function loadExamplesModules(): Promise<{
     rmSync(libFile, { force: true });
     rmSync(takeawayLibFile, { force: true });
     rmSync(takeawayFile, { force: true });
+    rmSync(tryLinkFile, { force: true });
     rmSync(viewFile, { force: true });
   }
 }
@@ -369,7 +382,7 @@ test("the action verbs sit on the work list's name inset at both widths", async 
   );
   const anchors = [
     ...markup.matchAll(/<a\b[^>]*class="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
-  ];
+  ].filter((anchor) => (anchor[1] ?? "").includes("grid-cols-["));
   assert.equal(anchors.length, 6);
   for (const anchor of anchors) {
     const tokens = (anchor[1] ?? "").split(/\s+/);
@@ -400,7 +413,11 @@ test("the rendered index navigation names and links the six examples in order", 
     /id="portfolio-examples-title"[^>]*>Try an example</,
   );
   assert.match(markup, /Local examples, not live products\./);
-  assert.equal(markup.match(/<a\b/g)?.length, 6);
+  assert.equal(
+    markup.match(/<a\b/g)?.length,
+    12,
+    "six example links plus six letter doors",
+  );
   assert.equal(
     markup.match(/<button\b/g)?.length,
     6,
@@ -412,7 +429,7 @@ test("the rendered index navigation names and links the six examples in order", 
     ...markup.matchAll(
       /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
     ),
-  ];
+  ].filter((anchor) => (anchor[1] ?? "").startsWith("/portfolio/"));
   assert.equal(anchors.length, 6);
   for (const [index, expected] of ORDER.entries()) {
     const anchor = anchors[index];

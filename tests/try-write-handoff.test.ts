@@ -124,9 +124,13 @@ async function loadModules(): Promise<{ lib: ExamplesLib; view: ExamplesView }> 
   const suffix = `${process.pid}-${++moduleCounter}`;
   const libName = `.try-write-handoff-lib-${suffix}.mjs`;
   const stubName = `.try-write-handoff-stub-${suffix}.mjs`;
+  const tryLinkStubName = `.try-write-handoff-try-link-stub-${suffix}.mjs`;
   const viewName = `.try-write-handoff-view-${suffix}.mjs`;
   const libFile = fileURLToPath(new URL(`./${libName}`, import.meta.url));
   const stubFile = fileURLToPath(new URL(`./${stubName}`, import.meta.url));
+  const tryLinkStubFile = fileURLToPath(
+    new URL(`./${tryLinkStubName}`, import.meta.url),
+  );
   const viewFile = fileURLToPath(new URL(`./${viewName}`, import.meta.url));
   const libSource = read("src/lib/portfolio-examples.ts").replace(
     /from\s+"\.\/home-projects"/,
@@ -140,12 +144,20 @@ async function loadModules(): Promise<{ lib: ExamplesLib; view: ExamplesView }> 
     stubFile,
     "export function TryTakeaway() { return null; }\n",
   );
+  writeFileSync(
+    tryLinkStubFile,
+    "export function TryLink() { return null; }\n",
+  );
   const viewSource = read(
     "src/components/portfolio/PortfolioExamples.tsx",
   )
     .replace(
       /from\s+"@\/lib\/portfolio-examples"/,
       `from "./${libName}"`,
+    )
+    .replace(
+      /from\s+"@\/components\/portfolio\/TryLink"/,
+      `from "./${tryLinkStubName}"`,
     )
     .replace(
       /from\s+"@\/components\/portfolio\/TryTakeaway"/,
@@ -162,6 +174,7 @@ async function loadModules(): Promise<{ lib: ExamplesLib; view: ExamplesView }> 
   } finally {
     rmSync(libFile, { force: true });
     rmSync(stubFile, { force: true });
+    rmSync(tryLinkStubFile, { force: true });
     rmSync(viewFile, { force: true });
   }
 }
