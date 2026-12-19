@@ -1,0 +1,114 @@
+.try-proof-sheet {
+  display: none;
+}
+
+@media print {
+  body:has(.try-proof-sheet) {
+    display: block;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  body:has(.try-proof-sheet) .try-packet {
+    padding: 0;
+    border-top: 0;
+    background: none;
+  }
+
+  body:has(.try-proof-sheet)
+    *:not(.try-proof-sheet):not(.try-proof-sheet *):not(:has(.try-proof-sheet)) {
+    display: none !important;
+  }
+
+  .try-proof-sheet {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 176mm;
+    margin: 0 auto;
+    padding: 0;
+    color: #000;
+    background: #fff;
+    font-family: var(--font-mono), monospace;
+    font-size: 9pt;
+    line-height: 1.5;
+  }
+
+  .try-proof-sheet__kicker {
+    margin: 0 0 1.5mm;
+    font-size: 8pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #444;
+  }
+
+  .try-proof-sheet__title {
+    margin: 0;
+    font-family: var(--font-sans), sans-serif;
+    font-size: 20pt;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: #000;
+  }
+
+  .try-proof-sheet__lede {
+    margin: 1.5mm 0 0;
+    font-size: 9pt;
+    color: #444;
+  }
+
+  .try-proof-sheet__entries {
+    list-style: none;
+    margin: 6mm 0 0;
+    padding: 0;
+  }
+
+  .try-proof-sheet__entry {
+    padding: 2.4mm 0;
+    border-top: 0.3pt solid #bbb;
+    break-inside: avoid;
+  }
+
+  .try-proof-sheet__entry:last-child {
+    border-bottom: 0.3pt solid #bbb;
+  }
+
+  .try-proof-sheet__entry p {
+    margin: 0;
+  }
+
+  .try-proof-sheet__name {
+    font-size: 10.5pt;
+    font-weight: 600;
+    color: #000;
+  }
+
+  .try-proof-sheet__status {
+    font-weight: 400;
+    color: #555;
+  }
+
+  .try-proof-sheet__line {
+    margin-top: 0.8mm;
+    font-size: 8.5pt;
+    color: #333;
+  }
+
+  .try-proof-sheet__url {
+    margin-top: 0.8mm;
+    font-size: 8pt;
+    color: #000;
+    overflow-wrap: anywhere;
+  }
+
+  .try-proof-sheet__footer {
+    margin: 5mm 0 0;
+    padding-top: 2mm;
+    border-top: 0.3pt solid #bbb;
+    font-size: 8pt;
+    color: #555;
+  }
+}

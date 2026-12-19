@@ -3,6 +3,33 @@ import { portfolioExampleFor } from "./portfolio-examples";
 
 const SITE_ORIGIN = "https://furma.tech";
 
+export interface ProofSheetEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly status: string;
+  readonly exampleAction: string | null;
+  readonly caseUrl: string;
+}
+
+export function buildProofSheet(
+  productIds: readonly string[],
+): ProofSheetEntry[] {
+  const selected = new Set(productIds);
+  const entries: ProofSheetEntry[] = [];
+  for (const project of HOME_PROJECTS) {
+    if (!selected.has(project.id)) continue;
+    const example = portfolioExampleFor(project.id);
+    entries.push({
+      id: project.id,
+      name: project.name,
+      status: project.status,
+      exampleAction: example?.action ?? null,
+      caseUrl: `${SITE_ORIGIN}${project.href}`,
+    });
+  }
+  return entries;
+}
+
 export function buildTryPacket(productIds: readonly string[]): string {
   const selected = new Set(productIds);
   const lines = [

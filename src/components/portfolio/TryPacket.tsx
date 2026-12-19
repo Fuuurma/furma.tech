@@ -3,10 +3,51 @@
 import { useState } from "react";
 import { HOME_PROJECTS } from "@/lib/home-projects";
 import { trackEvent } from "@/lib/track-event";
-import { buildTryPacket } from "@/lib/try-packet";
+import { buildProofSheet, buildTryPacket } from "@/lib/try-packet";
+
+interface TryProofSheetProps {
+  entries: ReturnType<typeof buildProofSheet>;
+}
+
+export function TryProofSheet({ entries }: TryProofSheetProps) {
+  if (entries.length === 0) return null;
+  return (
+    <div className="try-proof-sheet" aria-hidden="true">
+      <p className="try-proof-sheet__kicker">Furma.tech — proof sheet</p>
+      <p className="try-proof-sheet__title">
+        {entries.length === 1 ? "One product" : `${entries.length} products`},{" "}
+        one page.
+      </p>
+      <p className="try-proof-sheet__lede">
+        The shortlist ticked on furma.tech/portfolio, kept to a single sheet.
+      </p>
+      <ol className="try-proof-sheet__entries">
+        {entries.map((entry, index) => (
+          <li key={entry.id} className="try-proof-sheet__entry">
+            <p className="try-proof-sheet__name">
+              {index + 1}. {entry.name}
+              <span className="try-proof-sheet__status">
+                {" — "}
+                {entry.status}
+              </span>
+            </p>
+            {entry.exampleAction ? (
+              <p className="try-proof-sheet__line">
+                Try the example: {entry.exampleAction}
+              </p>
+            ) : null}
+            <p className="try-proof-sheet__url">{entry.caseUrl}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="try-proof-sheet__footer">furma.tech/portfolio</p>
+    </div>
+  );
+}
 
 export function TryPacket() {
   const [selected, setSelected] = useState<readonly string[]>([]);
+  const entries = buildProofSheet(selected);
 
   const toggle = (id: string) => {
     setSelected((current) =>
@@ -31,10 +72,22 @@ export function TryPacket() {
     trackEvent("try_packet_download", { count: selected.length });
   };
 
+  const printProofSheet = () => {
+    if (entries.length === 0) return;
+    try {
+      trackEvent("proof_sheet_print", {
+        count: entries.length,
+        ids: entries.map((entry) => entry.id),
+      });
+    } catch {
+    }
+    window.print();
+  };
+
   return (
     <section
       aria-labelledby="try-packet-title"
-      className="relative z-[2] border-t border-foreground/10 bg-background px-6 py-5 md:px-12 md:py-6"
+      className="try-packet relative z-[2] border-t border-foreground/10 bg-background px-6 py-5 md:px-12 md:py-6"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <p id="try-packet-title" className="plastic-label m-0">
@@ -77,12 +130,21 @@ export function TryPacket() {
         >
           Download try-packet.md
         </button>
+        <button
+          type="button"
+          onClick={printProofSheet}
+          disabled={selected.length === 0}
+          className="plastic-cta disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Print proof sheet
+        </button>
         <p className="m-0 font-mono text-meta text-foreground/60">
           {selected.length === 0
             ? "Nothing ticked yet."
             : `${selected.length} ${selected.length === 1 ? "product" : "products"} ticked.`}
         </p>
       </div>
+      <TryProofSheet entries={entries} />
     </section>
   );
 }
