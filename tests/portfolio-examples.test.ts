@@ -58,6 +58,7 @@ async function loadExamplesModules(): Promise<{
   const libName = `.portfolio-examples-lib-${suffix}.mjs`;
   const takeawayLibName = `.try-takeaway-lib-${suffix}.mjs`;
   const takeawayName = `.try-takeaway-view-${suffix}.mjs`;
+  const tryLinkName = `.try-link-stub-${suffix}.mjs`;
   const viewName = `.portfolio-examples-view-${suffix}.mjs`;
   const libFile = fileURLToPath(new URL(`./${libName}`, import.meta.url));
   const takeawayLibFile = fileURLToPath(
@@ -65,6 +66,9 @@ async function loadExamplesModules(): Promise<{
   );
   const takeawayFile = fileURLToPath(
     new URL(`./${takeawayName}`, import.meta.url),
+  );
+  const tryLinkFile = fileURLToPath(
+    new URL(`./${tryLinkName}`, import.meta.url),
   );
   const viewFile = fileURLToPath(new URL(`./${viewName}`, import.meta.url));
   const libSource = read("../src/lib/portfolio-examples.ts").replace(
@@ -113,12 +117,17 @@ async function loadExamplesModules(): Promise<{
     fileName: "TryTakeaway.tsx",
   }).outputText;
   writeFileSync(takeawayFile, takeawayTranspiled);
+  writeFileSync(tryLinkFile, "export function TryLink() { return null; }\n");
   const componentSource = read(
     "../src/components/portfolio/PortfolioExamples.tsx",
   )
     .replace(
       /from\s+"@\/lib\/portfolio-examples"/,
       `from "./${libName}"`,
+    )
+    .replace(
+      /from\s+"@\/components\/portfolio\/TryLink"/,
+      `from "./${tryLinkName}"`,
     )
     .replace(
       /from\s+"@\/components\/portfolio\/TryTakeaway"/,
@@ -143,6 +152,7 @@ async function loadExamplesModules(): Promise<{
     rmSync(libFile, { force: true });
     rmSync(takeawayLibFile, { force: true });
     rmSync(takeawayFile, { force: true });
+    rmSync(tryLinkFile, { force: true });
     rmSync(viewFile, { force: true });
   }
 }
