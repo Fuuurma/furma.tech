@@ -15,6 +15,17 @@ export function briefFor(projectId: string): string | null {
   return lines.join("\n");
 }
 
+export function tryLetterBriefHref(projectId: string): string | null {
+  if (!projectId || projectId.length > 64 || briefFor(projectId) === null) {
+    return null;
+  }
+  const params = new URLSearchParams();
+  params.set("interest", projectId);
+  params.set("tried", projectId);
+  params.set("brief", projectId);
+  return `/#contact?${params.toString()}`;
+}
+
 export interface TryTakeawayClipboard {
   writeText(text: string): Promise<void>;
 }
