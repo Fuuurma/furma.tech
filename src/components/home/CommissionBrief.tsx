@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { ContactInterest } from "@/lib/contact-link";
 import {
   composeCommissionBrief,
   type CommissionBrief as CommissionBriefValue,
 } from "@/lib/commission-brief";
+import { commissionHandoffFromHash } from "@/lib/fit-check-commission-handoff";
 import {
   PORTFOLIO_EXAMPLES,
   portfolioExampleFor,
@@ -28,6 +29,16 @@ export function CommissionBrief({
   const [usedInterest, setUsedInterest] = useState<ContactInterest | null>(
     null,
   );
+
+  useEffect(() => {
+    const read = () => {
+      const handoff = commissionHandoffFromHash(window.location.hash);
+      if (!handoff) return;
+      setGoal((current) => (current === "" ? handoff.goal : current));
+      setProofId((current) => (current === "" ? handoff.proofId : current));
+    };
+    read();
+  }, []);
 
   const composed: CommissionBriefValue | null = useMemo(
     () =>
@@ -67,7 +78,7 @@ export function CommissionBrief({
     : null;
 
   return (
-    <div className="plastic-letter__field">
+    <div>
       <div className="plastic-letter__field">
         <label htmlFor="commission-goal" className="plastic-letter__label">
           What are you making
