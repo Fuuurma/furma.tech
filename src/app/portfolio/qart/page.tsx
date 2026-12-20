@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Palette, ScanLine, SlidersHorizontal } from "lucide-react";
-import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import { PortfolioExampleContinuation, TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import { QArtScanCheck } from "@/components/portfolio/QArtScanCheck";
 import { QArtPrintSheet } from "@/components/portfolio/QArtPrintSheet";
 import {
@@ -78,6 +78,7 @@ export default function QArtPage() {
         <QArtScanCheck />
         <QArtPrintSheet />
         <PortfolioExampleContinuation exampleId="qart" />
+        <TryWriteLink exampleId="qart" />
       </ProjectSection>
 
       <ProjectSection variant="muted">

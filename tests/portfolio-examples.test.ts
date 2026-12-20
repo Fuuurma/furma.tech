@@ -493,28 +493,13 @@ test("each rendered continuation points to the next example or back to the index
     const anchors = [
       ...markup.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
     ];
-    assert.equal(anchors.length, 2);
+    assert.equal(anchors.length, 1);
     const next = anchors[0];
-    const write = anchors[1];
     assert.ok(next, `${entry.projectId} must render one continuation link`);
-    assert.ok(write, `${entry.projectId} must render one write link`);
     assert.equal(next[1], entry.href);
     const text = next[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     assert.ok(text.includes(entry.name), `continuation names ${entry.name}`);
     assert.ok(text.includes(entry.action), `continuation names ${entry.action}`);
-    assert.equal(
-      write[1].replace(/&amp;/g, "&"),
-      `/#contact?interest=${entry.projectId}&tried=${entry.projectId}`,
-    );
-    const writeText = write[2]
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    const currentName = ORDER.find(
-      (item) => item.id === entry.projectId,
-    )?.name;
-    assert.ok(currentName);
-    assert.match(writeText, new RegExp(`Write about ${currentName}`));
   }
   const returnMarkup = renderToStaticMarkup(
     createElement(components.PortfolioExampleContinuation, {
@@ -524,7 +509,7 @@ test("each rendered continuation points to the next example or back to the index
   const returnAnchors = [
     ...returnMarkup.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
   ];
-  assert.equal(returnAnchors.length, 2);
+  assert.equal(returnAnchors.length, 1);
   const returnAnchor = returnAnchors[0];
   assert.ok(returnAnchor);
   assert.equal(returnAnchor[1], "/portfolio#examples");
@@ -534,12 +519,6 @@ test("each rendered continuation points to the next example or back to the index
     .trim();
   assert.match(returnText, /back/i);
   assert.match(returnText, /examples/i);
-  const returnWrite = returnAnchors[1];
-  assert.ok(returnWrite);
-  assert.equal(
-    returnWrite[1].replace(/&amp;/g, "&"),
-    "/#contact?interest=putarenfe&tried=putarenfe",
-  );
 
   const nonExamples = [
     ...HOME_PROJECTS.filter(
@@ -641,7 +620,7 @@ test("each case page provides one example target with scroll margin and its cont
     const source = read(page.path);
     assert.match(
       source,
-      /import \{ PortfolioExampleContinuation \} from "@\/components\/portfolio\/PortfolioExamples";/,
+      /import \{ PortfolioExampleContinuation, TryWriteLink \} from "@\/components\/portfolio\/PortfolioExamples";/,
     );
     assert.equal(
       source.match(/id="example"/g)?.length,
