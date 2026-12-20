@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ProjectFilm } from "@/components/ui/project/ProjectFilm";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { ShowcaseCircuit } from "@/components/showcase/ShowcaseCircuit";
 import { SplitReveal } from "@/components/motion/SplitReveal";
 import { PROJECT_HERO_MAP } from "@/lib/project-heroes";
 import { HOME_PROJECTS } from "@/lib/home-projects";
@@ -54,6 +55,8 @@ export default function ShowcasePage() {
           </div>
         </div>
       </section>
+
+      <ShowcaseCircuit />
 
       <section aria-label="Products">
         <ul className="max-w-[1280px] mx-auto px-6 md:px-12 py-10 md:py-14 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-14 list-none m-0">
