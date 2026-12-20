@@ -3,7 +3,7 @@ import { BookOpen, Boxes, ShieldCheck } from "lucide-react";
 import { BloxsHero } from "@/components/heroes/BloxsHero";
 import { BloxsPieceSource } from "@/components/portfolio/BloxsPieceSource";
 import { BloxsProvenance } from "@/components/portfolio/BloxsProvenance";
-import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import { PortfolioExampleContinuation, TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import {
   ProjectLayout,
   ProjectHero,
@@ -86,6 +86,7 @@ export default function BloxsPage() {
         <BloxsProvenance />
         <BloxsPieceSource />
         <PortfolioExampleContinuation exampleId="bloxs" />
+        <TryWriteLink exampleId="bloxs" />
       </ProjectSection>
 
       <ProjectSection variant="muted">

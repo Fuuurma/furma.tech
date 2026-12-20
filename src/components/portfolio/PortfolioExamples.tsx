@@ -1,7 +1,6 @@
 import {
   PORTFOLIO_EXAMPLES,
   portfolioExampleFor,
-  type PortfolioExample,
   type PortfolioExampleId,
 } from "@/lib/portfolio-examples";
 import { TryLink } from "@/components/portfolio/TryLink";
@@ -75,7 +74,9 @@ export function triedLineMessage(message: string, line: string): string {
   return message ? `${line}\n\n${message}` : line;
 }
 
-export function TryWriteLink({ example }: { example: PortfolioExample }) {
+export function TryWriteLink({ exampleId }: { exampleId: string }) {
+  const example = portfolioExampleFor(exampleId);
+  if (!example) return null;
   const write = buildTryWrite(example);
   if (!write) return null;
 
@@ -167,7 +168,6 @@ export function PortfolioExampleContinuation({
           {example.next.label}
           <span aria-hidden="true">→</span>
         </a>
-        <TryWriteLink example={example} />
       </p>
       <TryLink
         projectId={example.projectId}
