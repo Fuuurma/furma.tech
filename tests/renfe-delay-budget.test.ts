@@ -15,6 +15,7 @@ import {
   type ObservationSource,
   type RouteStopInput,
 } from "../src/lib/renfe-measurement.ts";
+import * as delayBudgetModule from "../src/lib/renfe-delay-budget.ts";
 import {
   clampDelayBudgetMinutes,
   DEFAULT_DELAY_BUDGET_MINUTES,
@@ -247,6 +248,7 @@ async function loadComponent(): Promise<{
     onNextDay: (checked: boolean) => void;
     onSource: (source: ObservationSource) => void;
     onBudget?: (minutes: number) => void;
+    delayBudget?: typeof delayBudgetModule | null;
     onStopObserved?: (index: number, value: string) => void;
     onStopSource?: (index: number, source: ObservationSource) => void;
     onRouteFrom?: (stopId: string) => void;
@@ -290,6 +292,7 @@ async function loadComponent(): Promise<{
         onNextDay: (checked: boolean) => void;
         onSource: (source: ObservationSource) => void;
         onBudget?: (minutes: number) => void;
+        delayBudget?: typeof delayBudgetModule | null;
         onStopObserved?: (index: number, value: string) => void;
         onStopSource?: (index: number, source: ObservationSource) => void;
         onRouteFrom?: (stopId: string) => void;
@@ -305,6 +308,7 @@ async function loadComponent(): Promise<{
 function renderView(
   view: Awaited<ReturnType<typeof loadComponent>>["RenfeMeasurementView"],
   state: MeasurementState,
+  delayBudget: typeof delayBudgetModule | null = delayBudgetModule,
 ): string {
   return renderToStaticMarkup(
     createElement(view, {
@@ -315,6 +319,7 @@ function renderView(
       onNextDay: () => {},
       onSource: () => {},
       onBudget: () => {},
+      delayBudget,
       onStopObserved: () => {},
       onStopSource: () => {},
       onRouteFrom: () => {},
@@ -336,18 +341,33 @@ const ROUTE_STATE: MeasurementState = {
 };
 
 test("the route result offers a labelled range budget control beside the verdict", async () => {
-  assert.match(
-    component,
-    /import type \{ DelayBudgetVerdict \} from "#renfe-delay-budget"/,
-  );
-  assert.match(component, /budgetVerdictFor\(route,/);
   const { RenfeMeasurementView } = await loadComponent();
   const markup = renderView(RenfeMeasurementView, ROUTE_STATE);
   assert.match(markup, /<label[^>]*for="renfe-delay-budget"[^>]*>\s*Delay budget/);
   assert.match(markup, /<input[^>]*id="renfe-delay-budget"[^>]*type="range"/);
-  assert.match(markup, /<input[^>]*min="0"[^>]*max="60"[^>]*step="1"/);
+  assert.match(
+    markup,
+    new RegExp(
+      `<input[^>]*min="${MIN_DELAY_BUDGET_MINUTES}"[^>]*max="${MAX_DELAY_BUDGET_MINUTES}"[^>]*step="1"`,
+    ),
+  );
+  assert.match(markup, new RegExp(`>${DEFAULT_DELAY_BUDGET_MINUTES} min<`));
   assert.match(markup, /aria-live="polite"/);
-  assert.match(markup, /15 min/);
+});
+
+test("the component consumes the pure budget module instead of mirroring its rule", () => {
+  assert.match(component, /import\("@\/lib\/renfe-delay-budget"\)/);
+  assert.match(component, /delayBudget\.evaluateDelayBudget\(route, requestedBudget\)/);
+  assert.doesNotMatch(component, /budgetVerdictFor|clampBudgetMinutes/);
+  assert.doesNotMatch(component, /#renfe-delay-budget/);
+});
+
+test("before the budget module resolves the slider renders with an empty verdict line", async () => {
+  const { RenfeMeasurementView } = await loadComponent();
+  const markup = renderView(RenfeMeasurementView, ROUTE_STATE, null);
+  assert.match(markup, /<input[^>]*id="renfe-delay-budget"[^>]*type="range"/);
+  assert.match(markup, />15 min</);
+  assert.doesNotMatch(markup, /route holds|cannot be judged|over budget/);
 });
 
 test("the rendered budget verdict names the breaking stop or the unknown gap", async () => {
