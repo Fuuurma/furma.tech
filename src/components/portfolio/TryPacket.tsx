@@ -1,9 +1,81 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HOME_PROJECTS } from "@/lib/home-projects";
 import { trackEvent } from "@/lib/track-event";
 import { buildProofSheet, buildTryPacket } from "@/lib/try-packet";
+
+const SHORTLIST_STORAGE_KEY = "furma-portfolio-shortlist";
+const SHORTLIST_CHANGE_EVENT = "furma:portfolio-shortlist-change";
+const SHORTLIST_HASH_PREFIX = "#shortlist=";
+const SHORTLIST_MAX_PAYLOAD = 256;
+
+const SHORTLIST_HOME_IDS = new Set(
+  HOME_PROJECTS.map((project) => project.id),
+);
+
+function normalizeShortlistIds(ids: readonly unknown[]): string[] {
+  const wanted = new Set<string>();
+  for (const id of ids) {
+    if (typeof id === "string" && SHORTLIST_HOME_IDS.has(id)) wanted.add(id);
+  }
+  return HOME_PROJECTS.map((project) => project.id).filter((id) =>
+    wanted.has(id),
+  );
+}
+
+function decodeShortlistHashIds(hash: string): string[] | null {
+  if (typeof hash !== "string") return null;
+  const hashAt = hash.indexOf("#");
+  if (hashAt < 0) return null;
+  const fragment = hash.slice(hashAt);
+  if (!fragment.startsWith(SHORTLIST_HASH_PREFIX)) return null;
+  const payload = fragment.slice(SHORTLIST_HASH_PREFIX.length);
+  if (!payload || payload.length > SHORTLIST_MAX_PAYLOAD) return null;
+  let parts: string[];
+  try {
+    parts = payload.split(",").map((part) => decodeURIComponent(part));
+  } catch {
+    return null;
+  }
+  const ids = normalizeShortlistIds(parts);
+  return ids.length === 0 ? null : ids;
+}
+
+function readStoredShortlist(): string[] {
+  try {
+    const raw = window.localStorage.getItem(SHORTLIST_STORAGE_KEY);
+    if (typeof raw !== "string" || raw.length === 0) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      !Array.isArray(parsed) ||
+      !parsed.every((item) => typeof item === "string")
+    ) {
+      return [];
+    }
+    return normalizeShortlistIds(parsed);
+  } catch {
+    return [];
+  }
+}
+
+function persistShortlist(ids: readonly string[]): void {
+  const normalized = normalizeShortlistIds(ids);
+  try {
+    if (normalized.length === 0) {
+      window.localStorage.removeItem(SHORTLIST_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(SHORTLIST_STORAGE_KEY, JSON.stringify(normalized));
+    }
+  } catch {
+  }
+  try {
+    window.dispatchEvent(
+      new CustomEvent(SHORTLIST_CHANGE_EVENT, { detail: normalized }),
+    );
+  } catch {
+  }
+}
 
 interface TryProofSheetProps {
   entries: ReturnType<typeof buildProofSheet>;
@@ -47,7 +119,28 @@ export function TryProofSheet({ entries }: TryProofSheetProps) {
 
 export function TryPacket() {
   const [selected, setSelected] = useState<readonly string[]>([]);
+  const [sharedIds, setSharedIds] = useState<readonly string[] | null>(null);
+  const initialWriteSkipped = useRef(true);
   const entries = buildProofSheet(selected);
+
+  useEffect(() => {
+    const restore = () => {
+      const fromHash = decodeShortlistHashIds(window.location.hash);
+      const ids = fromHash ?? readStoredShortlist();
+      persistShortlist(ids);
+      if (fromHash) setSharedIds(ids);
+      if (ids.length > 0) setSelected(ids);
+    };
+    restore();
+  }, []);
+
+  useEffect(() => {
+    if (initialWriteSkipped.current) {
+      initialWriteSkipped.current = false;
+      return;
+    }
+    persistShortlist(selected);
+  }, [selected]);
 
   const toggle = (id: string) => {
     setSelected((current) =>
@@ -97,6 +190,27 @@ export function TryPacket() {
           Tick products, download one Markdown file.
         </p>
       </div>
+      {sharedIds === null ? null : (
+        <div
+          role="status"
+          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border border-foreground/20 px-3 py-2"
+        >
+          <p className="m-0 font-mono text-meta text-foreground/75">
+            A colleague shared this shortlist —{" "}
+            {HOME_PROJECTS.filter((project) => sharedIds.includes(project.id))
+              .map((project) => project.name)
+              .join(", ")}
+            .
+          </p>
+          <button
+            type="button"
+            onClick={() => setSharedIds(null)}
+            className="inline-flex min-h-[44px] cursor-pointer items-center font-mono text-meta uppercase tracking-[0.14em] text-foreground/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       <ul className="m-0 mt-3 flex list-none flex-col p-0">
         {HOME_PROJECTS.map((project) => (
           <li
