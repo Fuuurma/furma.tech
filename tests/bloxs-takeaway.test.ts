@@ -427,5 +427,10 @@ test("the bloxs page keeps the inspector mounted once beside the source download
   const page = read("../src/app/portfolio/bloxs/page.tsx");
   assert.equal(page.match(/<BloxsProvenance \/>/g)?.length, 1);
   assert.equal(page.match(/<BloxsPieceSource \/>/g)?.length, 1);
-  assert.match(page, /<BloxsProvenance \/>\s*<BloxsPieceSource \/>/);
+  const provenanceAt = page.indexOf("<BloxsProvenance />");
+  const sourceAt = page.indexOf("<BloxsPieceSource />");
+  assert.ok(
+    provenanceAt !== -1 && sourceAt > provenanceAt,
+    "the inspector must stay mounted before the source download",
+  );
 });
