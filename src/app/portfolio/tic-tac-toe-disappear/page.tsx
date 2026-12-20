@@ -10,7 +10,7 @@ import {
   ProjectCTA,
 } from "@/components/ui/ProjectLayout";
 import { BetaChallengeNote } from "@/components/portfolio/BetaChallengeNote";
-import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import { PortfolioExampleContinuation, TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import { TttHandout } from "@/components/portfolio/TttHandout";
 import { VanishingTurn } from "@/components/portfolio/VanishingTurn";
 import { liveUrlFor } from "@/lib/home-projects";
@@ -108,6 +108,7 @@ export default function TicTacToePage() {
         <VanishingTurn />
         <TttHandout />
         <PortfolioExampleContinuation exampleId="tic-tac-toe" />
+        <TryWriteLink exampleId="tic-tac-toe" />
         <BetaChallengeNote productId="tic-tac-toe" />
       </ProjectSection>
 

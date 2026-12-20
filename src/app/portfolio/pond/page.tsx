@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PondHero } from "@/components/heroes/PondHero";
-import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import { PortfolioExampleContinuation, TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import { PondPreview } from "@/components/portfolio/PondPreview";
 import { PondOwnNote } from "@/components/portfolio/PondOwnNote";
 import {
@@ -59,6 +59,7 @@ export default function PondPage() {
         <PondPreview />
         <PondOwnNote />
         <PortfolioExampleContinuation exampleId="pond" />
+        <TryWriteLink exampleId="pond" />
       </ProjectSection>
 
       <ProjectSection variant="muted">

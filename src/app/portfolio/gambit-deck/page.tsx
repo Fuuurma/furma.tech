@@ -4,7 +4,7 @@ import { GambitDeckHero } from "@/components/heroes/GambitDeckHero";
 import { BetaChallengeNote } from "@/components/portfolio/BetaChallengeNote";
 import { GambitRuleSheet } from "@/components/portfolio/GambitRuleSheet";
 import { GambitTurn } from "@/components/portfolio/GambitTurn";
-import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import { PortfolioExampleContinuation, TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import {
   ProjectLayout,
   ProjectHero,
@@ -101,6 +101,7 @@ export default function GambitDeckPage() {
         <GambitTurn />
         <GambitRuleSheet />
         <PortfolioExampleContinuation exampleId="gambit-deck" />
+        <TryWriteLink exampleId="gambit-deck" />
         <BetaChallengeNote productId="gambit-deck" />
       </ProjectSection>
 

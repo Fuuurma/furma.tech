@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PortfolioExampleContinuation } from "@/components/portfolio/PortfolioExamples";
+import { PortfolioExampleContinuation, TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import { RenfeMeasurement } from "@/components/portfolio/RenfeMeasurement";
 import { RenfeOwnTimes } from "@/components/portfolio/RenfeOwnTimes";
 import {
@@ -50,6 +50,7 @@ export default function RenfePage() {
         <RenfeMeasurement />
         <RenfeOwnTimes />
         <PortfolioExampleContinuation exampleId="putarenfe" />
+        <TryWriteLink exampleId="putarenfe" />
       </ProjectSection>
 
       <ProjectSection variant="muted">

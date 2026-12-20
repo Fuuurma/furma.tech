@@ -92,7 +92,7 @@ interface ExamplesView {
   PortfolioExampleContinuation: (props: {
     exampleId: string;
   }) => React.ReactNode;
-  TryWriteLink: (props: { example: Example }) => React.ReactNode;
+  TryWriteLink: (props: { exampleId: string }) => React.ReactNode;
   buildTryWrite: (example: { projectId: string }) => TryWrite | undefined;
   tryWriteForTried: (tried: string) => TryWrite | undefined;
   tryWriteHref: (write: TryWrite) => string;
@@ -229,6 +229,27 @@ test("the continuation mounts the write link for every advertised example", asyn
     );
     assert.equal(view.tryWriteForTried(expected.id)?.line, write.line);
 
+    // Direct TryWriteLink render with new exampleId prop
+    const writeMarkup = renderToStaticMarkup(
+      createElement(view.TryWriteLink, { exampleId: expected.id }),
+    );
+    const writeAnchors = anchorsIn(writeMarkup);
+    assert.equal(
+      writeAnchors.length,
+      1,
+      `${expected.id} must render exactly one write anchor`,
+    );
+    const writeAnchor = writeAnchors[0];
+    assert.ok(writeAnchor);
+    assert.equal(
+      writeAnchor[1].replace(/&amp;/g, "&"),
+      `/#contact?interest=${expected.id}&tried=${expected.id}`,
+    );
+    const writeText = plainText(writeAnchor[2]);
+    assert.ok(writeText.includes(`Write about ${expected.name}`));
+    assert.ok(!writeText.includes(expected.id));
+
+    // Continuation now renders only the next link (1 anchor), not the write anchor
     const markup = renderToStaticMarkup(
       createElement(view.PortfolioExampleContinuation, {
         exampleId: expected.id,
@@ -237,21 +258,12 @@ test("the continuation mounts the write link for every advertised example", asyn
     const anchors = anchorsIn(markup);
     assert.equal(
       anchors.length,
-      2,
-      `${expected.id} must render the next and write links`,
+      1,
+      `${expected.id} must render the next link only`,
     );
     const next = anchors[0];
-    const writeAnchor = anchors[1];
     assert.ok(next);
-    assert.ok(writeAnchor);
     assert.equal(next[1], expected.nextHref);
-    assert.equal(
-      writeAnchor[1].replace(/&amp;/g, "&"),
-      `/#contact?interest=${expected.id}&tried=${expected.id}`,
-    );
-    const writeText = plainText(writeAnchor[2]);
-    assert.ok(writeText.includes(`Write about ${expected.name}`));
-    assert.ok(!writeText.includes(expected.id));
     assert.doesNotMatch(markup, /<button|<form|type="submit"/);
   }
 });
