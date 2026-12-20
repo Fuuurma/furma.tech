@@ -38,3 +38,104 @@ export function composeOwnNoteSummary(note: PondNote, day: PondDay | null): stri
   }
   return `“${note.title}” is in your library with no day yet.`;
 }
+
+const CRLF = "\r\n";
+
+function plannedDay(state: PondPreviewState, noteId: string): PondDay | null {
+  if (state.plan.today.includes(noteId)) return "today";
+  if (state.plan.tomorrow.includes(noteId)) return "tomorrow";
+  return null;
+}
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r\n|\r|\n/g, "\\n");
+}
+
+function icsDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}${month}${day}`;
+}
+
+function icsUtcDateTime(date: Date): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  const hours = String(date.getUTCHours()).padStart(2, "0");
+  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
+  const seconds = String(date.getUTCSeconds()).padStart(2, "0");
+  return `${year}${month}${day}T${hours}${minutes}${seconds}Z`;
+}
+
+function plannedDate(reference: Date, day: PondDay): Date {
+  const date = new Date(reference.getTime());
+  if (day === "tomorrow") {
+    date.setDate(date.getDate() + 1);
+  }
+  return date;
+}
+
+function eventUid(note: PondNote, day: PondDay): string {
+  const slug = note.id.replace(/[^A-Za-z0-9_-]+/g, "-");
+  return `pond-${slug}-${day}@furma.tech`;
+}
+
+export function ownNoteFilename(note: PondNote): string {
+  const slug = note.id.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+  return `pond-note-${slug === "" ? "note" : slug}.md`;
+}
+
+export function ownNoteCalendarFilename(noteId: string, day: PondDay): string {
+  const slug = noteId.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+  return `pond-note-${slug === "" ? "note" : slug}-${day}.ics`;
+}
+
+export function ownNoteToMarkdown(
+  state: PondPreviewState,
+  noteId: string,
+): string | null {
+  const note = state.customNotes.find((custom) => custom.id === noteId);
+  if (note === undefined) return null;
+  const saved = state.library.includes(noteId) ? "yes" : "no";
+  const planned = state.plan.today.includes(noteId)
+    ? "today"
+    : state.plan.tomorrow.includes(noteId)
+      ? "tomorrow"
+      : "not planned";
+  return `# ${note.title}\n\n${note.text}\n\nSaved: ${saved}\nPlanned: ${planned}\n`;
+}
+
+export function ownNoteToIcs(
+  state: PondPreviewState,
+  noteId: string,
+  reference: Date,
+): string | null {
+  const note = state.customNotes.find((custom) => custom.id === noteId);
+  if (note === undefined) return null;
+  const day = plannedDay(state, noteId);
+  if (day === null) return null;
+  const event = [
+    "BEGIN:VEVENT",
+    `UID:${eventUid(note, day)}`,
+    `DTSTAMP:${icsUtcDateTime(reference)}`,
+    `DTSTART;VALUE=DATE:${icsDate(plannedDate(reference, day))}`,
+    `SUMMARY:${escapeIcsText(note.title)}`,
+    `DESCRIPTION:${escapeIcsText(note.text)}`,
+    "END:VEVENT",
+  ].join(CRLF);
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Furma.tech//Pond plan//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    event,
+    "END:VCALENDAR",
+    "",
+  ].join(CRLF);
+}

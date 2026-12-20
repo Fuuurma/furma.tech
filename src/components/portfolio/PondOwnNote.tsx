@@ -14,6 +14,10 @@ import {
   OWN_NOTE_TEXT_LIMIT,
   captureOwnNote,
   composeOwnNoteSummary,
+  ownNoteCalendarFilename,
+  ownNoteFilename,
+  ownNoteToIcs,
+  ownNoteToMarkdown,
 } from "@/lib/pond-own-note";
 import { trackEvent } from "@/lib/track-event";
 
@@ -159,6 +163,36 @@ export function PondOwnNote() {
     setActiveNoteId(noteId);
   }
 
+  function downloadOwnNote() {
+    if (activeNote === null) return;
+    const markdown = ownNoteToMarkdown(state, activeNote.id);
+    if (markdown === null) return;
+    const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = ownNoteFilename(activeNote);
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    trackEvent("pond_own_note_download", { product: "pond" });
+  }
+
+  function downloadOwnCalendar() {
+    if (activeNote === null || activeDay === null) return;
+    const ics = ownNoteToIcs(state, activeNote.id, new Date());
+    if (ics === null) return;
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = ownNoteCalendarFilename(activeNote.id, activeDay);
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    trackEvent("pond_own_calendar_download", { product: "pond" });
+  }
+
   return (
     <div className="mt-10 border border-foreground/10">
       <div className="border-b border-foreground/10 p-5 md:p-6">
@@ -290,6 +324,28 @@ export function PondOwnNote() {
         <p role="status" aria-live="polite" className={STATUS_CLASS}>
           {activeNote === null ? "" : composeOwnNoteSummary(activeNote, activeDay)}
         </p>
+        {activeNote !== null ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={downloadOwnNote}
+              aria-label={`Download “${activeNote.title}” as Markdown`}
+              className={BUTTON_CLASS}
+            >
+              Download note (.md)
+            </button>
+            {activeDay !== null ? (
+              <button
+                type="button"
+                onClick={downloadOwnCalendar}
+                aria-label={`Add “${activeNote.title}” planned for ${dayLabel(activeDay)} to calendar`}
+                className={BUTTON_CLASS}
+              >
+                Add to calendar (.ics)
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );
