@@ -1,90 +1,132 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { TRACKED_EVENTS } from "../src/lib/track-event.ts";
 
-const SOURCE_FILES = [
-  "src/components/portfolio/BloxsPieceSource.tsx",
-  "src/components/portfolio/RenfeOwnTimes.tsx",
-  "src/components/portfolio/TttHandout.tsx",
-  "src/components/portfolio/BloxsProvenance.tsx",
-  "src/components/portfolio/QArtPrintSheet.tsx",
-  "src/components/portfolio/GambitChallengeNote.tsx",
-  "src/components/portfolio/GambitRuleSheet.tsx",
-  "src/components/portfolio/TryShortlistLink.tsx",
-  "src/components/portfolio/PondPreview.tsx",
-  "src/components/portfolio/TryPacket.tsx",
-  "src/components/portfolio/BetaChallengeNote.tsx",
-  "src/components/portfolio/TryLink.tsx",
-  "src/components/portfolio/RenfeMeasurement.tsx",
-  "src/components/portfolio/PondOwnNote.tsx",
-  "src/components/home/CommissionBrief.tsx",
-];
+const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
+const CATALOGUE_MODULE = join("lib", "track-event.ts");
+const EVENT_PATTERN = /trackEvent\(\s*(['"])([^'"]+)\1/g;
 
-function extractTrackEvents(files: string[]): Set<string> {
-  const events = new Set<string>();
-  for (const filePath of files) {
-    try {
-      const content = readFileSync(filePath, "utf8");
-      const matches = content.match(/trackEvent\(['"]([^'"]+)['"]/g);
-      if (matches) {
-        for (const match of matches) {
-          const eventName = match.match(/trackEvent\(['"]([^'"]+)['"]/)?.[1];
-          if (eventName) {
-            events.add(eventName);
-          }
-        }
-      }
-    } catch {
-      // skip files that can't be read
+function sourceFiles(dir: string): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...sourceFiles(path));
+    } else if (/\.(ts|tsx|js|jsx|mjs)$/.test(entry.name)) {
+      files.push(path);
     }
   }
-  return events;
+  return files;
 }
 
-test("track-event catalogue is complete", () => {
-  const firedEvents = extractTrackEvents(SOURCE_FILES);
-
-  // Every fired event must be in the catalogue
-  for (const event of firedEvents) {
-    assert(
-      TRACKED_EVENTS.has(event),
-      `Uncatalogued trackEvent: "${event}"`,
-    );
+function matchingBrace(source: string, open: number): number {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = open; i < source.length; i++) {
+    const ch = source[i];
+    if (quote) {
+      if (ch === "\\") i++;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) return i;
+    }
   }
+  return -1;
+}
 
-  // Every catalogue entry must be fired at least once
-  for (const event of TRACKED_EVENTS) {
-    assert(
-      firedEvents.has(event),
-      `Missing trackEvent call: "${event}"`,
-    );
+function payloadKeys(source: string, start: number): string[] {
+  const open = source.indexOf("{", start);
+  if (open === -1) return [];
+  const closeParen = source.indexOf(")", start);
+  if (closeParen !== -1 && closeParen < open) return [];
+  const close = matchingBrace(source, open);
+  if (close === -1) return [];
+  const body = source.slice(open + 1, close);
+
+  const entries: string[] = [];
+  let depth = 0;
+  let quote: string | null = null;
+  let current = "";
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (quote) {
+      current += ch;
+      if (ch === "\\") {
+        current += body[++i] ?? "";
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") depth++;
+    if (ch === ")" || ch === "]" || ch === "}") depth--;
+    if (ch === "," && depth === 0) {
+      entries.push(current);
+      current = "";
+      continue;
+    }
+    current += ch;
   }
+  if (current.trim()) entries.push(current);
+
+  const keys: string[] = [];
+  for (const raw of entries) {
+    const entry = raw.trim();
+    if (!entry) continue;
+    const explicit = entry.match(/^([A-Za-z_$][\w$]*)\s*:/);
+    if (explicit) keys.push(explicit[1]);
+    else if (/^[A-Za-z_$][\w$]*$/.test(entry)) keys.push(entry);
+  }
+  return keys;
+}
+
+function firedEvents(): Map<string, Set<string>> {
+  const fired = new Map<string, Set<string>>();
+  for (const file of sourceFiles(SRC_DIR)) {
+    if (relative(SRC_DIR, file) === CATALOGUE_MODULE) continue;
+    const source = readFileSync(file, "utf8");
+    for (const match of source.matchAll(EVENT_PATTERN)) {
+      const name = match[2];
+      const keys = fired.get(name) ?? new Set<string>();
+      for (const key of payloadKeys(source, match.index + match[0].length)) {
+        keys.add(key);
+      }
+      fired.set(name, keys);
+    }
+  }
+  return fired;
+}
+
+const FIRED = firedEvents();
+
+test("the fired trackEvent set equals the catalogue exactly", () => {
+  assert.deepEqual([...FIRED.keys()].sort(), Object.keys(TRACKED_EVENTS).sort());
 });
 
-test("catalogue has expected events", () => {
-  const expectedEvents = new Set([
-    "bloxs_piece_source_download",
-    "byo_note_captured",
-    "byo_times_checked",
-    "commission_brief_used",
-    "gambit_rulesheet_download",
-    "beta_challenge_copy",
-    "pond_own_calendar_download",
-    "pond_own_note_download",
-    "pond_calendar_download",
-    "qart_print_sheet_download",
-    "renfe_route_brief_copy",
-    "try_link_copy",
-    "try_packet_download",
-    "proof_sheet_print",
-    "try_shortlist_link_copy",
-    "ttt_handout_download",
-    "bloxs_takeaway_copy",
-  ]);
-
-  const firedEvents = extractTrackEvents(SOURCE_FILES);
-
-  assert.deepStrictEqual([...firedEvents].sort(), [...expectedEvents].sort());
+test("every catalogue entry pins the payload keys it fires", () => {
+  const mismatches: string[] = [];
+  for (const [name, catalogued] of Object.entries(TRACKED_EVENTS)) {
+    const fired = [...(FIRED.get(name) ?? [])].sort();
+    const expected = [...catalogued].sort();
+    if (fired.join(",") !== expected.join(",")) {
+      mismatches.push(
+        `${name}: fired [${fired.join(", ")}], catalogued [${expected.join(", ")}]`,
+      );
+    }
+  }
+  assert.deepEqual(mismatches, []);
 });

@@ -193,9 +193,10 @@ export default function PrivacyPage() {
                 <SectionHeading>6. How the site measures itself</SectionHeading>
                 <Body>
                   The site measures custom events when on-page actions happen — for
-                  example a download, a copy, or a bring-your-own check verdict kind —
-                  with the product it concerned. These events record that an action
-                  occurred; they never carry visitor-typed content (no note text, no
+                  example a download, a copy, or a bring-your-own check&apos;s verdict
+                  kind. Each event records that an action occurred, with small
+                  non-content details such as the product it concerned, a count, or a
+                  verdict. They never carry visitor-typed content (no note text, no
                   typed times, no letter text). Two Vercel integrations run on every
                   page of this site.
                 </Body>
