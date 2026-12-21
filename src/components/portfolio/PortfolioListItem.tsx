@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import type { HomeProject } from "@/lib/home-projects";
+import { portfolioExampleFor } from "@/lib/portfolio-examples";
 import { PROJECT_HERO_MAP } from "@/lib/project-heroes";
 import {
   expandChildVariants,
@@ -215,6 +216,7 @@ export function PortfolioListItem({
   const reduceMotion = useStableReducedMotion();
   const [expanded, setExpanded] = useState(false);
   const HeroVisual = PROJECT_HERO_MAP[project.id];
+  const example = portfolioExampleFor(project.id);
 
   const open = () => setExpanded(true);
   const close = () => setExpanded(false);
@@ -264,6 +266,40 @@ export function PortfolioListItem({
           </motion.div>
         )}
       </Link>
+      {example || project.live ? (
+        <div
+          className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-foreground/10 bg-background px-6 text-foreground md:px-12"
+        >
+          {example ? (
+            <a
+              href={example.href}
+              aria-label={`Try the ${project.name} example`}
+              className={cn(
+                "inline-flex min-h-[44px] items-center gap-1.5 font-mono text-meta text-foreground/70 underline-offset-4 hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+                !reduceMotion && "transition-colors duration-200",
+              )}
+            >
+              Try the example
+              <span aria-hidden="true">→</span>
+            </a>
+          ) : null}
+          {project.live ? (
+            <a
+              href={project.live}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open ${project.name} live beta (opens in a new tab)`}
+              className={cn(
+                "inline-flex min-h-[44px] items-center gap-1.5 font-mono text-meta text-foreground/70 underline-offset-4 hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+                !reduceMotion && "transition-colors duration-200",
+              )}
+            >
+              Open live beta
+              <span aria-hidden="true">↗</span>
+            </a>
+          ) : null}
+        </div>
+      ) : null}
     </li>
   );
 }
