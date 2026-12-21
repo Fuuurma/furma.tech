@@ -1,90 +1,127 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { TRACKED_EVENTS } from "../src/lib/track-event.ts";
 
-const SOURCE_FILES = [
-  "src/components/portfolio/BloxsPieceSource.tsx",
-  "src/components/portfolio/RenfeOwnTimes.tsx",
-  "src/components/portfolio/TttHandout.tsx",
-  "src/components/portfolio/BloxsProvenance.tsx",
-  "src/components/portfolio/QArtPrintSheet.tsx",
-  "src/components/portfolio/GambitChallengeNote.tsx",
-  "src/components/portfolio/GambitRuleSheet.tsx",
-  "src/components/portfolio/TryShortlistLink.tsx",
-  "src/components/portfolio/PondPreview.tsx",
-  "src/components/portfolio/TryPacket.tsx",
-  "src/components/portfolio/BetaChallengeNote.tsx",
-  "src/components/portfolio/TryLink.tsx",
-  "src/components/portfolio/RenfeMeasurement.tsx",
-  "src/components/portfolio/PondOwnNote.tsx",
-  "src/components/home/CommissionBrief.tsx",
-];
+const SRC_ROOT = "src";
+const CATALOGUE_MODULE = join("src", "lib", "track-event.ts");
+const SOURCE_EXTENSIONS = [".ts", ".tsx"];
 
-function extractTrackEvents(files: string[]): Set<string> {
-  const events = new Set<string>();
-  for (const filePath of files) {
-    try {
-      const content = readFileSync(filePath, "utf8");
-      const matches = content.match(/trackEvent\(['"]([^'"]+)['"]/g);
-      if (matches) {
-        for (const match of matches) {
-          const eventName = match.match(/trackEvent\(['"]([^'"]+)['"]/)?.[1];
-          if (eventName) {
-            events.add(eventName);
-          }
-        }
-      }
-    } catch {
-      // skip files that can't be read
+function sourceFiles(directory: string): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...sourceFiles(path));
+    } else if (SOURCE_EXTENSIONS.some((extension) => entry.name.endsWith(extension))) {
+      files.push(path);
     }
   }
-  return events;
+  return files;
 }
 
-test("track-event catalogue is complete", () => {
-  const firedEvents = extractTrackEvents(SOURCE_FILES);
+function skipString(text: string, start: number): number {
+  const quote = text[start];
+  let index = start + 1;
+  while (index < text.length && text[index] !== quote) {
+    index += text[index] === "\\" ? 2 : 1;
+  }
+  return index;
+}
 
-  // Every fired event must be in the catalogue
-  for (const event of firedEvents) {
-    assert(
-      TRACKED_EVENTS.has(event),
-      `Uncatalogued trackEvent: "${event}"`,
+function callEnd(text: string, openParen: number): number {
+  let depth = 0;
+  for (let index = openParen; index < text.length; index++) {
+    const char = text[index];
+    if (char === '"' || char === "'" || char === "`") {
+      index = skipString(text, index);
+    } else if (char === "(") {
+      depth += 1;
+    } else if (char === ")") {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+  }
+  return -1;
+}
+
+function payloadKeys(call: string): string[] {
+  const keys: string[] = [];
+  const objectStart = call.indexOf("{");
+  if (objectStart === -1) return keys;
+  let braceDepth = 0;
+  let groupDepth = 0;
+  let expectKey = false;
+  for (let index = objectStart; index < call.length; index++) {
+    const char = call[index];
+    if (char === '"' || char === "'" || char === "`") {
+      index = skipString(call, index);
+      continue;
+    }
+    if (char === "{") {
+      braceDepth += 1;
+      if (braceDepth === 1) expectKey = true;
+      continue;
+    }
+    if (char === "}") {
+      braceDepth -= 1;
+      if (braceDepth === 0) break;
+      continue;
+    }
+    if (braceDepth !== 1) continue;
+    if (char === "(" || char === "[") {
+      groupDepth += 1;
+    } else if (char === ")" || char === "]") {
+      groupDepth -= 1;
+    } else if (char === "," && groupDepth === 0) {
+      expectKey = true;
+    } else if (expectKey && groupDepth === 0 && /[A-Za-z_$]/.test(char)) {
+      let end = index;
+      while (end < call.length && /[\w$]/.test(call[end])) end += 1;
+      keys.push(call.slice(index, end));
+      expectKey = false;
+      index = end - 1;
+    }
+  }
+  return keys;
+}
+
+function firedEvents(files: string[]): Map<string, Set<string>> {
+  const fired = new Map<string, Set<string>>();
+  for (const file of files) {
+    const source = readFileSync(file, "utf8");
+    const pattern = /\btrackEvent\(\s*(["'])([^"']+)\1/g;
+    for (const match of source.matchAll(pattern)) {
+      const openParen = (match.index ?? 0) + match[0].indexOf("(");
+      const end = callEnd(source, openParen);
+      const call = end === -1 ? match[0] : source.slice(openParen, end + 1);
+      const keys = fired.get(match[2]) ?? new Set<string>();
+      for (const key of payloadKeys(call)) {
+        keys.add(key);
+      }
+      fired.set(match[2], keys);
+    }
+  }
+  return fired;
+}
+
+test("every fired trackEvent is catalogued with its payload keys", () => {
+  const files = sourceFiles(SRC_ROOT).filter((file) => file !== CATALOGUE_MODULE);
+  const fired = firedEvents(files);
+
+  assert.deepStrictEqual(
+    [...fired.keys()].sort(),
+    Object.keys(TRACKED_EVENTS).sort(),
+    "TRACKED_EVENTS must name every event src fires and nothing stale",
+  );
+
+  for (const [event, keys] of fired) {
+    assert.deepStrictEqual(
+      [...keys].sort(),
+      [...(TRACKED_EVENTS[event] ?? [])].sort(),
+      `payload keys drifted for "${event}"`,
     );
   }
-
-  // Every catalogue entry must be fired at least once
-  for (const event of TRACKED_EVENTS) {
-    assert(
-      firedEvents.has(event),
-      `Missing trackEvent call: "${event}"`,
-    );
-  }
-});
-
-test("catalogue has expected events", () => {
-  const expectedEvents = new Set([
-    "bloxs_piece_source_download",
-    "byo_note_captured",
-    "byo_times_checked",
-    "commission_brief_used",
-    "gambit_rulesheet_download",
-    "beta_challenge_copy",
-    "pond_own_calendar_download",
-    "pond_own_note_download",
-    "pond_calendar_download",
-    "qart_print_sheet_download",
-    "renfe_route_brief_copy",
-    "try_link_copy",
-    "try_packet_download",
-    "proof_sheet_print",
-    "try_shortlist_link_copy",
-    "ttt_handout_download",
-    "bloxs_takeaway_copy",
-  ]);
-
-  const firedEvents = extractTrackEvents(SOURCE_FILES);
-
-  assert.deepStrictEqual([...firedEvents].sort(), [...expectedEvents].sort());
 });
