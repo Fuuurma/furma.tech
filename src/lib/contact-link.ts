@@ -6,6 +6,7 @@ export interface ContactLocation {
   contact: boolean;
   interest: ContactInterest;
   brief?: string | null;
+  shortlist?: string | null;
 }
 
 export interface ContactInterestField {
@@ -15,6 +16,7 @@ export interface ContactInterestField {
 const CONTACT_ANCHOR = "#contact";
 const GENERAL_INTEREST: ContactInterest = "all";
 const MAX_BRIEF_LENGTH = 512;
+const MAX_SHORTLIST_LENGTH = 512;
 
 function anchorParams(hash: string): URLSearchParams | null {
   if (hash === CONTACT_ANCHOR) return new URLSearchParams();
@@ -57,6 +59,10 @@ export function parseContactLocation(
   };
   const brief = params.get("brief");
   if (brief && brief.length <= MAX_BRIEF_LENGTH) location.brief = brief;
+  const shortlist = params.get("shortlist");
+  if (shortlist && shortlist.length <= MAX_SHORTLIST_LENGTH) {
+    location.shortlist = shortlist;
+  }
   return location;
 }
 
@@ -84,6 +90,11 @@ export function contactLocationUrl(
     params.set("brief", desired.brief);
   } else if (desired.brief === null) {
     params.delete("brief");
+  }
+  if (typeof desired.shortlist === "string") {
+    params.set("shortlist", desired.shortlist);
+  } else if (desired.shortlist === null) {
+    params.delete("shortlist");
   }
   const fragment = params.toString();
   const hash = fragment ? `${CONTACT_ANCHOR}?${fragment}` : CONTACT_ANCHOR;

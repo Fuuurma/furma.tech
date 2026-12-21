@@ -5,6 +5,7 @@ import {
   createTryLinkCopyHandoff,
   type TryLinkClipboard,
 } from "@/lib/try-link";
+import { HOME_PROJECTS } from "@/lib/home-projects";
 import {
   decodeShortlistHash,
   encodeShortlistHash,
@@ -13,6 +14,7 @@ import {
   TRY_SHORTLIST_CHANGE_EVENT,
   TRY_SHORTLIST_STORAGE_KEY,
 } from "@/lib/try-shortlist";
+import { shortlistLetterHref } from "@/lib/try-shortlist-letter";
 import { trackEvent } from "@/lib/track-event";
 
 type CopyState = "idle" | "copied" | "manual";
@@ -23,6 +25,14 @@ const BUTTON_CLASS = [
   "hover:text-foreground",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
   "disabled:cursor-not-allowed disabled:opacity-50",
+].join(" ");
+
+const DOOR_CLASS = [
+  "inline-flex min-h-[44px] cursor-pointer items-center",
+  "font-mono text-meta uppercase tracking-[0.14em] text-foreground/60",
+  "underline underline-offset-4",
+  "hover:text-foreground",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
 ].join(" ");
 
 const FIELD_CLASS = [
@@ -80,6 +90,15 @@ export function TryShortlistLink() {
     hash === null || typeof window === "undefined"
       ? ""
       : window.location.origin + "/portfolio" + hash;
+  const letterHref = shortlistLetterHref(selected);
+  const singleProject =
+    selected.length === 1
+      ? HOME_PROJECTS.find((project) => project.id === selected[0])
+      : undefined;
+  const letterLabel =
+    selected.length === 1
+      ? `Write about ${singleProject?.name ?? selected[0]}`
+      : `Write about these ${selected.length} products`;
 
   if (selected.length === 0) return null;
 
@@ -125,6 +144,17 @@ export function TryShortlistLink() {
         >
           {copyPending ? "Copying…" : "Copy shortlist link"}
         </button>
+        {letterHref ? (
+          <a
+            href={letterHref}
+            onClick={() =>
+              trackEvent("try_shortlist_letter_started", { count: selected.length, ids: selected })
+            }
+            className={DOOR_CLASS}
+          >
+            {letterLabel}
+          </a>
+        ) : null}
       </div>
       {state === "manual" ? (
         <input

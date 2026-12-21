@@ -34,6 +34,11 @@ import {
   tryLetterBriefIdFromHash,
   tryLetterBriefInsert,
 } from "@/lib/try-letter-brief";
+import { encodeShortlistHash } from "@/lib/try-shortlist";
+import {
+  composeShortlistLetter,
+  shortlistIdsFromContactHash,
+} from "@/lib/try-shortlist-letter";
 import { EASE_OUT_EXPO } from "@/lib/motion";
 import {
   buildHomeReelItems,
@@ -485,6 +490,11 @@ function ContactFields({
 
 const CONTACT_INTEREST_FIELD = contactFormSchema.shape.interest;
 
+function shortlistParamFor(ids: readonly string[]): string | null {
+  const hash = encodeShortlistHash(ids);
+  return hash ? hash.slice("#shortlist=".length) : null;
+}
+
 const CONTACT_FIELD_ORDER = ["name", "email", "message"] as const;
 
 type ContactFieldName = (typeof CONTACT_FIELD_ORDER)[number];
@@ -510,6 +520,11 @@ interface BriefView {
   overflow: boolean;
 }
 
+interface ShortlistView {
+  insert: string;
+  overflow: boolean;
+}
+
 function focusRequestForFieldErrors(
   errors: Record<string, string>,
 ): ContactFocusRequest {
@@ -524,15 +539,19 @@ function ContactSlide({
   interest,
   tryWrite,
   briefId,
+  shortlist,
   onInterestChange,
   onBriefCleared,
+  onShortlistCleared,
 }: {
   isActive: boolean;
   interest: ContactInterest;
   tryWrite?: TryWrite;
   briefId?: string;
+  shortlist: readonly string[];
   onInterestChange: (interest: ContactInterest) => void;
   onBriefCleared: () => void;
+  onShortlistCleared: () => void;
 }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
     "idle",
@@ -558,6 +577,8 @@ function ContactSlide({
   const seededTriedRef = useRef<Set<string>>(new Set());
   const [briefView, setBriefView] = useState<BriefView | null>(null);
   const [seenBriefId, setSeenBriefId] = useState<string | undefined>(briefId);
+  const [shortlistView, setShortlistView] = useState<ShortlistView | null>(null);
+  const [seenShortlist, setSeenShortlist] = useState("");
   const fieldsLocked = status === "sending";
   const interestProject = HOME_PROJECTS.find((p) => p.id === interest);
   const draft = contactLetterDraft(letter, interestProject);
@@ -597,6 +618,37 @@ function ContactSlide({
   const activeInsert = briefView ? tryLetterBriefInsert(briefView.id) : null;
   const briefSpan = activeInsert
     ? briefSpanInMessage(letter.message, activeInsert)
+    : null;
+  const incomingShortlist = composeShortlistLetter(shortlist);
+  const shortlistKey = incomingShortlist ?? "";
+  if (seenShortlist !== shortlistKey) {
+    setSeenShortlist(shortlistKey);
+    if (!incomingShortlist) {
+      setShortlistView(null);
+    } else {
+      const result = insertBriefIntoMessage(letter.message, incomingShortlist);
+      setShortlistView({ insert: incomingShortlist, overflow: result.overflow });
+      if (result.message !== letter.message) {
+        setLetter((current) => {
+          const applied = insertBriefIntoMessage(current.message, incomingShortlist);
+          return applied.message === current.message
+            ? current
+            : { ...current, message: applied.message };
+        });
+        setFieldErrors((current) => {
+          if (!current.message) return current;
+          const next = { ...current };
+          delete next.message;
+          return next;
+        });
+        copyHandoff.invalidate();
+        setCopyState({ kind: "idle" });
+      }
+    }
+  }
+  const activeShortlistInsert = shortlistView?.insert ?? null;
+  const shortlistSpan = activeShortlistInsert
+    ? briefSpanInMessage(letter.message, activeShortlistInsert)
     : null;
 
   function clearFieldError(field: string) {
@@ -642,6 +694,24 @@ function ContactSlide({
     setCopyState({ kind: "idle" });
     clearFieldError("message");
     onBriefCleared();
+    setFocusRequest({ kind: "message" });
+  }
+
+  function handleClearShortlist() {
+    if (!activeShortlistInsert || !shortlistSpan) return;
+    const insert = activeShortlistInsert;
+    setLetter((current) => {
+      const span = briefSpanInMessage(current.message, insert);
+      if (!span) return current;
+      const message = clearBriefFromMessage(current.message, span);
+      return message === current.message ? current : { ...current, message };
+    });
+    setShortlistView(null);
+    setSeenShortlist(shortlistKey);
+    copyHandoff.invalidate();
+    setCopyState({ kind: "idle" });
+    clearFieldError("message");
+    onShortlistCleared();
     setFocusRequest({ kind: "message" });
   }
 
@@ -870,6 +940,27 @@ function ContactSlide({
                     letter. Make space, then add it again.
                   </p>
                 ) : null}
+                {shortlistSpan ? (
+                  <div className="mt-3 flex flex-wrap items-start justify-between gap-3 border-t border-foreground/10 pt-3">
+                    <p className="m-0 max-w-[52ch] font-mono text-meta leading-relaxed text-foreground/70">
+                      The shortlist goes with the letter you send. It adds no
+                      storage beyond your draft.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleClearShortlist}
+                      className="plastic-facts__link min-h-[44px] cursor-pointer py-1 font-mono text-meta uppercase tracking-[0.14em]"
+                    >
+                      Clear shortlist
+                    </button>
+                  </div>
+                ) : null}
+                {shortlistView?.overflow ? (
+                  <p role="status" className="plastic-field-error mt-3">
+                    There isn&apos;t room for the shortlist in a 2000-character
+                    letter. Make space, then add it again.
+                  </p>
+                ) : null}
 
                 {status === "error" && (
                   <>
@@ -1006,6 +1097,7 @@ export default function PlasticHome() {
     TryWrite | undefined
   >();
   const [contactBriefId, setContactBriefId] = useState<string | undefined>();
+  const [contactShortlist, setContactShortlist] = useState<string[]>([]);
   const contactWasActive = useRef(false);
   const announcement = `Section ${activeIndex + 1} of ${TOTAL}: ${sectionLabel(activeIndex)}`;
 
@@ -1029,6 +1121,7 @@ export default function PlasticHome() {
         queueMicrotask(() => {
           setContactInterest("all");
           setContactTryWrite(undefined);
+          setContactShortlist([]);
         });
       }
       const currentLocation = {
@@ -1044,6 +1137,7 @@ export default function PlasticHome() {
         contact: onContact,
         interest: onContact ? contactInterest : "all",
         brief: onContact ? contactBriefId ?? null : null,
+        shortlist: onContact ? shortlistParamFor(contactShortlist) : null,
       });
       if (next === null) {
         const wanted = `${wantedLocation.pathname}${wantedLocation.search}${wantedLocation.hash}`;
@@ -1052,7 +1146,7 @@ export default function PlasticHome() {
       }
       if (next !== null) window.history.replaceState(null, "", next);
     },
-    [contactBriefId, contactInterest, contactTryWrite],
+    [contactBriefId, contactInterest, contactShortlist, contactTryWrite],
   );
 
   const navigateToContact = useCallback(() => {
@@ -1060,6 +1154,7 @@ export default function PlasticHome() {
     setContactInterest("all");
     setContactTryWrite(undefined);
     setContactBriefId(undefined);
+    setContactShortlist([]);
     navigate(CONTACT_SECTION, { force: true, focus: true });
   }, [navigate]);
 
@@ -1082,6 +1177,23 @@ export default function PlasticHome() {
       contact: true,
       interest: contactInterest,
       brief: null,
+      shortlist: shortlistParamFor(contactShortlist),
+    });
+    if (next !== null) window.history.replaceState(null, "", next);
+  }, [contactInterest, contactShortlist]);
+
+  const handleContactShortlistCleared = useCallback(() => {
+    setContactShortlist([]);
+    if (typeof window === "undefined") return;
+    const current = {
+      pathname: window.location.pathname,
+      search: window.location.search,
+      hash: window.location.hash,
+    };
+    const next = contactLocationUrl(current, {
+      contact: true,
+      interest: contactInterest,
+      shortlist: null,
     });
     if (next !== null) window.history.replaceState(null, "", next);
   }, [contactInterest]);
@@ -1140,6 +1252,7 @@ export default function PlasticHome() {
         setContactInterest("all");
         setContactTryWrite(undefined);
         setContactBriefId(undefined);
+        setContactShortlist([]);
         return;
       }
       const tried =
@@ -1148,6 +1261,7 @@ export default function PlasticHome() {
       setContactInterest(location.interest);
       setContactTryWrite(write);
       setContactBriefId(tryLetterBriefIdFromHash(window.location.hash));
+      setContactShortlist(shortlistIdsFromContactHash(window.location.hash));
       preferContactFormFocus.current = true;
       navigate(CONTACT_SECTION, { force: true, focus: true });
     };
@@ -1289,8 +1403,10 @@ export default function PlasticHome() {
                     interest={contactInterest}
                     tryWrite={contactTryWrite}
                     briefId={contactBriefId}
+                    shortlist={contactShortlist}
                     onInterestChange={handleContactInterestChange}
                     onBriefCleared={handleContactBriefCleared}
+                    onShortlistCleared={handleContactShortlistCleared}
                   />
                 )}
                 {section.type === "footer" && (
