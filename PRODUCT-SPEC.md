@@ -59,7 +59,7 @@ can open it today.
   as plain text, without a retry or a delivery claim; a copy is acknowledged
   only when it completes, and a second copy cannot overlap the first. The
   writing-about line lets the visitor switch or clear the topic in place
-  without retyping the letter. A commissioning brief builder lets a visitor turn the job they are hiring for, in their own words and framed by the closest proof, into an editable letter.
+  without retyping the letter. A commissioning brief builder lets a visitor turn the job they are hiring for, in their own words and framed by the closest proof, into an editable letter. A longer brief can be pasted into the picker beside the goal: the source stays in this tab, and only the passages the visitor ticks enter the letter.
 - **Films** — `/showcase` plays the recorded product films.
 - **Privacy** — `/privacy` states what the site collects.
 

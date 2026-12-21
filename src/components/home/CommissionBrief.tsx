@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { ContactInterest } from "@/lib/contact-link";
 import {
@@ -15,6 +15,7 @@ import {
 } from "@/lib/portfolio-examples";
 import { trackEvent } from "@/lib/track-event";
 import { cn } from "@/lib/utils";
+import { CommissionExcerpts } from "@/components/home/CommissionExcerpts";
 
 export function CommissionBrief({
   onUseBrief,
@@ -29,6 +30,8 @@ export function CommissionBrief({
   const [usedInterest, setUsedInterest] = useState<ContactInterest | null>(
     null,
   );
+  const [pickerKey, setPickerKey] = useState(0);
+  const goalRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const read = () => {
@@ -64,6 +67,14 @@ export function CommissionBrief({
     setManualText("");
     setManuallyEdited(false);
     setUsedInterest(null);
+    setPickerKey((current) => current + 1);
+  }
+
+  function handleExcerptGoal(nextGoal: string) {
+    setGoal(nextGoal);
+    setManualText("");
+    setManuallyEdited(false);
+    goalRef.current?.focus();
   }
 
   function handleUse() {
@@ -84,6 +95,7 @@ export function CommissionBrief({
           What are you making
         </label>
         <textarea
+          ref={goalRef}
           id="commission-goal"
           name="commission-goal"
           rows={3}
@@ -92,6 +104,14 @@ export function CommissionBrief({
           className="plastic-letter__input plastic-letter__input--area"
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
+        />
+        <CommissionExcerpts
+          key={pickerKey}
+          goal={goal}
+          proofId={proofId}
+          timing={timing}
+          previewEdited={manuallyEdited}
+          onApplyGoal={handleExcerptGoal}
         />
       </div>
 
