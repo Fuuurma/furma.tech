@@ -115,9 +115,12 @@ async function loadModules(): Promise<Modules> {
       /from\s+"\.\/portfolio-examples"/,
       `from "./${examplesName}"`,
     );
-  const componentSource = read(
-    "../src/components/portfolio/FitCheck.tsx",
-  ).replace(/from\s+"@\/lib\/fit-check"/, `from "./${libName}"`);
+  const componentSource = read("../src/components/portfolio/FitCheck.tsx")
+    .replace(/from\s+"@\/lib\/fit-check"/, `from "./${libName}"`)
+    .replace(
+      /import\s*\{\s*FitTryInline\s*\}\s*from\s*"@\/components\/portfolio\/FitTryInline";\n/,
+      "const FitTryInline = (props: { projectId: string }) => <div data-inline-try={props.projectId} />;\n",
+    );
   writeFileSync(examplesFile, transpile(examplesSource, "portfolio-examples.ts"));
   writeFileSync(libFile, transpile(libSource, "fit-check.ts"));
   writeFileSync(componentFile, transpile(componentSource, "FitCheck.tsx"));
@@ -343,6 +346,10 @@ test("the result panel offers the example, case, live and studio doors without s
     assert.ok(markup.includes(recommendation.projectName));
     assert.ok(markup.includes(recommendation.description));
     assert.ok(markup.includes(recommendation.action));
+    assert.ok(
+      markup.includes(`data-inline-try="${recommendation.projectId}"`),
+      "the panel must mount the inline try for the recommended project",
+    );
     assert.match(markup, new RegExp(`href="${escapeRegExp(recommendation.exampleHref)}"`));
     assert.match(markup, new RegExp(`href="${escapeRegExp(recommendation.caseHref)}"`));
     assert.match(markup, new RegExp(`href="${escapeRegExp(recommendation.contactHref)}"`));

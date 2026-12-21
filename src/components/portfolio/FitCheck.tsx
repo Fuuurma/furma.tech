@@ -7,6 +7,7 @@ import {
   type FitAnswers,
   type FitRecommendation,
 } from "@/lib/fit-check";
+import { FitTryInline } from "@/components/portfolio/FitTryInline";
 
 type FitAnswerState = Partial<Record<keyof FitAnswers, string>>;
 type CommissionHandoffModule = typeof import("@/lib/fit-check-commission-handoff");
@@ -104,6 +105,10 @@ export function FitRecommendationPanel({
           </ul>
         </nav>
       </div>
+      <FitTryInline
+        projectId={recommendation.projectId}
+        projectName={recommendation.projectName}
+      />
     </article>
   );
 }
