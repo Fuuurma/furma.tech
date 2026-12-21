@@ -3,6 +3,7 @@ import { PondHero } from "@/components/heroes/PondHero";
 import { PortfolioExampleContinuation, TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import { PondPreview } from "@/components/portfolio/PondPreview";
 import { PondOwnNote } from "@/components/portfolio/PondOwnNote";
+import { PondNoteImport } from "@/components/portfolio/PondNoteImport";
 import {
   ProjectLayout,
   ProjectHero,
@@ -58,6 +59,11 @@ export default function PondPage() {
         />
         <PondPreview />
         <PondOwnNote />
+        <p className="mt-8 max-w-[62ch] font-sans text-body leading-relaxed text-foreground/75">
+          Have the note in a file? Bring it in below: the file is read locally
+          in your browser only.
+        </p>
+        <PondNoteImport />
         <PortfolioExampleContinuation exampleId="pond" />
         <TryWriteLink exampleId="pond" />
       </ProjectSection>
