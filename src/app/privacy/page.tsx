@@ -35,7 +35,7 @@ export default function PrivacyPage() {
         title="Privacy policy"
         description="What the furma.tech studio site collects, what it does with it, and how to ask about it."
       >
-        <p className="plastic-label">Last updated · November 2026</p>
+        <p className="plastic-label">Last updated · December 2026</p>
       </PageHeader>
 
       <section className="px-6 md:px-12 py-16 md:py-20 border-b border-foreground/10">
@@ -192,7 +192,13 @@ export default function PrivacyPage() {
               <div>
                 <SectionHeading>6. How the site measures itself</SectionHeading>
                 <Body>
-                  Two Vercel integrations run on every page of this site.
+                  The site measures custom events when on-page actions happen — for
+                  example a download, a copy, or a bring-your-own check&apos;s verdict
+                  kind. Each event records that an action occurred, with small
+                  non-content details such as the product it concerned, a count, or a
+                  verdict. They never carry visitor-typed content (no note text, no
+                  typed times, no letter text). Two Vercel integrations run on every
+                  page of this site.
                 </Body>
                 <ul className="grid grid-cols-1 gap-px bg-foreground/10 border border-foreground/10 list-none p-0 m-0 mb-6">
                   <li className="bg-background p-5">
