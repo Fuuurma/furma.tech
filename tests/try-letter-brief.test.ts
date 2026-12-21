@@ -402,7 +402,14 @@ test("the letter wires insert, clear, editable text and clear copy without stora
   assert.doesNotMatch(messageField[0], /readOnly|aria-readonly/);
   assert.doesNotMatch(
     homeSource,
-    /sendBeacon|localStorage|sessionStorage|indexedDB|trackEvent|fetch\(/,
+    /sendBeacon|localStorage|sessionStorage|indexedDB|fetch\(/,
+  );
+  assert.deepEqual(
+    [...homeSource.matchAll(/trackEvent\("([^"]+)"/g)]
+      .map((match) => match[1] ?? "")
+      .sort(),
+    ["contact_form_submit", "contact_letter_seeded"],
+    "the letter may report only its two contact events",
   );
   assert.match(homeSource, /contactDraftMailto\(draft\)/);
   assert.match(homeSource, /<ContactCopyActions/);

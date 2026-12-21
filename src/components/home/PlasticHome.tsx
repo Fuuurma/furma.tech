@@ -45,6 +45,7 @@ import {
   HOME_SECTION,
   reelIndexForSection,
 } from "@/lib/home-reel";
+import { trackEvent } from "@/lib/track-event";
 import { HOME_RESET_EVENT } from "@/components/home/PlasticBrandLink";
 import { SectionReelBar } from "@/components/home/SectionReelBar";
 import { StudioChrome } from "@/components/studio/StudioChrome";
@@ -768,6 +769,12 @@ function ContactSlide({
         setFocusRequest(focusRequestForFieldErrors(errors));
         return;
       }
+      trackEvent("contact_form_submit", {
+        interest,
+        hasTried: Boolean(tryWrite),
+        hasBrief: Boolean(briefId),
+        hasShortlist: shortlist.length > 0,
+      });
       setSentTo(payload.email);
       setReceipt(readMessageId(result.data));
       setCanRecover(false);
@@ -1099,6 +1106,7 @@ export default function PlasticHome() {
   const [contactBriefId, setContactBriefId] = useState<string | undefined>();
   const [contactShortlist, setContactShortlist] = useState<string[]>([]);
   const contactWasActive = useRef(false);
+  const seededContactLocations = useRef<Set<string>>(new Set());
   const announcement = `Section ${activeIndex + 1} of ${TOTAL}: ${sectionLabel(activeIndex)}`;
 
   const activeReelIndex = reelIndexForSection(activeIndex, HOME_REEL_ITEMS);
@@ -1262,6 +1270,29 @@ export default function PlasticHome() {
       setContactTryWrite(write);
       setContactBriefId(tryLetterBriefIdFromHash(window.location.hash));
       setContactShortlist(shortlistIdsFromContactHash(window.location.hash));
+      const search = new URLSearchParams(window.location.search);
+      search.delete("interest");
+      const seededAt = JSON.stringify([
+        window.location.pathname,
+        [...search.entries()].sort(),
+        location.interest,
+        tried ?? "",
+        tryLetterBriefIdFromHash(window.location.hash) ?? "",
+        shortlistIdsFromContactHash(window.location.hash),
+      ]);
+      if (!seededContactLocations.current.has(seededAt)) {
+        seededContactLocations.current.add(seededAt);
+        const hash = window.location.hash;
+        const carriers = new URLSearchParams(
+          hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "",
+        );
+        trackEvent("contact_letter_seeded", {
+          interest: location.interest,
+          hasTried: carriers.has("tried"),
+          hasBrief: carriers.has("brief"),
+          hasShortlist: carriers.has("shortlist"),
+        });
+      }
       preferContactFormFocus.current = true;
       navigate(CONTACT_SECTION, { force: true, focus: true });
     };

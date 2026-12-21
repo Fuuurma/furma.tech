@@ -502,9 +502,17 @@ test("the handoff adds no delivery, persistence, analytics or autocomplete", () 
   for (const source of [home, examples]) {
     assert.doesNotMatch(
       source,
-      /sendBeacon|localStorage|sessionStorage|indexedDB|trackEvent/,
+      /sendBeacon|localStorage|sessionStorage|indexedDB/,
     );
   }
+  assert.deepEqual(
+    [...home.matchAll(/trackEvent\("([^"]+)"/g)]
+      .map((match) => match[1] ?? "")
+      .sort(),
+    ["contact_form_submit", "contact_letter_seeded"],
+    "the letter may report only its two contact events",
+  );
+  assert.doesNotMatch(examples, /trackEvent/);
   assert.doesNotMatch(home, /fetch\(|requestSubmit|\.submit\(/);
   assert.doesNotMatch(
     examples,
