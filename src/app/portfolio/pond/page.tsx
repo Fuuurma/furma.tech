@@ -4,6 +4,7 @@ import { PortfolioExampleContinuation, TryWriteLink } from "@/components/portfol
 import { PondPreview } from "@/components/portfolio/PondPreview";
 import { PondOwnNote } from "@/components/portfolio/PondOwnNote";
 import { PondNoteImport } from "@/components/portfolio/PondNoteImport";
+import { PondWeekPlan } from "@/components/portfolio/PondWeekPlan";
 import {
   ProjectLayout,
   ProjectHero,
@@ -64,6 +65,7 @@ export default function PondPage() {
           in your browser only.
         </p>
         <PondNoteImport />
+        <PondWeekPlan />
         <PortfolioExampleContinuation exampleId="pond" />
         <TryWriteLink exampleId="pond" />
       </ProjectSection>
