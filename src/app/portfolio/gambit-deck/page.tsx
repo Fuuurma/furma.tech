@@ -3,6 +3,7 @@ import { Layers, Swords, UserCheck } from "lucide-react";
 import { GambitDeckHero } from "@/components/heroes/GambitDeckHero";
 import { BetaChallengeNote } from "@/components/portfolio/BetaChallengeNote";
 import { GambitOwnPosition } from "@/components/portfolio/GambitOwnPosition";
+import { GambitPuzzles } from "@/components/portfolio/GambitPuzzles";
 import { GambitRuleSheet } from "@/components/portfolio/GambitRuleSheet";
 import { GambitTurn } from "@/components/portfolio/GambitTurn";
 import { PortfolioExampleContinuation, TryWriteLink } from "@/components/portfolio/PortfolioExamples";
@@ -102,6 +103,7 @@ export default function GambitDeckPage() {
         <GambitTurn />
         <GambitRuleSheet />
         <GambitOwnPosition />
+        <GambitPuzzles />
         <PortfolioExampleContinuation exampleId="gambit-deck" />
         <TryWriteLink exampleId="gambit-deck" />
         <BetaChallengeNote productId="gambit-deck" />
