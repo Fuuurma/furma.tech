@@ -12,8 +12,10 @@ import {
 } from "@/lib/pond-preview";
 import {
   OWN_NOTE_TEXT_LIMIT,
+  buildPondEvaluationRoomHref,
   captureOwnNote,
   composeOwnNoteSummary,
+  composePondVerdictParagraph,
   ownNoteCalendarFilename,
   ownNoteFilename,
   ownNoteToIcs,
@@ -50,6 +52,15 @@ const ERROR_CLASS = [
 ].join(" ");
 
 const ERROR_ID = "pond-own-note-error";
+
+type CopyState = "idle" | "copied" | "error" | "unavailable";
+
+const COPY_STATUS: Record<CopyState, string> = {
+  idle: "",
+  copied: "Letter paragraph copied.",
+  error: "Copy failed. Select the paragraph and copy it yourself.",
+  unavailable: "No clipboard here. Select the paragraph and copy it yourself.",
+};
 
 const subscribe = () => () => {};
 const clientSnapshot = () => true;
@@ -129,11 +140,16 @@ export function PondOwnNote() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const [copyState, setCopyState] = useState<CopyState>("idle");
   const assignButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const results = searchPondNotes(state, query);
   const activeNote = activeNoteId === null ? null : pondNoteInState(state, activeNoteId);
   const activeDay = activeNote === null ? null : plannedDay(state, activeNote.id);
+  const evaluationHref =
+    activeNote === null
+      ? null
+      : buildPondEvaluationRoomHref(activeNote.title, activeDay);
 
   function capture() {
     const result = captureOwnNote(state, title, text);
@@ -148,6 +164,7 @@ export function PondOwnNote() {
     setQuery("");
     setError(null);
     setActiveNoteId(captured.id);
+    setCopyState("idle");
     trackEvent("byo_note_captured", { product: "pond" });
     requestAnimationFrame(() =>
       assignButtonRefs.current[assignKey(captured.id, "today")]?.focus(),
@@ -161,6 +178,7 @@ export function PondOwnNote() {
     if (next === state) return;
     setState(next);
     setActiveNoteId(noteId);
+    setCopyState("idle");
   }
 
   function downloadOwnNote() {
@@ -191,6 +209,22 @@ export function PondOwnNote() {
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 0);
     trackEvent("pond_own_calendar_download", { product: "pond" });
+  }
+
+  async function copyLetterParagraph() {
+    if (activeNote === null) return;
+    const paragraph = composePondVerdictParagraph(activeNote.title, activeDay);
+    const clipboard: Clipboard | undefined = navigator.clipboard;
+    if (clipboard === undefined || typeof clipboard.writeText !== "function") {
+      setCopyState("unavailable");
+      return;
+    }
+    try {
+      await clipboard.writeText(paragraph);
+      setCopyState("copied");
+    } catch {
+      setCopyState("error");
+    }
   }
 
   return (
@@ -344,8 +378,31 @@ export function PondOwnNote() {
                 Add to calendar (.ics)
               </button>
             ) : null}
+            <button
+              type="button"
+              onClick={copyLetterParagraph}
+              aria-label={`Copy the letter paragraph for “${activeNote.title}”`}
+              className={BUTTON_CLASS}
+            >
+              Copy letter paragraph
+            </button>
+            {evaluationHref === null ? null : (
+              <a href={evaluationHref} className={BUTTON_CLASS}>
+                Open the evaluation room
+              </a>
+            )}
           </div>
         ) : null}
+        {copyState === "idle" ? null : (
+          <p role="status" aria-live="polite" className={STATUS_CLASS}>
+            {COPY_STATUS[copyState]}
+          </p>
+        )}
+        {evaluationHref === null ? null : (
+          <p className="m-0 font-sans text-small leading-relaxed text-foreground/60">
+            The room opens on /portfolio and stores nothing server-side.
+          </p>
+        )}
       </div>
     </div>
   );

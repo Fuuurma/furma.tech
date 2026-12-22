@@ -39,6 +39,73 @@ export function composeOwnNoteSummary(note: PondNote, day: PondDay | null): stri
   return `“${note.title}” is in your library with no day yet.`;
 }
 
+const EVALUATION_ROOM_HASH_PREFIX = "#evaluation-room=";
+const EVALUATION_ROOM_VERSION = 1;
+const EVALUATION_ROOM_TEXT_LIMIT = 200;
+const EVALUATION_ROOM_RENFE_BUDGET_MINUTES = 15;
+const EVALUATION_ROOM_QART_VERSION = 1;
+const EVALUATION_DISALLOWED_CONTROLS =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
+const evaluationTextEncoder = new TextEncoder();
+
+function evaluationTextBytes(value: string): number {
+  return evaluationTextEncoder.encode(value).length;
+}
+
+function evaluationBytesToBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+export function buildPondEvaluationRoomHref(
+  title: string,
+  day: PondDay | null,
+): string | null {
+  if (title.trim() === "" || day === null) return null;
+  if (
+    title !== title.toWellFormed() ||
+    EVALUATION_DISALLOWED_CONTROLS.test(title)
+  ) {
+    return null;
+  }
+  if (evaluationTextBytes(title) > EVALUATION_ROOM_TEXT_LIMIT) return null;
+  const payload = JSON.stringify({
+    version: EVALUATION_ROOM_VERSION,
+    need: "",
+    productIds: ["pond"],
+    renfe: {
+      from: "",
+      to: "",
+      budgetMinutes: EVALUATION_ROOM_RENFE_BUDGET_MINUTES,
+    },
+    pond: { title, day },
+    qart: { label: "", version: EVALUATION_ROOM_QART_VERSION },
+    gambitNote: "",
+  });
+  const token = evaluationBytesToBase64Url(
+    evaluationTextEncoder.encode(payload),
+  );
+  return `/portfolio${EVALUATION_ROOM_HASH_PREFIX}${token}`;
+}
+
+export function composePondVerdictParagraph(
+  title: string,
+  day: PondDay | null,
+): string {
+  const named = title.trim() === "" ? "An untitled note" : `“${title}”`;
+  if (day === "today") {
+    return `${named} is planned for Today in Pond. Open the case page at /portfolio/pond to pick it up.`;
+  }
+  if (day === "tomorrow") {
+    return `${named} is planned for Tomorrow in Pond. Open the case page at /portfolio/pond to pick it up.`;
+  }
+  return `${named} has no day yet in Pond. Open the case page at /portfolio/pond to give it a day.`;
+}
+
 const CRLF = "\r\n";
 
 function plannedDay(state: PondPreviewState, noteId: string): PondDay | null {
