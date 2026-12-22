@@ -6,8 +6,10 @@ import {
   MIN_DELAY_BUDGET_MINUTES,
   clampDelayBudgetMinutes,
 } from "./renfe-delay-budget";
+import type { BloxsOwnPieceVerdict } from "./bloxs-own-piece";
+import { MAX_MOVES, type VanishingGameOutcome } from "./vanishing-game";
 
-export const EVALUATION_ROOM_VERSION = 1;
+export const EVALUATION_ROOM_VERSION = 2;
 export const EVALUATION_ROOM_HASH_PREFIX = "#evaluation-room=";
 export const EVALUATION_ROOM_MAX_PAYLOAD_CHARS = 4096;
 export const EVALUATION_ROOM_TEXT_LIMIT = 200;
@@ -30,16 +32,31 @@ export interface EvaluationRoomQArt {
   readonly version: number;
 }
 
-export interface EvaluationRoom {
+export interface EvaluationRoomBloxs {
+  readonly piece: string;
+  readonly verdict: BloxsOwnPieceVerdict;
+}
+
+export interface EvaluationRoomTtt {
+  readonly outcome: VanishingGameOutcome | null;
+  readonly moveCount: number;
+}
+
+export interface EvaluationRoomInput {
   readonly need: string;
   readonly productIds: readonly string[];
   readonly renfe: EvaluationRoomRenfe;
   readonly pond: EvaluationRoomPond;
   readonly qart: EvaluationRoomQArt;
   readonly gambitNote: string;
+  readonly bloxs?: EvaluationRoomBloxs;
+  readonly ttt?: EvaluationRoomTtt;
 }
 
-export type EvaluationRoomInput = EvaluationRoom;
+export interface EvaluationRoom extends EvaluationRoomInput {
+  readonly bloxs: EvaluationRoomBloxs;
+  readonly ttt: EvaluationRoomTtt;
+}
 
 const HOME_ID_ORDER: readonly string[] = HOME_PROJECTS.map(
   (project) => project.id,
@@ -48,6 +65,8 @@ const HOME_IDS: ReadonlySet<string> = new Set(HOME_ID_ORDER);
 const MAX_QART_VERSION = BYTE_MODE_EC_M_CAPACITY.length;
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
 const DISALLOWED_CONTROLS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
+
+const ALL_DISALLOWED_CONTROLS = new RegExp(DISALLOWED_CONTROLS, "g");
 
 const ROOM_KEYS = [
   "version",
@@ -107,7 +126,7 @@ function isBudgetMinutes(value: unknown): value is number {
 }
 
 function clampText(value: string): string {
-  const clean = value.toWellFormed().replace(DISALLOWED_CONTROLS, "");
+  const clean = value.toWellFormed().replace(ALL_DISALLOWED_CONTROLS, "");
   if (utf8ByteLength(clean) <= EVALUATION_ROOM_TEXT_LIMIT) return clean;
   let clamped = "";
   let bytes = 0;
@@ -179,6 +198,30 @@ function parseProductIds(value: unknown): string[] | null {
   return HOME_ID_ORDER.filter((id) => seen.has(id));
 }
 
+function parseBloxs(value: unknown, mode: "encode" | "decode"): EvaluationRoomBloxs | null {
+  if (value === undefined) return { piece: "", verdict: "gaps" };
+  if (!isRecord(value) || !hasExactKeys(value, ["piece", "verdict"])) return null;
+  const { piece, verdict } = value;
+  if (typeof piece !== "string" || (verdict !== "ready" && verdict !== "gaps")) return null;
+  if (mode === "decode" && !isStoredText(piece)) return null;
+  return { piece: mode === "encode" ? clampText(piece) : piece, verdict };
+}
+
+function parseTtt(value: unknown, mode: "encode" | "decode"): EvaluationRoomTtt | null {
+  if (value === undefined) return { outcome: null, moveCount: 0 };
+  if (!isRecord(value) || !hasExactKeys(value, ["outcome", "moveCount"])) return null;
+  const { outcome, moveCount } = value;
+  if (mode === "encode" && outcome === null && moveCount === 0) return { outcome, moveCount };
+  if (outcome !== "x-win" && outcome !== "o-win" && outcome !== "draw") return null;
+  if (
+    typeof moveCount !== "number" ||
+    !Number.isInteger(moveCount) ||
+    moveCount < 1 ||
+    moveCount > MAX_MOVES
+  ) return null;
+  return { outcome, moveCount };
+}
+
 export function encodeEvaluationRoom(
   input: EvaluationRoomInput,
 ): string | null {
@@ -213,6 +256,9 @@ export function encodeEvaluationRoom(
       return null;
     }
     if (typeof input.gambitNote !== "string") return null;
+    const bloxs = parseBloxs(input.bloxs, "encode");
+    const ttt = parseTtt(input.ttt, "encode");
+    if (!bloxs || !ttt) return null;
     const payload = JSON.stringify({
       version: EVALUATION_ROOM_VERSION,
       need: clampText(input.need),
@@ -231,6 +277,8 @@ export function encodeEvaluationRoom(
         version: qart.version,
       },
       gambitNote: clampText(input.gambitNote),
+      bloxs: bloxs.piece === "" && bloxs.verdict === "gaps" ? undefined : bloxs,
+      ttt: ttt.outcome === null ? undefined : ttt,
     });
     const encoded = `${EVALUATION_ROOM_HASH_PREFIX}${bytesToBase64Url(textEncoder.encode(payload))}`;
     if (encoded.length > EVALUATION_ROOM_MAX_PAYLOAD_CHARS) return null;
@@ -241,8 +289,14 @@ export function encodeEvaluationRoom(
 }
 
 function parseRoom(data: unknown): EvaluationRoom | null {
-  if (!isRecord(data) || !hasExactKeys(data, ROOM_KEYS)) return null;
-  if (data.version !== EVALUATION_ROOM_VERSION) return null;
+  if (!isRecord(data)) return null;
+  if (data.version !== 1 && data.version !== EVALUATION_ROOM_VERSION) return null;
+  const keys: string[] = [...ROOM_KEYS];
+  if (data.version === EVALUATION_ROOM_VERSION) {
+    if ("bloxs" in data) keys.push("bloxs");
+    if ("ttt" in data) keys.push("ttt");
+  }
+  if (!hasExactKeys(data, keys)) return null;
   if (!isStoredText(data.need)) return null;
   const productIds = parseProductIds(data.productIds);
   if (productIds === null) return null;
@@ -262,7 +316,12 @@ function parseRoom(data: unknown): EvaluationRoom | null {
   if (!isRecord(qart) || !hasExactKeys(qart, QART_KEYS)) return null;
   if (!isStoredText(qart.label) || !isQartVersion(qart.version)) return null;
   if (!isStoredText(data.gambitNote)) return null;
+  const bloxs = parseBloxs(data.bloxs, "decode");
+  const ttt = parseTtt(data.ttt, "decode");
+  if (!bloxs || !ttt) return null;
   return {
+    bloxs,
+    ttt,
     need: data.need,
     productIds,
     renfe: {

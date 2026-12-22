@@ -88,6 +88,8 @@ test("round-trip preserves every composite field, spaces and Unicode", () => {
   assert.deepEqual(decodeEvaluationRoom(payload), {
     ...input,
     productIds: ADVERTISED,
+    bloxs: { piece: "", verdict: "gaps" },
+    ttt: { outcome: null, moveCount: 0 },
   });
 });
 
@@ -141,7 +143,7 @@ test("the encoded payload is a versioned, URL-hash-safe fragment", () => {
     }),
   );
   assert.ok(payload);
-  assert.equal(EVALUATION_ROOM_VERSION, 1);
+  assert.equal(EVALUATION_ROOM_VERSION, 2);
   assert.equal(EVALUATION_ROOM_HASH_PREFIX, "#evaluation-room=");
   assert.ok(payload.startsWith(EVALUATION_ROOM_HASH_PREFIX));
   assert.match(payload, /^#evaluation-room=[A-Za-z0-9_-]+$/);
@@ -369,7 +371,7 @@ test("malformed, unknown-version and unknown-product payloads decode to null", (
     forge("room"),
     forge(42),
     forge({}),
-    forge({ ...raw, version: 2 }),
+    forge({ ...raw, version: 3 }),
     forge({ ...raw, version: "1" }),
     forge({ ...raw, version: 0 }),
     forge({ ...raw, version: undefined }),
