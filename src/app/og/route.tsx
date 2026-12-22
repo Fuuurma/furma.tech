@@ -63,7 +63,7 @@ function OgCardArt({ card }: { card: OgCard }) {
             color: "#8a8a8a",
           }}
         >
-          {card.label}
+          {card.status ? `${card.status.toUpperCase()} · ${card.label}` : card.label}
         </div>
       </div>
       <div

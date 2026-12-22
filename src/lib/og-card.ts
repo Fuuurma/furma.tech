@@ -1,4 +1,6 @@
-export type OgCardKind = "studio" | "product" | "aitlas";
+import { ALL_PROJECTS } from "./home-projects.ts";
+
+export type OgCardKind = "studio" | "product" | "aitlas" | "route";
 
 export interface OgCard {
   kind: OgCardKind;
@@ -6,12 +8,13 @@ export interface OgCard {
   category: string;
   title: string;
   subtitle: string;
+  status?: string;
 }
 
 interface OgCardEntry {
   title: string;
   subtitle: string;
-  variant: "product" | "aitlas";
+  variant: "product" | "aitlas" | "route";
   category: string;
 }
 
@@ -33,6 +36,9 @@ const CARDS: readonly OgCardEntry[] = [
   { title: "Nova", subtitle: "AI Workspace", variant: "aitlas", category: "AI INFRASTRUCTURE" },
   { title: "Nexus", subtitle: "Durable Agent Runtime", variant: "aitlas", category: "AI INFRASTRUCTURE" },
   { title: "Agents Store", subtitle: "AI Agent Marketplace", variant: "aitlas", category: "AI INFRASTRUCTURE" },
+  { title: "Portfolio", subtitle: "The catalogue of products the studio builds.", variant: "route", category: "WORK" },
+  { title: "Showcase", subtitle: "Recorded product films.", variant: "route", category: "FILMS" },
+  { title: "Privacy", subtitle: "What this site collects.", variant: "route", category: "POLICY" },
 ];
 
 const STUDIO_CARD: OgCard = {
@@ -54,11 +60,17 @@ export function resolveOgCard(searchParams: URLSearchParams): OgCard {
   );
   if (!hit) return STUDIO_CARD;
 
+  const status =
+    hit.variant === "product"
+      ? ALL_PROJECTS.find((project) => project.name === hit.title)?.status
+      : undefined;
+
   return {
     kind: hit.variant,
     label: hit.variant.toUpperCase(),
     category: hit.category,
     title: hit.title,
     subtitle: hit.subtitle,
+    ...(status ? { status } : {}),
   };
 }
