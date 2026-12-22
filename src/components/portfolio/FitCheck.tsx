@@ -11,6 +11,8 @@ import { FitTryInline } from "@/components/portfolio/FitTryInline";
 
 type FitAnswerState = Partial<Record<keyof FitAnswers, string>>;
 type CommissionHandoffModule = typeof import("@/lib/fit-check-commission-handoff");
+type FitLinkModule = typeof import("@/lib/fit-check-link");
+type CopyState = "idle" | "copied" | "manual";
 
 const OPTION_CLASS =
   "flex min-h-[44px] cursor-pointer items-start gap-3 border-b border-foreground/10 py-3 text-small leading-snug text-foreground/80 transition-colors hover:text-foreground focus-within:text-foreground";
@@ -20,6 +22,12 @@ const INPUT_CLASS =
 
 const DOOR_CLASS =
   "inline-flex min-h-[44px] items-center gap-2 font-mono text-meta uppercase tracking-[0.12em] text-foreground underline underline-offset-4 transition-colors hover:text-foreground/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+
+const BUTTON_CLASS =
+  "inline-flex min-h-[44px] cursor-pointer items-center font-mono text-meta uppercase tracking-[0.14em] text-foreground/75 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50";
+
+const FIELD_CLASS =
+  "min-h-[44px] min-w-0 border border-foreground/25 bg-transparent px-3 py-2 font-mono text-small text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
 
 function completeAnswers(answers: FitAnswerState): FitAnswers | null {
   const { need, material, readiness } = answers;
@@ -116,14 +124,36 @@ export function FitRecommendationPanel({
 export function FitCheck() {
   const [answers, setAnswers] = useState<FitAnswerState>({});
   const [handoff, setHandoff] = useState<CommissionHandoffModule | null>(null);
+  const [link, setLink] = useState<FitLinkModule | null>(null);
+  const [copyState, setCopyState] = useState<CopyState>("idle");
+  const [copyPending, setCopyPending] = useState(false);
+  const [shareHref, setShareHref] = useState("");
   const completed = completeAnswers(answers);
   const recommendation = completed ? recommendFit(completed) : null;
+  const hasAnswers = Object.keys(answers).length > 0;
   const commissionHref =
     completed && recommendation && handoff
       ? handoff.commissionHandoffHref(
           handoff.commissionHandoffFromAnswers(completed, recommendation),
         )
       : null;
+
+  useEffect(() => {
+    let active = true;
+    void import("@/lib/fit-check-link").then((module) => {
+      if (!active) return;
+      const restored = module.decodeFitHash(window.location.hash);
+      if (restored) {
+        setAnswers((current) =>
+          Object.keys(current).length > 0 ? current : restored,
+        );
+      }
+      setLink(() => module);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -135,8 +165,59 @@ export function FitCheck() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!link) return;
+    const current = completeAnswers(answers);
+    if (!current) return;
+    const token = link.encodeFitHash(current);
+    if (!token) return;
+    const next = link.withFitHash(window.location.hash, token);
+    if (next === window.location.hash) return;
+    const url = new URL(window.location.href);
+    url.hash = next;
+    window.history.replaceState(null, "", url);
+  }, [link, answers]);
+
   function choose(questionId: keyof FitAnswers, value: string) {
     setAnswers((current) => ({ ...current, [questionId]: value }));
+    setCopyState("idle");
+  }
+
+  async function copyRecommendationLink() {
+    if (!link) return;
+    const current = completeAnswers(answers);
+    if (!current) return;
+    const href = link.fitShareHref(window.location.href, current);
+    if (!href) return;
+    setCopyState("idle");
+    setShareHref(href);
+    const clipboard = navigator.clipboard;
+    if (!clipboard || typeof clipboard.writeText !== "function") {
+      setCopyState("manual");
+      return;
+    }
+    setCopyPending(true);
+    try {
+      await clipboard.writeText(href);
+      setCopyState("copied");
+    } catch {
+      setCopyState("manual");
+    } finally {
+      setCopyPending(false);
+    }
+  }
+
+  function resetAnswers() {
+    setAnswers({});
+    setCopyState("idle");
+    setShareHref("");
+    setCopyPending(false);
+    if (!link) return;
+    const next = link.withFitHash(window.location.hash, null);
+    if (next === window.location.hash) return;
+    const url = new URL(window.location.href);
+    url.hash = next;
+    window.history.replaceState(null, "", url);
   }
 
   return (
@@ -177,6 +258,41 @@ export function FitCheck() {
           </fieldset>
         ))}
       </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+        {recommendation ? (
+          <button
+            type="button"
+            onClick={() => void copyRecommendationLink()}
+            disabled={copyPending}
+            className={BUTTON_CLASS}
+          >
+            {copyPending ? "Copying…" : "Copy recommendation link"}
+          </button>
+        ) : null}
+        {hasAnswers ? (
+          <button type="button" onClick={resetAnswers} className={DOOR_CLASS}>
+            Reset answers
+          </button>
+        ) : null}
+        <p
+          role="status"
+          aria-live="polite"
+          className="m-0 font-mono text-meta text-foreground/60"
+        >
+          {copyState === "copied" ? "Link copied." : null}
+          {copyState === "manual" ? "Copy failed. Select the link below." : null}
+        </p>
+      </div>
+      {copyState === "manual" && shareHref ? (
+        <input
+          readOnly
+          value={shareHref}
+          onFocus={(event) => event.currentTarget.select()}
+          aria-label="Copy the recommendation link from here"
+          className={`${FIELD_CLASS} mt-3 w-full`}
+        />
+      ) : null}
 
       <div aria-live="polite" className="mt-7">
         {recommendation ? (
