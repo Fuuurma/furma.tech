@@ -26,6 +26,12 @@ import {
   type ContactInterest,
   type ContactLocation,
 } from "@/lib/contact-link";
+import {
+  clearContactDraft,
+  readContactDraft,
+  writeContactDraft,
+  type StoredContactDraft,
+} from "@/lib/contact-draft-store";
 import { HOME_PROJECTS } from "@/lib/home-projects";
 import {
   briefSpanInMessage,
@@ -541,6 +547,8 @@ function ContactSlide({
   tryWrite,
   briefId,
   shortlist,
+  restoredDraft,
+  draftReady,
   onInterestChange,
   onBriefCleared,
   onShortlistCleared,
@@ -550,6 +558,8 @@ function ContactSlide({
   tryWrite?: TryWrite;
   briefId?: string;
   shortlist: readonly string[];
+  restoredDraft: StoredContactDraft | null;
+  draftReady: boolean;
   onInterestChange: (interest: ContactInterest) => void;
   onBriefCleared: () => void;
   onShortlistCleared: () => void;
@@ -577,16 +587,34 @@ function ContactSlide({
   const handledFocusRequest = useRef<ContactFocusRequest | null>(null);
   const seededTriedRef = useRef<Set<string>>(new Set());
   const [briefView, setBriefView] = useState<BriefView | null>(null);
+  const [draftApplied, setDraftApplied] = useState(false);
+  const [draftDiscarded, setDraftDiscarded] = useState(false);
+  const [seenRestoredDraft, setSeenRestoredDraft] =
+    useState<StoredContactDraft | null | undefined>(undefined);
   const [seenBriefId, setSeenBriefId] = useState<string | undefined>(briefId);
   const [shortlistView, setShortlistView] = useState<ShortlistView | null>(null);
   const [seenShortlist, setSeenShortlist] = useState("");
   const fieldsLocked = status === "sending";
   const interestProject = HOME_PROJECTS.find((p) => p.id === interest);
   const draft = contactLetterDraft(letter, interestProject);
+  const hasDraft =
+    letter.name !== "" || letter.email !== "" || letter.message !== "";
   const [copyInterest, setCopyInterest] = useState(interest);
   if (copyInterest !== interest) {
     setCopyInterest(interest);
     setCopyState({ kind: "idle" });
+  }
+
+  if (draftReady && seenRestoredDraft !== restoredDraft) {
+    setSeenRestoredDraft(restoredDraft);
+    if (restoredDraft) {
+      setLetter((current) => ({
+        name: current.name ? current.name : restoredDraft.name,
+        email: current.email ? current.email : restoredDraft.email,
+        message: current.message ? current.message : restoredDraft.message,
+      }));
+    }
+    setDraftApplied(true);
   }
 
   if (seenBriefId !== briefId) {
@@ -668,7 +696,16 @@ function ContactSlide({
 
   function handleFieldChange(field: ContactFieldName, value: string) {
     setLetter((current) => updateContactLetter(current, field, value));
+    setDraftDiscarded(false);
     clearFieldError(field);
+    invalidateCopy();
+  }
+
+  function handleDiscardDraft() {
+    clearContactDraft();
+    setLetter({ name: "", email: "", message: "" });
+    setFieldErrors({});
+    setDraftDiscarded(true);
     invalidateCopy();
   }
 
@@ -775,6 +812,8 @@ function ContactSlide({
         hasBrief: Boolean(briefId),
         hasShortlist: shortlist.length > 0,
       });
+      clearContactDraft();
+      setDraftDiscarded(false);
       setSentTo(payload.email);
       setReceipt(readMessageId(result.data));
       setCanRecover(false);
@@ -839,6 +878,11 @@ function ContactSlide({
     }
     alertRef.current?.focus();
   }, [focusRequest, isActive]);
+
+  useEffect(() => {
+    if (!draftApplied) return;
+    writeContactDraft(undefined, { ...letter, interest });
+  }, [draftApplied, interest, letter]);
 
   useEffect(() => {
     if (!tryWrite || seededTriedRef.current.has(tryWrite.tried)) return;
@@ -925,6 +969,28 @@ function ContactSlide({
                   letter={letter}
                   onFieldChange={handleFieldChange}
                 />
+
+                {hasDraft || draftDiscarded ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    {hasDraft ? (
+                      <button
+                        type="button"
+                        onClick={handleDiscardDraft}
+                        disabled={fieldsLocked}
+                        className="plastic-facts__link min-h-[44px] cursor-pointer py-1 font-mono text-meta uppercase tracking-[0.14em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                      >
+                        Discard draft
+                      </button>
+                    ) : null}
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className="m-0 font-mono text-meta text-foreground/70"
+                    >
+                      {draftDiscarded ? "Draft discarded." : ""}
+                    </p>
+                  </div>
+                ) : null}
 
                 {briefSpan ? (
                   <div className="mt-3 flex flex-wrap items-start justify-between gap-3 border-t border-foreground/10 pt-3">
@@ -1105,6 +1171,9 @@ export default function PlasticHome() {
   >();
   const [contactBriefId, setContactBriefId] = useState<string | undefined>();
   const [contactShortlist, setContactShortlist] = useState<string[]>([]);
+  const [restoredContactDraft, setRestoredContactDraft] =
+    useState<StoredContactDraft | null>(null);
+  const [contactDraftReady, setContactDraftReady] = useState(false);
   const contactWasActive = useRef(false);
   const seededContactLocations = useRef<Set<string>>(new Set());
   const announcement = `Section ${activeIndex + 1} of ${TOTAL}: ${sectionLabel(activeIndex)}`;
@@ -1305,6 +1374,26 @@ export default function PlasticHome() {
     };
   }, [navigate]);
 
+  useEffect(() => {
+    const applyContactDraft = () => {
+      const stored = readContactDraft();
+      setRestoredContactDraft(stored);
+      setContactDraftReady(true);
+      if (!stored) return;
+      const hash = window.location.hash;
+      const hashParams = new URLSearchParams(
+        hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "",
+      );
+      const hasExplicitInterest =
+        hashParams.has("interest") ||
+        new URLSearchParams(window.location.search).has("interest");
+      if (!hasExplicitInterest) {
+        setContactInterest(stored.interest);
+      }
+    };
+    applyContactDraft();
+  }, []);
+
   // Declared after the effect that reads the incoming contact link: effects
   // run in order, and on mount this one sees section 0 — the deep link must be
   // claimed before outgoing section state syncs the URL.
@@ -1435,6 +1524,8 @@ export default function PlasticHome() {
                     tryWrite={contactTryWrite}
                     briefId={contactBriefId}
                     shortlist={contactShortlist}
+                    restoredDraft={restoredContactDraft}
+                    draftReady={contactDraftReady}
                     onInterestChange={handleContactInterestChange}
                     onBriefCleared={handleContactBriefCleared}
                     onShortlistCleared={handleContactShortlistCleared}
