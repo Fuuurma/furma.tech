@@ -1,8 +1,17 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { submitContactForm } from "@/lib/server-actions";
+import {
+  contactDraftMailto,
+  contactDraftPlainText,
+  contactLetterDraft,
+  createContactCopyHandoff,
+  updateContactLetter,
+  type ContactCopyOutcome,
+  type ContactLetter,
+} from "@/lib/contact-mailto";
 
 interface FormState {
   success: boolean;
@@ -11,7 +20,10 @@ interface FormState {
   messageId?: string;
 }
 
+type CopyState = { kind: "idle" } | ContactCopyOutcome;
+
 const initialState: FormState = { success: false };
+const initialLetter: ContactLetter = { name: "", email: "", message: "" };
 
 async function formAction(
   _prev: FormState,
@@ -31,6 +43,29 @@ async function formAction(
 
 export function V2Contact() {
   const [state, action, pending] = useActionState(formAction, initialState);
+  const [letter, setLetter] = useState<ContactLetter>(initialLetter);
+  const [copyHandoff] = useState(() => createContactCopyHandoff());
+  const [copyState, setCopyState] = useState<CopyState>({ kind: "idle" });
+  const draft = contactLetterDraft(letter);
+
+  useEffect(() => () => copyHandoff.invalidate(), [copyHandoff]);
+
+  function invalidateCopy() {
+    copyHandoff.invalidate();
+    setCopyState({ kind: "idle" });
+  }
+
+  function handleFieldChange(field: keyof ContactLetter, value: string) {
+    setLetter((current) => updateContactLetter(current, field, value));
+    invalidateCopy();
+  }
+
+  function handleCopyLetter() {
+    setCopyState({ kind: "idle" });
+    copyHandoff.copy(draft, (outcome) => {
+      setCopyState({ kind: outcome.kind });
+    });
+  }
 
   return (
     <section
@@ -98,6 +133,8 @@ export function V2Contact() {
                   required
                   autoComplete="name"
                   placeholder="Ada Lovelace"
+                  value={letter.name}
+                  onChange={(e) => handleFieldChange("name", e.target.value)}
                   className="v2-field"
                 />
                 {state.fieldErrors?.name ? (
@@ -116,6 +153,8 @@ export function V2Contact() {
                   required
                   autoComplete="email"
                   placeholder="ada@analytical.engine"
+                  value={letter.email}
+                  onChange={(e) => handleFieldChange("email", e.target.value)}
                   className="v2-field"
                 />
                 {state.fieldErrors?.email ? (
@@ -133,6 +172,8 @@ export function V2Contact() {
                   required
                   rows={4}
                   placeholder="Tell us about the problem, not the solution…"
+                  value={letter.message}
+                  onChange={(e) => handleFieldChange("message", e.target.value)}
                   className="v2-field resize-none"
                 />
                 {state.fieldErrors?.message ? (
@@ -141,9 +182,61 @@ export function V2Contact() {
               </div>
 
               {state.error ? (
-                <p className="v2-field-error" role="alert">
-                  {state.error}
-                </p>
+                <div className="flex flex-col gap-5">
+                  <p className="v2-field-error" role="alert">
+                    {state.error}
+                  </p>
+                  <div
+                    role="group"
+                    aria-label="Send your letter another way"
+                    className="flex flex-col gap-4 border border-[oklch(1_0_0/0.15)] p-5"
+                  >
+                    <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+                      <a
+                        href={contactDraftMailto(draft)}
+                        data-cursor-label="mail"
+                        className="v2-link-line font-[family-name:var(--v2-font-mono)] text-[11px] font-semibold tracking-[0.12em] uppercase"
+                      >
+                        Open in email app
+                      </a>
+                      <button
+                        type="button"
+                        onClick={handleCopyLetter}
+                        data-cursor-label="copy"
+                        className="v2-link-line cursor-pointer border-0 bg-transparent p-0 font-[family-name:var(--v2-font-mono)] text-[11px] font-semibold tracking-[0.12em] uppercase"
+                      >
+                        Copy letter
+                      </button>
+                    </div>
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className="v2-label v2-label--cream"
+                    >
+                      {copyState.kind === "copied" && "Letter copied."}
+                      {copyState.kind === "manual" &&
+                        "Copy failed. Select the letter below."}
+                    </p>
+                    {copyState.kind === "manual" ? (
+                      <div className="flex flex-col gap-2">
+                        <label
+                          htmlFor="v2-contact-copy-manual"
+                          className="v2-label v2-label--cream"
+                        >
+                          Copy the letter from here
+                        </label>
+                        <textarea
+                          id="v2-contact-copy-manual"
+                          readOnly
+                          rows={6}
+                          value={contactDraftPlainText(draft)}
+                          onFocus={(event) => event.currentTarget.select()}
+                          className="w-full resize-none border border-[oklch(1_0_0/0.2)] bg-transparent p-3 font-[family-name:var(--v2-font-mono)] text-[0.8rem] leading-relaxed text-[var(--v2-cream-on-dark)]"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
               ) : null}
 
               <button
