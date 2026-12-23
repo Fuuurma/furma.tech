@@ -45,6 +45,8 @@ const CALLER_RATE_WINDOW_MS = 60_000;
  */
 const PROVIDER_UNAVAILABLE_MESSAGE =
   "We couldn't record your message right now. Email hello@furma.tech directly and we'll reply within 48 hours.";
+const PROVIDER_TIMEOUT_MESSAGE =
+  "We couldn't confirm that your message was recorded. Email hello@furma.tech directly and we'll reply within 48 hours.";
 const RATE_LIMIT_MESSAGE =
   "Too many attempts — please wait a minute and try again, or email hello@furma.tech directly.";
 
@@ -144,7 +146,13 @@ export async function submitContactForm(
   const result = await submitToProvider(submission, resolveContactProvider());
   if (!result.ok) {
     // Fail closed: no fabricated receipt, no false enrollment.
-    return { success: false, error: PROVIDER_UNAVAILABLE_MESSAGE };
+    return {
+      success: false,
+      error:
+        result.message === "provider-timeout"
+          ? PROVIDER_TIMEOUT_MESSAGE
+          : PROVIDER_UNAVAILABLE_MESSAGE,
+    };
   }
 
   revalidatePath("/");

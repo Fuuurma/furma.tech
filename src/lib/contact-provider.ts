@@ -90,6 +90,8 @@ export function resolveContactProvider(
   return { configured: true, url: raw, token };
 }
 
+export const CONTACT_PROVIDER_TIMEOUT_MS = 8_000;
+
 /**
  * Submit a validated payload to the resolved provider. Returns a truthful result
  * in every case: never throws, never fabricates a reference, and never reports
@@ -98,15 +100,22 @@ export function resolveContactProvider(
 export async function submitToProvider(
   submission: ContactSubmission,
   resolution: ProviderResolution = resolveContactProvider(),
+  timeoutMs: number = CONTACT_PROVIDER_TIMEOUT_MS,
 ): Promise<SubmissionResult> {
   if (!resolution.configured || !resolution.url) {
     return { ok: false, message: "not-configured" };
   }
 
+  const signal = AbortSignal.timeout(
+    Number.isFinite(timeoutMs)
+      ? Math.max(0, timeoutMs)
+      : CONTACT_PROVIDER_TIMEOUT_MS,
+  );
   try {
     const response = await fetch(resolution.url, {
       method: "POST",
       redirect: "error",
+      signal,
       headers: {
         "content-type": "application/json",
         ...(resolution.token
@@ -136,6 +145,9 @@ export async function submitToProvider(
     try {
       parsed = JSON.parse(await response.text());
     } catch {
+      if (signal.aborted) {
+        return { ok: false, message: "provider-timeout" };
+      }
       parsed = null;
     }
 
@@ -149,6 +161,9 @@ export async function submitToProvider(
 
     return { ok: true, reference: acknowledgment.reference };
   } catch (error) {
+    if (signal.aborted) {
+      return { ok: false, message: "provider-timeout" };
+    }
     const message =
       error instanceof Error
         ? `provider-unreachable: ${error.name}`
