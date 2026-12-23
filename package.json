@@ -4,6 +4,7 @@
   "private": true,
   "packageManager": "pnpm@10.34.5",
   "imports": {
+    "#gambit-own-position": "./src/lib/gambit-own-position.ts",
     "#gambit-turn": "./src/lib/gambit-turn.ts"
   },
   "scripts": {

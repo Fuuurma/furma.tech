@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -51,6 +52,9 @@ interface GambitOwnPositionViewProps {
   readonly onPlace: (square: BoardSquare) => void;
   readonly onPlay: (square: BoardSquare) => void;
   readonly onReset: () => void;
+  readonly onCopyPosition?: () => void;
+  readonly copyStatus?: string;
+  readonly copyPending?: boolean;
   readonly firstCardRef?: RefObject<HTMLButtonElement | null>;
   readonly firstDestinationRef?: RefObject<HTMLButtonElement | null>;
   readonly resetButtonRef?: RefObject<HTMLButtonElement | null>;
@@ -80,6 +84,9 @@ export function GambitOwnPositionView({
   onPlace,
   onPlay,
   onReset,
+  onCopyPosition,
+  copyStatus = "",
+  copyPending = false,
   firstCardRef,
   firstDestinationRef,
   resetButtonRef,
@@ -224,6 +231,16 @@ export function GambitOwnPositionView({
         >
           {statusText(card, placed, playedTo, destinations.length)}
         </p>
+        {hydrated && placed !== null && onCopyPosition !== undefined ? (
+          <button
+            type="button"
+            onClick={onCopyPosition}
+            disabled={copyPending}
+            className={BUTTON_CLASS}
+          >
+            Copy position link
+          </button>
+        ) : null}
         {hydrated && placed !== null ? (
           <button
             ref={resetButtonRef}
@@ -233,6 +250,15 @@ export function GambitOwnPositionView({
           >
             Set another position
           </button>
+        ) : null}
+        {hydrated && placed !== null && onCopyPosition !== undefined ? (
+          <p
+            role="status"
+            aria-live="polite"
+            className="font-sans text-small leading-relaxed m-0 min-h-[1.6em] basis-full text-foreground/75"
+          >
+            {copyStatus}
+          </p>
         ) : null}
       </div>
     </div>
@@ -248,13 +274,36 @@ export function GambitOwnPosition() {
   const [cardId, setCardId] = useState<string>(GAMBIT_CARDS[0].id);
   const [placed, setPlaced] = useState<BoardSquare | null>(null);
   const [playedTo, setPlayedTo] = useState<BoardSquare | null>(null);
+  const [copyStatus, setCopyStatus] = useState("");
+  const [copyPending, setCopyPending] = useState(false);
   const firstCardRef = useRef<HTMLButtonElement>(null);
   const firstDestinationRef = useRef<HTMLButtonElement>(null);
   const resetButtonRef = useRef<HTMLButtonElement>(null);
+  const interactedRef = useRef(false);
+  const copyPendingRef = useRef(false);
   const card =
     GAMBIT_CARDS.find((entry) => entry.id === cardId) ?? GAMBIT_CARDS[0];
 
+  useEffect(() => {
+    let active = true;
+    void import("@/lib/gambit-position-link")
+      .then((positionLink) => {
+        if (!active || interactedRef.current) return;
+        const restored = positionLink.decodeGambitPosition(window.location.hash);
+        if (!restored) return;
+        setCardId(restored.cardId);
+        setPlaced(restored.placed);
+        setPlayedTo(restored.playedTo);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const chooseCard = (id: string) => {
+    interactedRef.current = true;
+    setCopyStatus("");
     setCardId(id);
     setPlaced(null);
     setPlayedTo(null);
@@ -262,6 +311,8 @@ export function GambitOwnPosition() {
 
   const place = (square: BoardSquare) => {
     if (playedTo !== null) return;
+    interactedRef.current = true;
+    setCopyStatus("");
     setPlaced(square);
     setPlayedTo(null);
     requestAnimationFrame(() => firstDestinationRef.current?.focus());
@@ -270,16 +321,54 @@ export function GambitOwnPosition() {
   const play = (square: BoardSquare) => {
     if (placed === null || playedTo !== null) return;
     if (!legalDestinations(card.pieceType, placed).includes(square)) return;
+    interactedRef.current = true;
+    setCopyStatus("");
     setPlayedTo(square);
     trackEvent("gambit_own_position_move", { card: cardId });
     requestAnimationFrame(() => resetButtonRef.current?.focus());
   };
 
   const reset = () => {
+    interactedRef.current = true;
+    setCopyStatus("");
     setCardId(GAMBIT_CARDS[0].id);
     setPlaced(null);
     setPlayedTo(null);
     requestAnimationFrame(() => firstCardRef.current?.focus());
+  };
+
+  const copyPosition = async () => {
+    if (copyPendingRef.current || placed === null) return;
+    let hash: string | null = null;
+    try {
+      const positionLink = await import("@/lib/gambit-position-link");
+      hash = positionLink.encodeGambitPosition({ cardId, placed, playedTo });
+    } catch {
+      hash = null;
+    }
+    if (hash === null) {
+      setCopyStatus("Copy failed. Try again.");
+      return;
+    }
+    const clipboard = navigator.clipboard;
+    if (!clipboard || typeof clipboard.writeText !== "function") {
+      setCopyStatus("Copy failed. Try again.");
+      return;
+    }
+    copyPendingRef.current = true;
+    setCopyPending(true);
+    setCopyStatus("");
+    try {
+      await clipboard.writeText(
+        `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`,
+      );
+      setCopyStatus("Position link copied.");
+    } catch {
+      setCopyStatus("Copy failed. Try again.");
+    } finally {
+      copyPendingRef.current = false;
+      setCopyPending(false);
+    }
   };
 
   return (
@@ -292,6 +381,9 @@ export function GambitOwnPosition() {
       onPlace={place}
       onPlay={play}
       onReset={reset}
+      onCopyPosition={() => void copyPosition()}
+      copyStatus={copyStatus}
+      copyPending={copyPending}
       firstCardRef={firstCardRef}
       firstDestinationRef={firstDestinationRef}
       resetButtonRef={resetButtonRef}
