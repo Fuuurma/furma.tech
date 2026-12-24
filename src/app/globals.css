@@ -866,6 +866,29 @@ html.light {
   color: color-mix(in oklch, var(--plate-ink), transparent 40%);
 }
 
+.studio-plate__bell {
+  cursor: pointer;
+  padding-block: 8px;
+  transition: color 160ms ease;
+}
+
+.studio-plate__bell:hover,
+.studio-plate__bell:active {
+  color: var(--plate-ink);
+}
+
+.studio-plate__bell:focus-visible {
+  color: var(--plate-ink);
+  outline: 1px solid var(--plate-ink);
+  outline-offset: 4px;
+}
+
+@media (pointer: coarse) {
+  .studio-plate__bell {
+    min-height: 44px;
+  }
+}
+
 .studio-plate__line {
   border-color: color-mix(in oklch, var(--plate-ink), transparent 84%);
 }

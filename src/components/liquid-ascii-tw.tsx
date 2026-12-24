@@ -46,10 +46,12 @@ import {
   INK_CEILING,
   bayerThreshold,
   ditherRamp,
+  fillReserveMap,
   measureGlyphCoverage,
-  screenReserve,
   type ScreenReserve,
 } from "@/lib/halftone";
+import { SHAPE_SIZE, matchShape, measureGlyphShapes } from "@/lib/glyph-shape";
+import { SAIL, printSkyline, sailAt, sailingLeft, type Skyline } from "@/lib/sitges";
 import { Water, type WaterPointer } from "@/lib/water";
 import { InkField, bindPointer } from "@/lib/ink-field";
 import { readReserves } from "@/lib/screen-reserves";
@@ -145,6 +147,11 @@ export interface LiquidAsciiProps {
    * black in both themes; only what hangs in its sky changes.
    */
   moon?: { x: number; radius: number; rise?: number };
+
+  /** House addition: the town, as shares of the panel and sky. See `lib/sitges`. */
+  skyline?: { x: number; height: number };
+  /** House addition: rings the church's bell each time the number changes. */
+  toll?: number;
 }
 
 /**
@@ -197,6 +204,20 @@ const SPLASH_DEPTH = 66;
 /** How fast the reader's hand may move, in px/s. */
 const MAX_HAND_SPEED = 900;
 
+const SKYLINE_MARKS = "/\\|_^'`,\"";
+
+/** How far the ink must differ across a cell before the cell is an edge. */
+const EDGE_CONTRAST = 0.42;
+
+const SAIL_REACH = 0.08;
+
+const LAMP_REACH = 0.4;
+
+const TOLL_STROKES = 3;
+const TOLL_GAP = 0.75;
+const TOLL_LIFE = 2.4;
+const TOLL_SPEED = 190;
+
 interface LiquidAsciiScreenOptions {
   surfaceRef: LiquidAsciiProps["surfaceRef"];
   speed: number;
@@ -228,6 +249,9 @@ interface LiquidAsciiScreenOptions {
   moonX: number | undefined;
   moonRadius: number | undefined;
   moonRise: number;
+  skylineX: number | undefined;
+  skylineHeight: number;
+  toll: number;
 }
 
 function useLiquidAsciiScreen({
@@ -261,10 +285,18 @@ function useLiquidAsciiScreen({
   moonX,
   moonRadius,
   moonRise,
+  skylineX,
+  skylineHeight,
+  toll,
 }: LiquidAsciiScreenOptions) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const reduceMotion = useStableReducedMotion();
+  const ringRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (toll > 0) ringRef.current?.();
+  }, [toll]);
 
   useEffect(() => {
     const wrapper = wrapperRef.current;
@@ -326,7 +358,12 @@ function useLiquidAsciiScreen({
       sky = resolve(skyInk);
       paper = resolve(backgroundColor);
     };
-    const glyphs = Array.from(characters.length > 0 ? characters : " ");
+    const rampGlyphs = Array.from(characters.length > 0 ? characters : " ");
+    // Edge marks follow the ramp in the atlas and never enter the water's ramp.
+    const glyphs =
+      skylineX === undefined
+        ? rampGlyphs
+        : [...rampGlyphs, ...Array.from(SKYLINE_MARKS).filter((m) => !rampGlyphs.includes(m))];
 
     let water: Water | null = null;
     let atlas: HTMLCanvasElement | null = null;
@@ -368,6 +405,16 @@ function useLiquidAsciiScreen({
     let toneBuffer = new Float32Array(0);
     let horizon = 0;
     let strikes = 0;
+
+    let skyline: Skyline | null = null;
+    let skylineMark = new Int16Array(0);
+    /** The town's light as the sea gives it back, cell by cell. */
+    let mirror = new Float32Array(0);
+    /** Seconds since the bell was struck. Negative is silence. */
+    let tolled = -1;
+    let stillTimer = 0;
+    let seaTop = new Float32Array(0);
+    let keepMap = new Float32Array(0);
     let unbind: (() => void) | null = null;
 
     /**
@@ -468,21 +515,83 @@ function useLiquidAsciiScreen({
             continue;
           }
 
-          // The sun: the disc, with a soft rim; the halo falling away from
-          // it; and a haze that lies along the horizon and thins upward.
-          // A printed sun is a ring: the edge is ink, the middle is paper.
-          // The sun is marks: a soft disc of the heaviest characters, the way
-          // a screen prints a light source. A line would be a different
-          // medium, and this plate is characters.
+          // The sun is marks: a disc of the heaviest characters, its halo, and
+          // a haze along the horizon. Never a line.
           const disc = 1 - smoothstep(radius * 0.94, radius, distance);
-          const core = 0;
           const halo =
             distance > radius
               ? sunHalo * Math.exp(-(((distance - radius) / (radius * 0.8)) ** 2))
               : 0;
           const haze =
             sunHaze * Math.exp(-(((horizon - y) / (radius * 0.75)) ** 2));
-          skyTone[index] = Math.max(disc, core, halo, haze);
+          skyTone[index] = Math.max(disc, halo, haze);
+        }
+      }
+    };
+
+    /** The town does not move, so its marks are chosen once per layout. */
+    const printTown = () => {
+      skyline = null;
+      if (skylineX === undefined) return;
+      skyline = printSkyline({
+        view: night ? "night" : "sunset",
+        columns,
+        rows,
+        cellWidth,
+        cellHeight,
+        horizon,
+        x: skylineX * columns * cellWidth,
+        height: Math.min(skylineHeight * horizon, columns * cellWidth * 0.32),
+      });
+
+      const size = columns * rows;
+      const shapes = measureGlyphShapes(`${fontSize}px ${face}`, cellWidth, cellHeight, glyphs);
+      skylineMark = new Int16Array(size).fill(-1);
+      const wanted = new Float32Array(SHAPE_SIZE);
+      for (let cell = 0; cell < size; cell++) {
+        if (skyline.cover[cell] < 0.12) continue;
+        let least = 1;
+        let most = 0;
+        let mean = 0;
+        for (let i = 0; i < SHAPE_SIZE; i++) {
+          const part = cell * SHAPE_SIZE + i;
+          const ink = skyline.parts[part] + (1 - skyline.partCover[part]) * skyTone[cell];
+          wanted[i] = ink;
+          least = Math.min(least, ink);
+          most = Math.max(most, ink);
+          mean += ink / SHAPE_SIZE;
+        }
+        if (most - least < EDGE_CONTRAST) {
+          // A flat wall has no shape, so it is printed by weight like the sea.
+          const threshold = bayerThreshold(BAYER_8, cell % columns, Math.floor(cell / columns));
+          const flat = ramp[ditherRamp(ramp, mean * INK_CEILING, threshold)];
+          skylineMark[cell] = glyphs.indexOf(flat?.glyph ?? " ");
+          continue;
+        }
+        skylineMark[cell] = matchShape(wanted, shapes);
+      }
+
+      mirror = new Float32Array(size);
+      const shore = Math.floor(horizon / cellHeight);
+      const streak = night ? 0.8 : 0.72;
+      for (let column = 0; column < columns; column++) {
+        let held = 0;
+        for (let row = shore; row < rows; row++) {
+          const above = shore - 1 - (row - shore);
+          const light = above >= 0 ? skyline.tone[above * columns + column] : 0;
+          held = Math.max(light, held * streak);
+          mirror[row * columns + column] = held;
+        }
+      }
+      if (night) {
+        for (const lamp of skyline.lamps) {
+          const column = Math.floor(lamp.x / cellWidth);
+          if (column < 0 || column >= columns) continue;
+          for (let row = shore; row < rows; row++) {
+            const cell = row * columns + column;
+            const fade = 1.1 * Math.exp(-((row - shore) * cellHeight) / (LAMP_REACH * (rows * cellHeight - horizon)));
+            mirror[cell] = Math.max(mirror[cell], fade);
+          }
         }
       }
     };
@@ -526,7 +635,7 @@ function useLiquidAsciiScreen({
         }
       }
 
-      ramp = glyphs
+      ramp = rampGlyphs
         .map((glyph, index) => ({ glyph, coverage: coverage[index] ?? 0 }))
         .sort((a, b) => a.coverage - b.coverage);
 
@@ -560,6 +669,7 @@ function useLiquidAsciiScreen({
       }
       horizon = panelHeight * (1 - share);
       printSky();
+      printTown();
 
       water = new Water({
         width: columns * cellWidth,
@@ -587,6 +697,8 @@ function useLiquidAsciiScreen({
     const toneField = (): Float32Array => {
       const tone = toneBuffer;
       tone.set(skyTone);
+      if (seaTop.length !== columns) seaTop = new Float32Array(columns);
+      seaTop.fill(rows * cellHeight);
       if (!water) return tone;
 
       // The sun's path: a lane on the sea beneath the sun that breaks up on
@@ -598,6 +710,7 @@ function useLiquidAsciiScreen({
 
       for (let column = 0; column < columns; column++) {
         const surfaceY = water.surfaceY(column);
+        seaTop[column] = surfaceY;
         if (surfaceY >= rows * cellHeight) continue;
 
         const speed = Math.abs(water.surfaceSpeed(column));
@@ -616,6 +729,16 @@ function useLiquidAsciiScreen({
             Math.exp(-depth / (cellHeight * SURFACE_DEPTH)),
           );
           let value = falloff * (0.72 + 0.28 * stir);
+
+          if (skyline) {
+            const sway = Math.sin(row * 1.7 + elapsed * 2.2 + surfaceY * 0.05);
+            const from = column + Math.round(sway * (0.6 + depth / (cellHeight * 7)));
+            if (from >= 0 && from < columns) {
+              const broken = 0.62 + 0.38 * Math.sin(row * 2.6 + elapsed * 1.7 + column * 0.12);
+              const light = mirror[row * columns + from] * broken * (night ? 0.8 : 0.62);
+              if (light > value) value = light;
+            }
+          }
 
           if (skyBody) {
             const across = ((column + 0.5) * cellWidth - laneX) / laneWidth;
@@ -676,6 +799,8 @@ function useLiquidAsciiScreen({
       if (reserveAge >= 6) {
         reserveAge = 0;
         reserves = readReserves(surface);
+        if (keepMap.length !== columns * rows) keepMap = new Float32Array(columns * rows);
+        fillReserveMap(keepMap, reserves, columns, rows, cellWidth, cellHeight);
       }
 
       context.fillStyle = paper;
@@ -684,74 +809,153 @@ function useLiquidAsciiScreen({
       const tone = toneField();
 
       // The hand's ink is a tone field of its own, on the character lattice;
-      // where it is, it prints over the water.
-      if (showInk && inkField?.active) {
-        const size = columns * rows;
-        if (inkTone.length < size) inkTone = new Float32Array(size);
-        inkField.fillTone(inkTone, columns, rows, cellWidth, cellHeight);
-        for (let i = 0; i < size; i++) {
-          if (inkTone[i] > tone[i]) tone[i] = inkTone[i];
-        }
-      }
+      // where it is, it prints over the picture. The bell's rings are too.
+      const size = columns * rows;
+      if (inkTone.length !== size) inkTone = new Float32Array(size);
+      const handWrites = showInk && !!inkField?.active;
+      if (handWrites) inkField?.fillTone(inkTone, columns, rows, cellWidth, cellHeight);
+      else inkTone.fill(0);
+      if (tolled >= 0) addRings(inkTone);
 
-      // Two inks, two passes: the sky (sun or moon) is printed solid, the sea
-      // as a wash. One pass would have to choose one ink for both, and a tone
-      // faint enough to be water is too faint to be a sun.
-      const paintCells = (skyPass: boolean) => {
+      const sourceWidth = cellWidth * ratio;
       for (let row = 0; row < rows; row++) {
+        const y = row * cellHeight;
+        // Two inks: the sky and the town print solid, the sea as a wash.
+        const inSky = skyBody !== null && y + cellHeight <= horizon + cellHeight * 0.5;
         for (let column = 0; column < columns; column++) {
-          const x = column * cellWidth;
-          const y = row * cellHeight;
+          const cell = row * columns + column;
+          const threshold = bayerThreshold(BAYER_8, column, row);
+          const keep = keepMap[cell];
+          const written = inkTone[cell];
 
-          // The type knocks a soft hole out of the water, and the water
-          // eases back into it over the margin — the print idiom of type
-          // reversed out of a screened block. The hole is a *share* of the
-          // tone, not a cut-out: the cells just outside the words are the
-          // lightest, and the body of the water grows back in around them.
-          const keep = screenReserve(
-            reserves,
-            x + cellWidth / 2,
-            y + cellHeight / 2,
-          );
-          const index0 = row * columns + column;
-          const value = tone[index0] * keep;
-          if (value <= 0.002) continue;
+          const drowned = seaTop[column] <= y + cellHeight * 0.5;
+          const mark = skyline && !drowned ? skylineMark[cell] : -1;
+          let glyphIndex: number;
+          if (mark >= 0 && written < 0.12) {
+            // Half a drawing reads as dirt behind the words, so this curve is steeper.
+            if (smoothstep(0.2, 0.55, keep) <= threshold) continue;
+            glyphIndex = mark;
+          } else {
+            const value = Math.max(tone[cell], written) * keep;
+            if (value <= 0.002) continue;
+            const glyph = ramp[ditherRamp(ramp, value * INK_CEILING, threshold)];
+            if (!glyph || glyph.coverage <= 0) continue;
+            glyphIndex = glyphs.indexOf(glyph.glyph);
+          }
+          if (glyphIndex < 0 || glyphs[glyphIndex] === " ") continue;
 
-          const inSky =
-            skyBody !== null && y + cellHeight <= horizon + cellHeight * 0.5;
-          if (inSky !== skyPass) continue;
-
-          const index = ditherRamp(
-            ramp,
-            value * INK_CEILING,
-            bayerThreshold(BAYER_8, column, row),
-          );
-          const glyph = ramp[index];
-          if (!glyph || glyph.coverage <= 0) continue;
-
-          const glyphIndex = glyphs.indexOf(glyph.glyph);
-          if (glyphIndex < 0) continue;
-
-          const sourceWidth = cellWidth * ratio;
           context.drawImage(
-            skyPass ? headAtlas : bodyAtlas,
+            mark >= 0 || (inSky && seaTop[column] >= y + cellHeight) ? headAtlas : bodyAtlas,
             glyphIndex * sourceWidth,
             0,
             sourceWidth,
             cellHeight * ratio,
-            x,
+            column * cellWidth,
             y,
             cellWidth,
             cellHeight,
           );
         }
       }
-      };
-
-      paintCells(true);
-      paintCells(false);
-
+      paintSail(ratio);
     };
+
+    /** The sail stands on the solver's surface, so a hand in the sea rocks it. */
+    const paintSail = (ratio: number) => {
+      if (!skyline || night || !skyAtlas) return;
+      const { along, left } = sailAt(elapsed);
+      const width = SAIL[0].length;
+      const from = columns * SAIL_REACH;
+      const until = Math.max(from, Math.floor(skyline.shore / cellWidth) - width - 2);
+      const column = Math.round(from + along * (until - from));
+      let level = 0;
+      for (let i = 0; i < width; i++) level += seaTop[Math.min(columns - 1, column + i)] / width;
+      const top = Math.round(level / cellHeight) - SAIL.length + 1;
+      const sourceWidth = cellWidth * ratio;
+      (left ? sailingLeft(SAIL) : SAIL).forEach((line, index) => {
+        const marks = Array.from(line);
+        const start = marks.findIndex((mark) => mark !== " ");
+        const end = marks.length - [...marks].reverse().findIndex((mark) => mark !== " ");
+        const y = (top + index) * cellHeight;
+        context.fillStyle = paper;
+        context.fillRect((column + start) * cellWidth, y, (end - start) * cellWidth, cellHeight);
+        for (let i = start; i < end; i++) {
+          const glyphIndex = glyphs.indexOf(marks[i]);
+          if (glyphIndex < 0 || marks[i] === " ") continue;
+          context.drawImage(
+            skyAtlas as HTMLCanvasElement,
+            glyphIndex * sourceWidth, 0, sourceWidth, cellHeight * ratio,
+            (column + i) * cellWidth, y, cellWidth, cellHeight,
+          );
+        }
+      });
+    };
+
+    const addRings = (out: Float32Array) => {
+      if (!skyline) return;
+      const { belfry } = skyline;
+      const centreX = belfry.x + belfry.width / 2;
+      const centreY = belfry.y + belfry.height / 2;
+      const band = cellHeight * 0.9;
+      for (let stroke = 0; stroke < TOLL_STROKES; stroke++) {
+        const age = tolled - stroke * TOLL_GAP;
+        if (age <= 0 || age > TOLL_LIFE) continue;
+        const radius = age * TOLL_SPEED;
+        const strength = 0.6 * (1 - age / TOLL_LIFE) ** 1.5;
+        const top = Math.max(0, Math.floor((centreY - radius - band) / cellHeight));
+        const bottom = Math.min(rows - 1, Math.ceil(Math.min(horizon, centreY + radius + band) / cellHeight));
+        for (let row = top; row <= bottom; row++) {
+          for (let column = 0; column < columns; column++) {
+            const cell = row * columns + column;
+            if (skylineMark[cell] >= 0) continue;
+            const away = Math.hypot(
+              (column + 0.5) * cellWidth - centreX,
+              (row + 0.5) * cellHeight - centreY,
+            );
+            const across = (away - radius) / band;
+            if (Math.abs(across) > 2) continue;
+            out[cell] = Math.max(out[cell], strength * Math.exp(-across * across));
+          }
+        }
+      }
+    };
+
+    /** Strike the bell. With reduced motion it is one still ring, then gone. */
+    const ring = () => {
+      if (!skyline) return;
+      if (!reduceMotion) {
+        tolled = 0;
+        return;
+      }
+      tolled = 0.55;
+      paint();
+      window.clearTimeout(stillTimer);
+      stillTimer = window.setTimeout(() => {
+        tolled = -1;
+        paint();
+      }, 1200);
+    };
+    ringRef.current = ring;
+
+    const onBell = (event: MouseEvent) => {
+      if (!skyline) return;
+      if ((event.target as Element | null)?.closest("a, button")) return;
+      const rect = surface.getBoundingClientRect();
+      const { belfry } = skyline;
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const slackX = Math.max(8, (44 - belfry.width) / 2);
+      const slackY = Math.max(8, (44 - belfry.height) / 2);
+      if (
+        x >= belfry.x - slackX &&
+        x <= belfry.x + belfry.width + slackX &&
+        y >= belfry.y - slackY &&
+        y <= belfry.y + belfry.height + slackY
+      ) {
+        ring();
+      }
+    };
+    surface.addEventListener("click", onBell);
 
     /**
      * The reader's hand, or the water's own stirring.
@@ -844,6 +1048,10 @@ function useLiquidAsciiScreen({
       lastStep = now;
 
       inkField?.step(seconds);
+      if (tolled >= 0) {
+        tolled += seconds;
+        if (tolled > TOLL_LIFE + (TOLL_STROKES - 1) * TOLL_GAP) tolled = -1;
+      }
       elapsed += (1 / 60) * speed;
       water?.step(1 / 60, pointer(elapsed));
       syncReserves();
@@ -871,6 +1079,7 @@ function useLiquidAsciiScreen({
       readColours();
       // The sky follows the theme: the sun by day, the moon by night.
       printSky();
+      printTown();
       // The ink is baked into the atlas, so the atlas is drawn again.
       const r = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
       atlas = buildAtlas(r, ink);
@@ -896,7 +1105,8 @@ function useLiquidAsciiScreen({
         `(resolution: ${window.devicePixelRatio || 1}dppx)`,
       );
       resolution.addEventListener("change", onResolution);
-      buildAtlas(Math.min(2, Math.max(1, window.devicePixelRatio || 1)));
+      atlas = buildAtlas(Math.min(2, Math.max(1, window.devicePixelRatio || 1)), ink);
+      skyAtlas = buildAtlas(Math.min(2, Math.max(1, window.devicePixelRatio || 1)), sky);
       paint();
     };
     resolution.addEventListener("change", onResolution);
@@ -930,6 +1140,9 @@ function useLiquidAsciiScreen({
       reserveObserver.disconnect();
       intersection?.disconnect();
       resolution.removeEventListener("change", onResolution);
+      surface.removeEventListener("click", onBell);
+      window.clearTimeout(stillTimer);
+      if (ringRef.current === ring) ringRef.current = null;
       unbind?.();
     };
 
@@ -982,6 +1195,8 @@ function useLiquidAsciiScreen({
     moonX,
     moonRadius,
     moonRise,
+    skylineX,
+    skylineHeight,
     reduceMotion,
   ]);
 
@@ -1021,6 +1236,8 @@ export function LiquidAscii({
   skyInk = color,
 
   moon: moonProp,
+  skyline: skylineProp,
+  toll = 0,
 }: LiquidAsciiProps) {
   // The sun is a small object a caller writes inline; the effect depends on
   // its three numbers, not on the object, so a re-render does not rebuild
@@ -1062,6 +1279,9 @@ export function LiquidAscii({
     moonX,
     moonRadius,
     moonRise,
+    skylineX: skylineProp?.x,
+    skylineHeight: skylineProp?.height ?? 0.6,
+    toll,
   });
 
   return (

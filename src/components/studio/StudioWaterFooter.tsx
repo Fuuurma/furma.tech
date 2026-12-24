@@ -68,6 +68,7 @@ export function StudioWaterFooter({
   const { theme } = useTheme();
   const sunset = theme === "light";
   const compact = useCompactViewport();
+  const [toll, setToll] = useState(0);
 
   return (
     <footer
@@ -87,24 +88,30 @@ export function StudioWaterFooter({
         // a short halo and almost no haze, because on paper a low tone reads
         // as dust rather than as light.
         sun={{
-          x: compact ? 0.84 : 0.82,
-          radius: compact ? 0.055 : sunset ? 0.1 : 0.115,
-          rise: sunset ? (compact ? 0.4 : 0.62) : 0.04,
+          x: compact ? 0.3 : 0.62,
+          radius: compact ? 0.04 : 0.08,
+          rise: compact ? 0.4 : 0.5,
         }}
         sunHalo={sunset ? 0.16 : 0.42}
         sunHaze={sunset ? 0.03 : 0.26}
         moon={{
-          x: compact ? 0.86 : 0.89,
-          radius: compact ? 0.07 : 0.125,
-          rise: compact ? 1.7 : 1.45,
+          x: compact ? 0.2 : 0.935,
+          radius: compact ? 0.035 : 0.06,
+          rise: compact ? 3.8 : 9,
         }}
+        skyline={
+          sunset
+            ? { x: compact ? 0.56 : 0.835, height: compact ? 0.24 : 0.52 }
+            : { x: compact ? 0.84 : 0.87, height: compact ? 0.26 : 0.62 }
+        }
+        toll={toll}
         color="var(--plate-water)"
         skyInk="var(--plate-ink)"
         backgroundColor="var(--plate-paper)"
         fontFamily="var(--font-mono)"
         characters=" .:-=+*#%@"
         speed={0.9}
-        cellSize={13}
+        cellSize={11}
         gravity={-1400}
         flipRatio={0.5}
         pressureIters={30}
@@ -227,10 +234,20 @@ export function StudioWaterFooter({
         </div>
       </div>
 
+      {/* The shore: on a phone the type fills the sky, so the town is given
+          ground of its own instead of standing behind the links. */}
+      <div
+        aria-hidden
+        className={cn(
+          "shrink-0 h-[104px] md:hidden",
+          variant === "panel" && "[@media(max-height:779px)]:hidden",
+        )}
+      />
+
       {/* The sea: the water stands in this zone, and the colophon is set on it. */}
       <div
         ref={seaRef}
-        className="studio-plate__sea relative z-10 shrink-0 h-[clamp(112px,18svh,320px)] sm:h-[clamp(190px,32svh,320px)] [@media(max-height:700px)]:h-[88px]! flex items-end"
+        className="studio-plate__sea relative z-10 shrink-0 h-[clamp(104px,14svh,320px)] sm:h-[clamp(190px,32svh,320px)] [@media(max-height:700px)]:h-[88px]! flex items-end"
       >
         <div className="w-full px-6 md:px-12 py-5 flex justify-between items-center">
           <span
@@ -239,6 +256,15 @@ export function StudioWaterFooter({
           >
             © 2026 Furma.tech
           </span>
+          <button
+            type="button"
+            className="plastic-label studio-plate__dim studio-plate__bell"
+            aria-label="Sitges 41.23° N 1.81° E, ring the church bell"
+            onClick={() => setToll((count) => count + 1)}
+            data-screen-reserve
+          >
+            Sitges <span className="max-[379px]:hidden">41.23° N 1.81° E</span>
+          </button>
         </div>
       </div>
     </footer>

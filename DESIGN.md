@@ -46,6 +46,10 @@ not the default public face until a deliberate cutover.
   ceiling as the picture: printed, never glowed. Reduced motion has no hand
   at all.
 - The water keeps its volume. A body of water that drains is a puddle
+- The footer's horizon is Sitges: the church on La Punta from La Ribera at
+  night and from Sant Sebastià at sunset. It is printed in characters, picked
+  by shape at its edges and by weight on its walls. It never stands behind the
+  type: on a phone it has a shore of its own
 - The footer is the site's, not a page's: one component, one plate. The home
   closes on it; the pages in the flow carry it
 - The index is the width of the screen: the rules that separate the work run
@@ -596,6 +600,59 @@ Rules:
 - The light plate is a sunset, the dark plate is a night; both are the same
   drawing with the paper and ink swapped.
 - Water is never heavier than the type it sits under.
+
+## The horizon is Sitges (2026-12-24)
+
+Owner: *I little hint I'm from Sitges, an easter egg; I want more like Sitges
+on that design — add the església, or change it a bit like the beach.*
+
+**Two themes, two real views.** The church stands on a headland between two
+beaches, and the footer already had two skies. The dark plate is the view from
+La Ribera: the facade floodlit, the clock tower and its iron belfry left of the
+tall octagonal tower, palms and lamps on the promenade, their light in the
+water. The light plate is the view from Sant Sebastià, behind the headland: the
+towers change sides, the tall one meets the open sea, white houses run to the
+right and the sun goes down over the coast to the left. On black, ink is light;
+on paper, ink is shadow. `src/lib/sitges.ts` is the drawing, and it is plain
+arithmetic with no image in it.
+
+**Edges by shape, walls by weight.** The ramp picks a mark by how much ink it
+lays, which is right for water and wrong for a roof line. A cell crossed by an
+edge now takes the mark whose ink falls where the edge does (`/`, `\`, `|`,
+`_`); a flat wall still goes through the house ramp and dither. The first cut
+matched every cell by shape, and the walls came out as brackets and bars.
+`src/lib/glyph-shape.ts`.
+
+**The sea gives it back.** The town is mirrored in the water and broken by the
+same waves the hand makes. At sunset one small sail works the bay; it stands on
+the solver's own surface, so a hand in the sea rocks it.
+
+**The easter egg.** The colophon carries the church's coordinates. They are a
+button: they ring the bell, and rings of characters leave the tower. A click on
+the bell tower does the same. With reduced motion it is one still ring, then
+gone. There is no sound.
+
+**What moved to make room.** The moon is smaller and higher, clear of the
+cross. The lattice went from 13 to 11 pixels, so the belfry has windows. On a
+phone the type fills the sky, so the plate gives the town 104px of shore above
+the sea, and the sea is a little shallower. The type's halo is worked out once
+when the type is read and not for every cell on every frame, which pays for the
+rest: a frame at 1910×990 costs no more than it did.
+
+References (with why):
+- **Sitges itself, from its two beaches** — the owner's photographs. Why: the
+  order of the towers says which beach you are standing on, and only someone
+  from there would check.
+- **ASCII engraving (the `figlet` and BBS tradition)** — a slope is a slash.
+  Why: at eleven pixels a cell, the shape of a mark is most of the resolution.
+
+Craft move: **the theme switch walks you around the headland.**
+
+Catalog pick: **none.** House code on the existing lattice.
+
+Rules:
+- The two views stay true: a change to one tower's place is a change to both.
+- Nothing else joins the horizon. The church leads; the town stays under it.
 
 ## Softer screens — a plate for a footer, and no black boxes (2026-10-21)
 
