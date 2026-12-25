@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { ShowcaseRoomDoor } from "@/components/showcase/ShowcaseRoomDoor";
 import {
   SHOWCASE_CIRCUIT_STEPS,
   SHOWCASE_CIRCUIT_STORAGE_KEY,
@@ -181,6 +182,7 @@ export function ShowcaseCircuit() {
             </p>
           )}
         </div>
+        <ShowcaseRoomDoor opened={opened} />
       </div>
     </section>
   );
