@@ -9,6 +9,10 @@ import {
   formatModulePx,
 } from "@/lib/qart-scan-check";
 import { deriveOwnTextVersion } from "@/lib/qart-own-text";
+import {
+  buildQArtEvaluationRoomHref,
+  composeQArtVerdictParagraph,
+} from "@/lib/qart-verdict-travel";
 import { trackEvent } from "@/lib/track-event";
 
 const subscribe = () => () => {};
@@ -32,20 +36,72 @@ const STATUS_CLASS = [
   "text-foreground/80",
 ].join(" ");
 
+const BUTTON_CLASS = [
+  "plastic-label inline-flex min-h-[44px] cursor-pointer items-center justify-center",
+  "border border-foreground/25 px-3 text-left",
+  "hover:border-foreground/60 hover:bg-foreground/5",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+].join(" ");
+
+const TEXTAREA_CLASS = [
+  "mt-3 block w-full resize-none border border-foreground/25 bg-background px-3 py-2",
+  "font-mono text-meta leading-relaxed text-foreground",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+].join(" ");
+
+const COPY_STATUS_CLASS =
+  "m-0 font-sans text-small leading-relaxed text-foreground/75";
+
+type CopyState = "idle" | "copied" | "error" | "no-clipboard" | "manual";
+
+const COPY_STATUS: Record<Exclude<CopyState, "idle">, string> = {
+  copied: "Verdict paragraph copied.",
+  error: "Copy failed.",
+  "no-clipboard": "No clipboard here. Select the paragraph and copy it yourself.",
+  manual: "Copy failed. Select the paragraph and copy it yourself.",
+};
+
 export function QArtOwnText() {
   const hydrated = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
   const [text, setText] = useState("");
+  const [copyState, setCopyState] = useState<CopyState>("idle");
   const derived = deriveOwnTextVersion(text);
   const version = derived.kind === "version" ? derived.version : null;
   const check =
     derived.kind === "version"
       ? evaluateScanCheck(derived.versionModules, DEFAULT_PRINT_WIDTH_MM)
       : null;
+  const paragraph = composeQArtVerdictParagraph(text, derived, check);
+  const evaluationHref =
+    derived.kind === "version"
+      ? buildQArtEvaluationRoomHref(text, derived.version)
+      : null;
 
   useEffect(() => {
     if (version === null) return;
     trackEvent("byo_qart_text_checked", { product: "qart", version });
   }, [version]);
+
+  const handleCopyParagraph = () => {
+    if (paragraph === null) return;
+    const clipboard =
+      typeof navigator === "undefined" ? undefined : navigator.clipboard;
+    if (!clipboard || typeof clipboard.writeText !== "function") {
+      setCopyState("no-clipboard");
+      return;
+    }
+    let pending: Promise<void>;
+    try {
+      pending = clipboard.writeText(paragraph);
+    } catch {
+      setCopyState("error");
+      return;
+    }
+    void Promise.resolve(pending).then(
+      () => setCopyState("copied"),
+      () => setCopyState("manual"),
+    );
+  };
 
   const statusText =
     derived.kind === "empty"
@@ -79,7 +135,10 @@ export function QArtOwnText() {
             spellCheck={false}
             value={text}
             aria-describedby="qart-own-text-status"
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => {
+              setText(event.target.value);
+              setCopyState("idle");
+            }}
             className={INPUT_CLASS}
           />
         ) : (
@@ -126,6 +185,40 @@ export function QArtOwnText() {
               </div>
             </dl>
             <p className={NOTE_CLASS}>{check.statement}</p>
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={handleCopyParagraph}
+                className={BUTTON_CLASS}
+              >
+                Copy verdict paragraph
+              </button>
+              {evaluationHref === null ? null : (
+                <a href={evaluationHref} className={BUTTON_CLASS}>
+                  Open the evaluation room
+                </a>
+              )}
+              {copyState === "idle" ? null : (
+                <p
+                  role={copyState === "error" ? "alert" : "status"}
+                  className={COPY_STATUS_CLASS}
+                >
+                  {COPY_STATUS[copyState]}
+                </p>
+              )}
+            </div>
+            {copyState === "error" ||
+            copyState === "no-clipboard" ||
+            copyState === "manual" ? (
+              <textarea
+                readOnly
+                rows={3}
+                value={paragraph ?? ""}
+                onFocus={(event) => event.currentTarget.select()}
+                aria-label="Copy the verdict paragraph from here"
+                className={TEXTAREA_CLASS}
+              />
+            ) : null}
           </>
         ) : null}
       </div>
