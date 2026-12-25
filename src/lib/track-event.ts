@@ -2,11 +2,124 @@
  * Track custom events
  * Usage: trackEvent('contact_form_submit', { product: 'restauManager' })
  */
-export function trackEvent(eventName: string, data?: Record<string, unknown>) {
-  if (typeof window !== 'undefined') {
-    if (window.va) {
-      window.va('event', { eventName, data });
+type PendingEvent = { name: string; data?: Record<string, string | number | boolean | null> };
+
+const pending: PendingEvent[] = [];
+let furtherAttempts = 0;
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+function isAllowedValue(value: unknown): value is string | number | boolean | null {
+  return (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  );
+}
+
+function normalizeData(
+  data: Record<string, unknown> | undefined,
+): Record<string, string | number | boolean | null> | undefined {
+  if (data === undefined) return undefined;
+  let out: Record<string, string | number | boolean | null> | undefined;
+  for (const key of Object.keys(data)) {
+    const value = data[key];
+    if (isAllowedValue(value)) {
+      (out ??= {})[key] = value;
+    } else if (Array.isArray(value)) {
+      let ok = true;
+      for (let i = 0; i < value.length; i += 1) {
+        if (!isAllowedValue(value[i])) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) {
+        (out ??= {})[key] = (value as Array<string | number | boolean | null>).join(",");
+      }
     }
+  }
+  return out;
+}
+
+function send(name: string, data: Record<string, string | number | boolean | null> | undefined): void {
+  const va = (window as unknown as { va?: (...args: unknown[]) => void }).va;
+  if (!va) return;
+  if (data === undefined) {
+    va("event", { name });
+  } else {
+    va("event", { name, data });
+  }
+}
+
+function stopTimer(): void {
+  if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+  }
+}
+
+function resetQueue(): void {
+  stopTimer();
+  furtherAttempts = 0;
+}
+
+function flush(): void {
+  if (typeof window === "undefined" || !(window as unknown as { va?: unknown }).va) return;
+  stopTimer();
+  furtherAttempts = 0;
+  while (pending.length > 0) {
+    const event = pending.shift();
+    if (!event) break;
+    try {
+      send(event.name, event.data);
+    } catch {
+      return;
+    }
+  }
+}
+
+function schedule(delay: number): void {
+  if (timer !== null) return;
+  timer = setTimeout(() => {
+    timer = null;
+    try {
+      if (typeof window !== "undefined" && (window as unknown as { va?: unknown }).va) {
+        flush();
+        return;
+      }
+      if (furtherAttempts >= 8) {
+        pending.length = 0;
+        furtherAttempts = 0;
+        return;
+      }
+      furtherAttempts += 1;
+      schedule(250);
+    } catch {
+      pending.length = 0;
+      furtherAttempts = 0;
+      stopTimer();
+    }
+  }, delay);
+}
+
+export function trackEvent(eventName: string, data?: Record<string, unknown>) {
+  try {
+    if (typeof window === "undefined") return;
+    const normalized = normalizeData(data);
+    if ((window as unknown as { va?: unknown }).va) {
+      if (pending.length > 0) {
+        flush();
+      } else {
+        resetQueue();
+      }
+      send(eventName, normalized);
+      return;
+    }
+    pending.push({ name: eventName, data: normalized });
+    schedule(0);
+  } catch {
+    return;
   }
 }
 
