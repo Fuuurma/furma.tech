@@ -1,12 +1,13 @@
 import type { MetadataRoute } from 'next';
+import { getSiteOrigin } from '@/lib/site-origin';
 
 /**
  * Robots.txt for Furma.tech
  * Controls search engine crawling
  */
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = 'https://furma.tech';
-  
+  const baseUrl = getSiteOrigin();
+
   return {
     rules: [
       {
@@ -73,9 +74,13 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: [
-      `${baseUrl}/sitemap.xml`,
-    ],
-    host: baseUrl,
+    ...(baseUrl === null
+      ? {}
+      : {
+          sitemap: [
+            `${baseUrl}/sitemap.xml`,
+          ],
+          host: baseUrl,
+        }),
   };
 }

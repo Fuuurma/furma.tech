@@ -36,6 +36,20 @@ Open [http://127.0.0.1:3080](http://127.0.0.1:3080)
 | `pnpm lint` | ESLint check |
 | `pnpm test` | node:test contract suites in `tests/` |
 | `pnpm test:smoke` | Runtime smoke gate (needs `pnpm start` on :3080) |
+| `pnpm deploy:check` | Build the Cloudflare Worker and dry-run its deploy checks |
+| `pnpm deploy:site` | Run `deploy:check`, then deploy the Worker |
+
+---
+
+## Cloudflare deploy
+
+Set `NEXT_PUBLIC_SITE_ORIGIN` to the Worker's public workers.dev origin —
+`https://furma-tech.<account-subdomain>.workers.dev` — before either deploy
+command. `pnpm deploy:check` needs no Cloudflare login: it builds the Worker,
+runs `wrangler deploy --dry-run`, and refuses a missing, non-HTTPS or loopback
+origin or a compressed Worker over 3 MiB. With the variable set,
+`pnpm deploy:site` runs that check and then `wrangler deploy` for the
+`furma-tech` Worker on workers.dev (no custom route).
 
 ---
 
