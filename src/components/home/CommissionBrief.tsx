@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { ContactInterest } from "@/lib/contact-link";
+import type { CommissionBriefPlacementOutcome } from "@/lib/commission-brief-placement";
 import {
   composeCommissionBrief,
   type CommissionBrief as CommissionBriefValue,
@@ -17,17 +18,30 @@ import { trackEvent } from "@/lib/track-event";
 import { cn } from "@/lib/utils";
 import { CommissionExcerpts } from "@/components/home/CommissionExcerpts";
 
+interface CommissionBriefUseResult {
+  outcome: CommissionBriefPlacementOutcome;
+  interest: ContactInterest;
+}
+
+const USE_STATUS_COPY: Record<CommissionBriefPlacementOutcome, string> = {
+  placed: "Your brief is in the letter — edit it freely before sending.",
+  replaced: "Your brief is updated in the letter — edit it freely before sending.",
+  unchanged: "This brief is already in your letter.",
+  overflow:
+    "There isn't room for this brief in a 2000-character letter. Make space, then add it again.",
+};
+
 export function CommissionBrief({
   onUseBrief,
 }: {
-  onUseBrief: (text: string, interest: ContactInterest) => void;
+  onUseBrief: (text: string, interest: ContactInterest) => CommissionBriefPlacementOutcome;
 }) {
   const [goal, setGoal] = useState("");
   const [proofId, setProofId] = useState("");
   const [timing, setTiming] = useState("");
   const [manualText, setManualText] = useState("");
   const [manuallyEdited, setManuallyEdited] = useState(false);
-  const [usedInterest, setUsedInterest] = useState<ContactInterest | null>(
+  const [useResult, setUseResult] = useState<CommissionBriefUseResult | null>(
     null,
   );
   const [pickerKey, setPickerKey] = useState(0);
@@ -66,7 +80,7 @@ export function CommissionBrief({
     setTiming("");
     setManualText("");
     setManuallyEdited(false);
-    setUsedInterest(null);
+    setUseResult(null);
     setPickerKey((current) => current + 1);
   }
 
@@ -79,13 +93,16 @@ export function CommissionBrief({
 
   function handleUse() {
     if (!composed) return;
-    trackEvent("commission_brief_used", { interest: composed.interest });
-    onUseBrief(previewText, composed.interest);
-    setUsedInterest(composed.interest);
+    if (previewText.trim() === "") return;
+    const outcome = onUseBrief(previewText, composed.interest);
+    if (outcome === "placed" || outcome === "replaced") {
+      trackEvent("commission_brief_used", { interest: composed.interest });
+    }
+    setUseResult({ outcome, interest: composed.interest });
   }
 
-  const usedTopicLabel = usedInterest
-    ? (portfolioExampleFor(usedInterest)?.projectName ?? "General enquiry")
+  const useTopicLabel = useResult
+    ? (portfolioExampleFor(useResult.interest)?.projectName ?? "General enquiry")
     : null;
 
   return (
@@ -185,10 +202,12 @@ export function CommissionBrief({
         </button>
       </div>
 
-      {usedInterest && (
+      {useResult && (
         <p role="status" aria-live="polite" className="plastic-letter__hint">
-          Your letter now starts with this — edit it freely before sending.
-          {usedTopicLabel ? ` Topic: ${usedTopicLabel}.` : ""}
+          {USE_STATUS_COPY[useResult.outcome]}
+          {useResult.outcome !== "overflow" && useTopicLabel
+            ? ` Topic: ${useTopicLabel}.`
+            : ""}
         </p>
       )}
     </div>

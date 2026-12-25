@@ -187,7 +187,7 @@ test("CommissionBrief component wires tracking, preview edit lock and start over
   assert.match(source, /None \/ general/);
   assert.match(source, /PORTFOLIO_EXAMPLES/);
   assert.match(source, /disabled=\{!composed\}/);
-  assert.match(source, /Your letter now starts with this — edit it freely before sending\./);
+  assert.match(source, /Your brief is in the letter — edit it freely before sending\./);
   assert.match(source, /manuallyEdited/);
   assert.doesNotMatch(source, /localStorage|sessionStorage|fetch\(/);
 });
@@ -200,7 +200,7 @@ test("PlasticHome renders the brief above the form only when not sent and wires 
   const formIndex = source.indexOf("<form", briefIndex);
   assert.ok(sentIndex >= 0 && briefIndex > sentIndex, "brief must sit in the non-sent branch");
   assert.ok(formIndex > briefIndex, "brief must render directly above the contact form");
-  assert.match(source, /updateContactLetter\(current, "message", text\)/);
+  assert.match(source, /placeCommissionBrief\(letter\.message, text, placedBriefText\.current\)/);
   assert.match(source, /onInterestChange\(briefInterest\)/);
   assert.match(source, /clearFieldError\("message"\)/);
   assert.match(source, /contact-message/);
