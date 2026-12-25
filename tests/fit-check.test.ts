@@ -382,7 +382,7 @@ test("fit-check is a pure module and the component avoids colour literals", asyn
   assert.match(componentSource, /aria-live="polite"/);
 });
 
-test("the portfolio index mounts the fit check above the examples index", () => {
+test("the portfolio index shows the work first, then the fit check above the examples index", () => {
   const view = read("../src/components/portfolio/PortfolioListView.tsx");
   assert.match(
     view,
@@ -396,5 +396,5 @@ test("the portfolio index mounts the fit check above the examples index", () => 
   const listAt = view.indexOf('<section className="portfolio-list-page__list"');
   const rowsAt = view.indexOf('<ul ref={itemsRef}');
   assert.ok(fitAt > listAt, "the fit check belongs to the portfolio list section");
-  assert.ok(fitAt < rowsAt, "the fit check must not displace the project rows");
+  assert.ok(fitAt > rowsAt, "the project rows come before the fit check");
 });

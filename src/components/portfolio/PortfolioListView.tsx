@@ -35,8 +35,6 @@ export function PortfolioListView() {
 
       <section className="portfolio-list-page__list" aria-label="Project list">
         <FilmGrain className="portfolio-list-page__grain" />
-        <FitCheck />
-        <PortfolioExamplesNav />
         <ul ref={itemsRef} className="portfolio-list-page__items">
           {HOME_PROJECTS.map((project, i) => (
             <PortfolioListItem
@@ -47,6 +45,8 @@ export function PortfolioListView() {
             />
           ))}
         </ul>
+        <FitCheck />
+        <PortfolioExamplesNav />
         <TryPacket />
         <TryShortlistLink />
       </section>

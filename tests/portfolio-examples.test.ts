@@ -535,7 +535,7 @@ test("each rendered continuation points to the next example or back to the index
   }
 });
 
-test("the portfolio index places the example navigation inside the list before the rows", () => {
+test("the portfolio index places the example navigation inside the list after the rows", () => {
   const view = read("../src/components/portfolio/PortfolioListView.tsx");
   assert.match(
     view,
@@ -560,11 +560,11 @@ test("the portfolio index places the example navigation inside the list before t
   assert.ok(navIndex >= 0, "the nav must sit inside the list section");
   assert.ok(ulIndex >= 0, "the list must render its rows");
   assert.ok(
-    navIndex < ulIndex,
-    "the nav must render before the expanding rows list",
+    navIndex > listSection.indexOf("</ul>", ulIndex),
+    "the project rows come before the example navigation",
   );
   assert.doesNotMatch(
-    listSection.slice(ulIndex),
+    listSection.slice(ulIndex, listSection.indexOf("</ul>", ulIndex)),
     /PortfolioExamplesNav/,
     "the nav must not live inside the rows list",
   );

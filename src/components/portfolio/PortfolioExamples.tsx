@@ -110,11 +110,11 @@ export function PortfolioExamplesNav() {
         {PORTFOLIO_EXAMPLES.map((example) => (
           <li
             key={example.projectId}
-            className="border-t border-foreground/10 last:border-b"
+            className="border-t border-foreground/10 last:border-b lg:flex lg:items-center lg:gap-6"
           >
             <a
               href={example.href}
-              className="group grid min-h-[44px] grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-y-0.5 py-3 font-mono text-small leading-snug text-foreground/75 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground md:grid-cols-[6rem_minmax(0,1fr)_auto]"
+              className="group grid min-h-[44px] lg:flex-1 grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-y-0.5 py-3 font-mono text-small leading-snug text-foreground/75 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground md:grid-cols-[6rem_minmax(0,1fr)_auto]"
             >
               <span className="col-span-2 col-start-1 row-start-1 text-foreground md:col-span-1">
                 {example.projectName}
@@ -130,7 +130,7 @@ export function PortfolioExamplesNav() {
                 →
               </span>
             </a>
-            <div className="flex flex-wrap items-start justify-end gap-x-6 gap-y-1">
+            <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-1">
               <TryLink
                 projectId={example.projectId}
                 projectName={example.projectName}
