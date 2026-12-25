@@ -26,6 +26,7 @@ import {
   type ContactInterest,
   type ContactLocation,
 } from "@/lib/contact-link";
+import { placeCommissionBrief } from "@/lib/commission-brief-placement";
 import {
   clearContactDraft,
   readContactDraft,
@@ -587,6 +588,7 @@ function ContactSlide({
   const handledFocusRequest = useRef<ContactFocusRequest | null>(null);
   const seededTriedRef = useRef<Set<string>>(new Set());
   const [briefView, setBriefView] = useState<BriefView | null>(null);
+  const placedBriefText = useRef<string | null>(null);
   const [draftApplied, setDraftApplied] = useState(false);
   const [draftDiscarded, setDraftDiscarded] = useState(false);
   const [seenRestoredDraft, setSeenRestoredDraft] =
@@ -710,11 +712,17 @@ function ContactSlide({
   }
 
   function handleUseBrief(text: string, briefInterest: ContactInterest) {
-    setLetter((current) => updateContactLetter(current, "message", text));
+    const placement = placeCommissionBrief(letter.message, text, placedBriefText.current);
+    if (placement.outcome === "overflow") return placement.outcome;
+    placedBriefText.current = text;
+    if (placement.message !== letter.message) {
+      setLetter((current) => ({ ...current, message: placement.message }));
+    }
     onInterestChange(briefInterest);
     clearFieldError("message");
     invalidateCopy();
     setFocusRequest({ kind: "message" });
+    return placement.outcome;
   }
 
   function handleClearBrief() {
@@ -831,6 +839,7 @@ function ContactSlide({
 
   function writeAnother() {
     setStatus("idle");
+    placedBriefText.current = null;
     setSentTo("");
     setReceipt("");
     setCanRecover(false);
