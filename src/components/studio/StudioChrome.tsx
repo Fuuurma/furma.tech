@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PlasticBrandLink } from "@/components/home/PlasticBrandLink";
 import { PortfolioNavDropdown } from "@/components/home/PortfolioNavDropdown";
+import { EvaluationRoomResume } from "@/components/portfolio/EvaluationRoomResume";
 import ThemeToggle from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 
@@ -91,6 +92,7 @@ export function StudioChrome({
           )}
         </div>
       </div>
+      <EvaluationRoomResume />
     </header>
   );
 }
