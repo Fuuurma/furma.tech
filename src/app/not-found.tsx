@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { NotFoundRecovery } from "@/components/studio/NotFoundRecovery";
 
 export default function NotFound() {
   return (
@@ -36,6 +37,7 @@ export default function NotFound() {
                 Contact
               </Link>
             </div>
+            <NotFoundRecovery />
           </div>
         </div>
       </div>
