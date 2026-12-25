@@ -1,4 +1,4 @@
-import { ALL_PROJECTS } from "./home-projects.ts";
+import { ALL_PROJECTS } from "./home-projects";
 
 export type OgCardKind = "studio" | "product" | "aitlas" | "route";
 
