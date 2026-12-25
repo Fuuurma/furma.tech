@@ -13,6 +13,7 @@ import { BetaChallengeNote } from "@/components/portfolio/BetaChallengeNote";
 import { PortfolioExampleContinuation, TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import { TttHandout } from "@/components/portfolio/TttHandout";
 import { VanishingGame } from "@/components/portfolio/VanishingGame";
+import { VanishingPuzzles } from "@/components/portfolio/VanishingPuzzles";
 import { VanishingTurn } from "@/components/portfolio/VanishingTurn";
 import { liveUrlFor } from "@/lib/home-projects";
 import { getOgImageUrl } from "@/lib/metadata";
@@ -107,6 +108,12 @@ export default function TicTacToePage() {
           description="Nothing else changes: same board, same lines, same win. What changes is that a threat has a lifetime — and the countdown starts the moment you make it."
         />
         <VanishingTurn />
+        <div className="mt-14 border-t border-foreground/15 pt-10">
+          <h3 className="plastic-headline m-0 text-[clamp(22px,3.2vw,30px)]">
+            Three endgame puzzles
+          </h3>
+          <VanishingPuzzles />
+        </div>
         <div className="mt-14 border-t border-foreground/15 pt-10">
           <h3 className="plastic-headline m-0 text-[clamp(22px,3.2vw,30px)]">
             Play a full game
