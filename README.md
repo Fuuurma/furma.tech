@@ -80,6 +80,23 @@ Success is returned only on a contract acknowledgment, and a receipt /
 `messageId` / `signupId` is shown only when the provider itself returns a
 reference — never fabricated.
 
+### Failure signal
+
+Whenever a contact submission fails closed at the provider boundary, the
+server emits exactly one structured log line with event
+`contact_submit_failed`. The logged JSON shape is
+`{ "event": "contact_submit_failed", "channel": "contact", "reason": "<code>", "at": "<ISO timestamp>" }`
+— fields `event`, `channel`, `reason` and `at`.
+
+The `reason` is a bounded code, one of: `not-configured`,
+`provider-timeout`, `provider-status-<code>` (for example
+`provider-status-503`), `provider-acknowledgment-missing`,
+`provider-unreachable`, or `unknown` for anything else. No visitor name,
+email, message, subject, interest, IP or receipt is included, and arbitrary
+provider error text is never echoed. The studio can search or alert on the
+`contact_submit_failed` event in server runtime logs to notice when contact
+sends are failing.
+
 ### Rate limits
 
 Both actions are throttled over a 60-second sliding window: 5 submissions per

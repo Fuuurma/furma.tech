@@ -22,6 +22,7 @@ import {
   submitToProvider,
   type ContactSubmission,
 } from "./contact-provider";
+import { reportContactFailure } from "./contact-failure-signal";
 
 interface ServerActionResponse<T = unknown> {
   success: boolean;
@@ -146,6 +147,7 @@ export async function submitContactForm(
   const result = await submitToProvider(submission, resolveContactProvider());
   if (!result.ok) {
     // Fail closed: no fabricated receipt, no false enrollment.
+    reportContactFailure(result.message);
     return {
       success: false,
       error:
