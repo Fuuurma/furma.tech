@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "@/lib/track-event";
 import {
   createVanishingGame,
@@ -9,6 +9,12 @@ import {
   type Mark,
   type VanishingGameState,
 } from "@/lib/vanishing-game";
+import {
+  decodeVanishingTranscript,
+  encodeVanishingTranscript,
+  replayVanishingTranscript,
+  VANISHING_GAME_HASH_PREFIX,
+} from "@/lib/vanishing-game-transcript";
 
 const SQUARES = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
@@ -47,11 +53,41 @@ function statusText(state: VanishingGameState): string {
   return `${vanishPrefix}${state.turn} to move.`;
 }
 
+type CopyStatus = "idle" | "copying" | "copied" | "failed";
+
+function copyStatusText(status: CopyStatus): string {
+  if (status === "copied") return "Game link copied.";
+  if (status === "failed") return "Could not copy game link.";
+  return "";
+}
+
 export function VanishingGame() {
   const [state, setState] = useState<VanishingGameState>(createVanishingGame);
+  const [moves, setMoves] = useState<number[]>([]);
+  const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
   const finishedRef = useRef(false);
   const playAgainRef = useRef<HTMLButtonElement>(null);
   const firstSquareRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const restoreFromHash = () => {
+      const decoded = decodeVanishingTranscript(window.location.hash);
+      if (decoded === null) return;
+      const replayed = replayVanishingTranscript(decoded);
+      if (replayed === null) return;
+      setMoves([...decoded]);
+      setState(replayed);
+      setCopyStatus("idle");
+      finishedRef.current = replayed.outcome !== null;
+    };
+
+    const timer = setTimeout(restoreFromHash, 0);
+    window.addEventListener("hashchange", restoreFromHash);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("hashchange", restoreFromHash);
+    };
+  }, []);
 
   const finished = state.outcome !== null;
   const activeQueue = state.turn === "X" ? state.xOrder : state.oOrder;
@@ -60,7 +96,9 @@ export function VanishingGame() {
   const choose = (square: number) => {
     const next = placeMark(state, square);
     if (next === state) return;
+    setMoves((prev) => [...prev, square]);
     setState(next);
+    setCopyStatus("idle");
     if (next.outcome !== null && !finishedRef.current) {
       finishedRef.current = true;
       trackEvent("vanishing_game_finish", {
@@ -73,8 +111,24 @@ export function VanishingGame() {
 
   const reset = () => {
     finishedRef.current = false;
+    setMoves([]);
     setState(createVanishingGame());
+    setCopyStatus("idle");
     requestAnimationFrame(() => firstSquareRef.current?.focus());
+  };
+
+  const copyGameLink = async () => {
+    if (copyStatus === "copying" || state.moveCount === 0) return;
+    const hash = encodeVanishingTranscript(moves);
+    if (hash === null || !hash.startsWith(VANISHING_GAME_HASH_PREFIX)) return;
+    setCopyStatus("copying");
+    const url = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("failed");
+    }
   };
 
   return (
@@ -179,7 +233,7 @@ export function VanishingGame() {
       >
         {statusText(state)}
       </p>
-      <div className="mt-2 flex items-center gap-4">
+      <div className="mt-2 flex flex-wrap items-center gap-4">
         <button
           ref={playAgainRef}
           type="button"
@@ -188,7 +242,23 @@ export function VanishingGame() {
         >
           Play again
         </button>
+        {state.moveCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => void copyGameLink()}
+            className="plastic-label inline-flex min-h-[44px] cursor-pointer items-center px-2 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-foreground"
+          >
+            Copy game link
+          </button>
+        ) : null}
       </div>
+      <p
+        role="status"
+        aria-live="polite"
+        className="plastic-label mt-2 min-h-[1.2em] text-foreground/80"
+      >
+        {copyStatusText(copyStatus)}
+      </p>
     </div>
   );
 }
