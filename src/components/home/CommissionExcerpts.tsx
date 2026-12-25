@@ -88,15 +88,17 @@ export function CommissionExcerpts({
     <details
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="col-span-full mt-2 border-t border-foreground/10 pt-3"
+      className="col-span-full mt-2 min-w-0 border-t border-foreground/10 pt-3"
     >
-      <summary className="plastic-facts__link inline-flex min-h-11 cursor-pointer items-center font-mono text-small text-foreground">
-        <span aria-hidden className="mr-2">
+      <summary className="plastic-facts__link inline-flex min-h-11 max-w-full cursor-pointer items-center font-mono text-small text-foreground">
+        <span aria-hidden className="mr-2 inline-block w-[1ch] shrink-0 text-center">
           {open ? "-" : "+"}
         </span>
-        Have a longer brief? Choose the passages to share
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          Have a longer brief? Choose the passages to share
+        </span>
       </summary>
-      <div className="mt-3 flex flex-col gap-5">
+      <div className="mt-3 flex min-w-0 flex-col gap-5">
         <p className="plastic-letter__hint">
           Paste it here. It stays in this tab; only the passages you tick enter
           your letter. Up to {EXCERPT_SOURCE_LIMIT.toLocaleString("en-US")}{" "}
@@ -127,15 +129,15 @@ export function CommissionExcerpts({
         ) : null}
 
         {parsed.kind === "ready" ? (
-          <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-            <legend className="font-mono text-meta uppercase tracking-[0.14em] text-foreground/70">
+          <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
+            <legend className="mb-1 w-full font-mono text-meta uppercase tracking-[0.14em] text-foreground/70">
               Passages to include ({selectedIds.length} of{" "}
               {parsed.passages.length})
             </legend>
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            <ul className="m-0 flex min-w-0 list-none flex-col gap-3 p-0">
               {parsed.passages.map((passage) => (
-                <li key={passage.id}>
-                  <label className="flex cursor-pointer items-start gap-3">
+                <li key={passage.id} className="min-w-0">
+                  <label className="flex min-w-0 cursor-pointer items-start gap-3">
                     <input
                       type="checkbox"
                       className="mt-1 h-4 w-4 shrink-0 cursor-pointer"
@@ -148,7 +150,7 @@ export function CommissionExcerpts({
                       <span className="font-mono text-meta uppercase tracking-[0.14em] text-foreground/70">
                         Passage {passage.index + 1}
                       </span>
-                      <span className="whitespace-pre-wrap text-small leading-relaxed text-foreground">
+                      <span className="whitespace-pre-wrap [overflow-wrap:anywhere] text-small leading-relaxed text-foreground">
                         {passage.text}
                       </span>
                     </span>
@@ -159,11 +161,11 @@ export function CommissionExcerpts({
           </fieldset>
         ) : null}
 
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
           <span className="font-mono text-meta uppercase tracking-[0.14em] text-foreground/70">
             Goal from these passages
           </span>
-          <p className="m-0 whitespace-pre-wrap text-small leading-relaxed text-foreground">
+          <p className="m-0 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] text-small leading-relaxed text-foreground">
             {proposedGoal || "Tick a passage to build a goal."}
           </p>
         </div>
@@ -183,12 +185,12 @@ export function CommissionExcerpts({
           </label>
         ) : null}
 
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
           <span className="font-mono text-meta uppercase tracking-[0.14em] text-foreground/70">
             Letter with the current proof and timing
           </span>
           {apply.kind === "ready" || apply.kind === "consent" ? (
-            <p className="m-0 whitespace-pre-wrap text-small leading-relaxed text-foreground">
+            <p className="m-0 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] text-small leading-relaxed text-foreground">
               {apply.brief.text}
             </p>
           ) : apply.kind === "over-limit" ? (

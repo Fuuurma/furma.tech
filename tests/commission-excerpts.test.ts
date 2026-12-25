@@ -381,6 +381,16 @@ test("the raw brief stays out of fields, URLs, storage and analytics", () => {
   assert.equal((excerpts.match(/\{source\}/g) ?? []).length, 1);
 });
 
+test("rendered passages, goal and preview wrap long unbroken text", () => {
+  const excerpts = read("../src/components/home/CommissionExcerpts.tsx");
+  assert.equal(
+    (excerpts.match(/\[overflow-wrap:anywhere\]/g) ?? []).length,
+    4,
+    "passage, proposed goal, letter preview and summary label must wrap anywhere",
+  );
+  assert.match(excerpts, /min-w-0/);
+});
+
 test("only the existing letter action hands the brief over", () => {
   const excerpts = read("../src/components/home/CommissionExcerpts.tsx");
   const brief = read("../src/components/home/CommissionBrief.tsx");
