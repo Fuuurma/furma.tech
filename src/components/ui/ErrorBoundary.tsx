@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ERROR_PAGE_MESSAGE, errorDebugDetail } from "@/lib/error-copy";
 
 interface ErrorBoundaryProps {
   error: Error & { digest?: string };
@@ -8,6 +9,9 @@ interface ErrorBoundaryProps {
 }
 
 export function ErrorBoundary({ error, reset }: ErrorBoundaryProps) {
+  const debugDetail =
+    process.env.NODE_ENV === "development" ? errorDebugDetail(error) : null;
+
   return (
     <div className="min-h-[70vh] flex items-center bg-background text-foreground">
       <div className="w-full max-w-[1280px] mx-auto px-6 md:px-12 py-20 md:py-28">
@@ -21,8 +25,7 @@ export function ErrorBoundary({ error, reset }: ErrorBoundaryProps) {
               Something went wrong.
             </h1>
             <p className="plastic-paragraph text-foreground/65 max-w-lg mb-6">
-              {error.message ||
-                "An unexpected error occurred. You can try again or head back to the studio."}
+              {ERROR_PAGE_MESSAGE}
             </p>
             {error.digest && (
               <p className="plastic-label mb-8">Ref {error.digest}</p>
@@ -39,19 +42,25 @@ export function ErrorBoundary({ error, reset }: ErrorBoundaryProps) {
                 Back to home
               </Link>
               <Link
+                href="/portfolio"
+                className="plastic-label motion-link-subtle hover:text-foreground"
+              >
+                Browse portfolio
+              </Link>
+              <Link
                 href="/#contact"
                 className="plastic-label motion-link-subtle hover:text-foreground"
               >
                 Contact
               </Link>
             </div>
-            {process.env.NODE_ENV === "development" && error.stack && (
+            {debugDetail && (
               <details className="mt-10">
                 <summary className="plastic-label cursor-pointer hover:text-foreground">
                   Error details
                 </summary>
                 <pre className="mt-4 max-h-48 overflow-auto border border-foreground/10 p-4 font-mono text-[11px] leading-relaxed text-foreground/55">
-                  {error.stack}
+                  {debugDetail}
                 </pre>
               </details>
             )}
