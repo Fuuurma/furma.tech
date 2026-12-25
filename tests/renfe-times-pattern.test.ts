@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
+  delayText,
   evaluateRenfePattern,
   parseRenfeTimeLines,
+  verdictSentence,
   type RenfeTimePair,
 } from "../src/lib/renfe-times-pattern.ts";
 
@@ -147,6 +149,21 @@ test("no known pairs yields the unknown verdict with no invented median or worst
     assert.equal(result.overBudgetCount, 0);
     assert.equal(result.verdict, "unknown");
   }
+});
+
+test("delayText and verdictSentence format the shared pattern verdict", () => {
+  assert.equal(delayText(0), "on time (0 min)");
+  assert.equal(delayText(-8), "8 min early");
+  assert.equal(delayText(25), "25 min late");
+
+  const result = evaluateRenfePattern(
+    [pair(480, 490), pair(500, 525), pair(510, null), pair(520, 540)],
+    15,
+  );
+  assert.equal(
+    verdictSentence(result, 15),
+    "2 of 3 observed lines are over the 15-minute delay you can absorb. 1 line has no observed time.",
+  );
 });
 
 const component = read("../src/components/portfolio/RenfeTimesPattern.tsx");
