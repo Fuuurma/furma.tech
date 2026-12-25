@@ -1,0 +1,92 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith("@/")) {
+      const target = specifier.slice(2);
+      const base = new URL("../src/" + target, import.meta.url);
+      if (!target.match(/\.(ts|js|mjs|cjs|json|tsx|jsx)$/)) {
+        try {
+          return nextResolve(base.href + ".ts", context);
+        } catch {
+          return nextResolve(base.href, context);
+        }
+      }
+      return nextResolve(base.href, context);
+    }
+    if (
+      (specifier.startsWith("./") || specifier.startsWith("../")) &&
+      !specifier.match(/\.(ts|js|mjs|cjs|json|css|svg|png|jpg|ico)$/)
+    ) {
+      try {
+        return nextResolve(specifier + ".ts", context);
+      } catch {
+        return nextResolve(specifier, context);
+      }
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { buildLlmsTxt } = await import("../src/lib/llms-txt.ts");
+const { GET } = await import("../src/app/llms.txt/route.ts");
+const { HOME_PROJECTS, ARCHIVED_PROJECTS } = await import("../src/lib/home-projects.ts");
+const { portfolioExampleFor } = await import("../src/lib/portfolio-examples.ts");
+
+const BASE = "https://furma.tech";
+
+test("buildLlmsTxt includes every advertised project with its canonical and live URLs", () => {
+  const output = buildLlmsTxt(BASE, HOME_PROJECTS, portfolioExampleFor);
+
+  for (const project of HOME_PROJECTS) {
+    assert.ok(output.includes(project.name), `${project.name} missing from llms.txt`);
+    assert.ok(output.includes(project.status), `${project.name} status missing`);
+    assert.ok(output.includes(project.category), `${project.name} category missing`);
+    assert.ok(output.includes(project.description), `${project.name} description missing`);
+    assert.ok(
+      output.includes(`${BASE}${project.href}`),
+      `${project.name} canonical URL missing`,
+    );
+    if (project.live) {
+      assert.ok(output.includes(project.live), `${project.name} live URL missing`);
+    }
+    const example = portfolioExampleFor(project.id);
+    if (example) {
+      assert.ok(
+        output.includes(`${BASE}${example.href}`),
+        `${project.name} example URL missing`,
+      );
+    }
+  }
+});
+
+test("buildLlmsTxt omits every archived project", () => {
+  const output = buildLlmsTxt(BASE, HOME_PROJECTS, portfolioExampleFor);
+
+  for (const project of ARCHIVED_PROJECTS) {
+    assert.ok(!output.includes(project.name), `${project.name} should not appear`);
+    assert.ok(!output.includes(project.href), `${project.href} should not appear`);
+  }
+});
+
+test("GET /llms.txt returns plain text with cache headers", async () => {
+  const response = await GET();
+  assert.equal(response.status, 200);
+  assert.equal(
+    response.headers.get("Content-Type"),
+    "text/plain; charset=utf-8",
+  );
+  assert.equal(
+    response.headers.get("Cache-Control"),
+    "public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600",
+  );
+  const body = await response.text();
+  for (const project of HOME_PROJECTS) {
+    assert.ok(body.includes(project.name), `${project.name} missing from route body`);
+  }
+  for (const project of ARCHIVED_PROJECTS) {
+    assert.ok(!body.includes(project.name), `${project.name} leaked into route body`);
+  }
+});
