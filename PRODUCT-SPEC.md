@@ -52,7 +52,7 @@ can open it today.
   piece's provenance record; nothing is saved. On the Renfe case page, one
   local arrival check compares a scheduled and an observed time, then
   withdraws the observation to show why the delay becomes unknown, and a visitor can check their own scheduled and observed times for the honest delay verdict; it uses
-  no live feed, makes no service claim and persists nothing. Where an example earns it, the case page offers a take-home artifact — a handout, a rule sheet, a piece source — so the rule outlives the tab. The ticked `/portfolio` shortlist is kept browser-locally and can be sent as one link that reopens the same picks; nothing about it is stored on Furma's side. A ticked shortlist can seed one editable letter in `/#contact` listing the ticked products in catalogue order, removable without touching the visitor's own words.
+  no live feed, makes no service claim and persists nothing. Where an example earns it, the case page offers a take-home artifact — a handout, a rule sheet, a piece source — so the rule outlives the tab. The ticked `/portfolio` shortlist is kept browser-locally and can be sent as one link that reopens the same picks; nothing about it is stored on Furma's side. A ticked shortlist can seed one editable letter in `/#contact` listing the ticked products in catalogue order, removable without touching the visitor's own words. A visitor can carry their own verdicts (Renfe budget, Pond note/day, QArt label, Gambit note, ticked picks) as one link that reopens side-by-side on /portfolio and seeds the studio letter; it persists nothing besides the URL and makes no live-feed or pricing claim.
 - **Contact** — `/#contact` is the letter form; success is claimed only on
   the provider's receipt, never before. If delivery fails, the latest letter
   — with later edits and the current topic — can be sent by email or copied
@@ -74,7 +74,4 @@ four-step ladder (`--text-label`, `--text-meta`, `--text-small`,
 
 ## 5. Simplify before add
 
-The site deliberately does not have: a dual public identity; a door that
-does not open (no live link, no Play button); invented numbers or claims;
-or advertised paused work — archived projects keep their pages reachable
-but leave the catalogue, the footers and the sitemap.
+No dual public identity; no door that does not open (no live link, no Play button); no invented numbers or claims; no advertised paused work — archived projects keep their pages but leave the catalogue, the footers and the sitemap.
