@@ -45,3 +45,6 @@ next-env.d.ts
 nul
 .aider*
 .factory/
+# cloudflare
+.open-next/
+.wrangler/

@@ -1,25 +1,20 @@
 import type { MetadataRoute } from 'next';
+import { SITE_ORIGIN } from '@/lib/site-origin';
 
-/**
- * Robots.txt for Furma.tech
- * Controls search engine crawling
- */
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = 'https://furma.tech';
+  const baseUrl = SITE_ORIGIN;
   
   return {
     rules: [
       {
         userAgent: '*',
         allow: '/',
-        // Disallow admin/internal paths if they exist
         disallow: [
           '/api/',
           '/styleguide',
           '/v2',
         ],
       },
-      // Be more restrictive with AI crawlers
       {
         userAgent: [
           'AI2Bot',
@@ -64,7 +59,6 @@ export default function robots(): MetadataRoute.Robots {
           'Webzio-Extended',
           'YouBot',
         ],
-        // Allow AI bots but with restrictions
         disallow: [
           '/api/',
           '/styleguide',

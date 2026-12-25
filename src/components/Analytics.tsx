@@ -1,14 +1,12 @@
-'use client';
-
-import { Analytics as VercelAnalytics } from '@vercel/analytics/react';
-import { SpeedInsights } from '@vercel/speed-insights/next';
-import { redactAnalyticsEvent } from '@/lib/analytics-url';
+declare global {
+  interface Window {
+    va?: (
+      type: string,
+      payload: { eventName: string; data?: Record<string, unknown> },
+    ) => void;
+  }
+}
 
 export function Analytics() {
-  return (
-    <>
-      <VercelAnalytics beforeSend={redactAnalyticsEvent} />
-      <SpeedInsights beforeSend={redactAnalyticsEvent} />
-    </>
-  );
+  return null;
 }

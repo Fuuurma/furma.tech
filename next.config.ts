@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 import { SECURITY_HEADERS } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
+  turbopack: {
+    resolveAlias: {
+      "@/lib/metadata": "./src/lib/site-origin.ts",
+    },
+  },
+
   logging: {
     browserToTerminal: "error",
   },

@@ -10,6 +10,7 @@ import {
   STUDIO_KEYWORDS,
 } from "@/lib/metadata";
 import { buildStudioJsonLd, serializeJsonLd } from "@/lib/structured-data";
+import { SITE_ORIGIN } from "@/lib/site-origin";
 
 const instrument = localFont({
   src: "./fonts/instrument-sans-latin.woff2",
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
   description: STUDIO_DESCRIPTION,
   keywords: STUDIO_KEYWORDS,
   authors: [{ name: "Furma.tech OÜ" }],
-  metadataBase: new URL("https://furma.tech"),
+  metadataBase: new URL(SITE_ORIGIN),
   alternates: {
     canonical: "/",
   },
@@ -70,7 +71,7 @@ export const metadata: Metadata = {
   },
 };
 
-const JSON_LD_SCRIPT = serializeJsonLd(buildStudioJsonLd());
+const JSON_LD_SCRIPT = serializeJsonLd(buildStudioJsonLd(undefined, SITE_ORIGIN));
 
 const THEME_BOOTSTRAP = `(function(){var t="light";try{var s=localStorage.getItem("furma-theme");if(s==="light"||s==="dark")t=s}catch(e){}document.documentElement.classList.add(t)})()`;
 
