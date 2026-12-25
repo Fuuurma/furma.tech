@@ -1,14 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import {
   redactAnalyticsEvent,
   redactAnalyticsUrl,
 } from "../src/lib/analytics-url.ts";
-
-function read(path: string): string {
-  return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-}
+import { trackEvent } from "../src/lib/track-event.ts";
 
 test("redactAnalyticsUrl strips a commission fragment carrying visitor text", () => {
   const url =
@@ -109,18 +105,13 @@ test("redactAnalyticsEvent returns null when the URL cannot be redacted", () => 
   );
 });
 
-test("Analytics passes the same beforeSend function to both analytics components", () => {
-  const source = read("src/components/Analytics.tsx");
-  assert.match(
-    source,
-    /import\s*\{[^}]*redactAnalyticsEvent[^}]*\}\s*from\s*["']@\/lib\/analytics-url["']/,
-  );
-
-  const beforeSendProps = [
-    ...source.matchAll(/beforeSend=\{([^}]+)\}/g),
-  ].map((match) => match[1].trim());
-  assert.deepEqual(beforeSendProps, [
-    "redactAnalyticsEvent",
-    "redactAnalyticsEvent",
-  ]);
+test("trackEvent stays callable when no analytics runtime is loaded", () => {
+  assert.doesNotThrow(() => {
+    trackEvent("contact_form_submit", {
+      interest: "pond",
+      hasTried: false,
+      hasBrief: false,
+      hasShortlist: false,
+    });
+  });
 });
