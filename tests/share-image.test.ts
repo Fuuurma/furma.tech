@@ -32,7 +32,7 @@ test("the share image is a 1200×630 PNG", () => {
 
 test("the site's metadata names the designed card (F99)", () => {
   const layout = readFileSync(here("../src/app/layout.tsx"), "utf8");
-  assert.ok(/metadataBase:\s*new URL\("https:\/\/furma\.tech"\)/.test(layout), "relative image URLs need a base");
+  assert.ok(/metadataBase:\s*new URL\(siteOrigin\)/.test(layout), "relative image URLs need the configured public origin as their base");
   // The shared card is the designed asset: public/og.png, the hero render
   // DESIGN.md names. Per-title cards keep the dynamic /og route (pinned in
   // og-metadata.test.ts). Strip comments first: the rationale may NAME the
