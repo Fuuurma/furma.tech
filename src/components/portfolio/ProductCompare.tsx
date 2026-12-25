@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   COMPARE_CONTACT_HREF,
   COMPARE_LIMIT,
@@ -9,6 +9,34 @@ import {
   toggleCompareSelection,
   type ProductCompareRow,
 } from "@/lib/product-compare";
+import type {
+  TryLinkClipboard,
+  TryLinkCopyHandoff,
+} from "@/lib/try-link";
+
+type CompareLinkModule = typeof import("@/lib/product-compare-link");
+type CopyState = "idle" | "copied" | "manual";
+
+const COPY_BUTTON_CLASS = [
+  "inline-flex min-h-[44px] cursor-pointer items-center",
+  "font-mono text-meta uppercase tracking-[0.12em] text-foreground/75",
+  "hover:text-foreground",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+  "disabled:cursor-not-allowed disabled:opacity-50",
+].join(" ");
+
+const FIELD_CLASS = [
+  "min-h-[44px] min-w-0 border border-foreground/25 bg-transparent px-3 py-2",
+  "font-mono text-small text-foreground",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+].join(" ");
+
+function browserClipboard(): TryLinkClipboard | undefined {
+  if (typeof navigator === "undefined") return undefined;
+  const clipboard = navigator.clipboard;
+  if (!clipboard || typeof clipboard.writeText !== "function") return undefined;
+  return clipboard;
+}
 
 const HEAD_CLASS =
   "border-t border-foreground/10 py-3 pr-4 text-left align-top font-mono text-label uppercase tracking-[0.12em] text-foreground/70";
@@ -134,12 +162,77 @@ export function CompareTable({
 export function ProductCompare() {
   const [selected, setSelected] = useState<readonly string[]>([]);
   const [refused, setRefused] = useState(false);
+  const [compareLink, setCompareLink] = useState<CompareLinkModule | null>(
+    null,
+  );
+  const [copyState, setCopyState] = useState<CopyState>("idle");
+  const [copyPending, setCopyPending] = useState(false);
+  const handoffRef = useRef<TryLinkCopyHandoff | null>(null);
   const rows = selectedCompareRows(selected);
 
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([
+      import("@/lib/product-compare-link"),
+      import("@/lib/try-link"),
+    ])
+      .then(([linkModule, tryLinkModule]) => {
+        if (cancelled) return;
+        setCompareLink(linkModule);
+        handoffRef.current =
+          tryLinkModule.createTryLinkCopyHandoff(browserClipboard);
+        const decoded = linkModule.decodeCompareHash(window.location.hash);
+        if (decoded) setSelected(decoded);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      handoffRef.current?.invalidate();
+    },
+    [],
+  );
+
   function toggle(id: string) {
+    handoffRef.current?.invalidate();
+    setCopyState("idle");
+    setCopyPending(false);
     const next = toggleCompareSelection(selected, id);
     setSelected(next.selected);
     setRefused(next.refused);
+  }
+
+  const letterHref = compareLink
+    ? compareLink.compareLetterHref(selected)
+    : null;
+  const singleRow = rows.length === 1 ? rows[0] : undefined;
+  const letterLabel = singleRow
+    ? `Write about ${singleRow.name}`
+    : `Write about these ${selected.length} products`;
+  const compareHash = compareLink
+    ? compareLink.encodeCompareHash(selected)
+    : null;
+  const absoluteLink =
+    compareHash === null || typeof window === "undefined"
+      ? ""
+      : `${window.location.origin}/portfolio${compareHash}`;
+
+  function handleCopy() {
+    const handoff = handoffRef.current;
+    if (!handoff || compareHash === null || typeof window === "undefined") {
+      return;
+    }
+    const absolute = `${window.location.origin}/portfolio${compareHash}`;
+    setCopyState("idle");
+    const started = handoff.copy(absolute, (outcome) => {
+      setCopyPending(false);
+      setCopyState(outcome.kind === "copied" ? "copied" : "manual");
+    });
+    if (started) setCopyPending(true);
   }
 
   return (
@@ -191,6 +284,44 @@ export function ProductCompare() {
           ? "Pick up to three"
           : `${selected.length} of ${COMPARE_LIMIT} selected`}
       </p>
+
+      {selected.length > 0 ? (
+        <div className="mt-5 border-t border-foreground/10 pt-4">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <button
+              type="button"
+              onClick={handleCopy}
+              disabled={copyPending}
+              className={COPY_BUTTON_CLASS}
+            >
+              Copy comparison link
+            </button>
+            {letterHref ? (
+              <a href={letterHref} className={DOOR_CLASS}>
+                {letterLabel} <span aria-hidden="true">→</span>
+              </a>
+            ) : null}
+            <p
+              role="status"
+              aria-live="polite"
+              className="m-0 font-mono text-meta text-foreground/70"
+            >
+              {copyState === "copied" && "Comparison link copied."}
+              {copyState === "manual" &&
+                "Copy failed. Select the link below."}
+            </p>
+          </div>
+          {copyState === "manual" ? (
+            <input
+              readOnly
+              value={absoluteLink}
+              onFocus={(event) => event.currentTarget.select()}
+              aria-label="Copy the comparison link from here"
+              className={`${FIELD_CLASS} mt-3 w-full`}
+            />
+          ) : null}
+        </div>
+      ) : null}
 
       <CompareTable rows={rows} />
     </section>
