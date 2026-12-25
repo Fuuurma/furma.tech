@@ -9,6 +9,7 @@ import {
   STUDIO_DESCRIPTION_SHORT,
   STUDIO_KEYWORDS,
 } from "@/lib/metadata";
+import { buildStudioJsonLd, serializeJsonLd } from "@/lib/structured-data";
 
 const instrument = localFont({
   src: "./fonts/instrument-sans-latin.woff2",
@@ -69,31 +70,7 @@ export const metadata: Metadata = {
   },
 };
 
-const JSON_LD = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "https://furma.tech/#org",
-      name: "Furma.tech OÜ",
-      url: "https://furma.tech",
-      logo: "https://furma.tech/logo.svg",
-      description: STUDIO_DESCRIPTION,
-    },
-    {
-      "@type": "WebSite",
-      "@id": "https://furma.tech/#site",
-      url: "https://furma.tech",
-      name: "Furma.tech",
-      publisher: { "@id": "https://furma.tech/#org" },
-    },
-  ],
-};
-
-const JSON_LD_SCRIPT = JSON.stringify(JSON_LD)
-  .replace(/&/g, "\\u0026")
-  .replace(/</g, "\\u003c")
-  .replace(/>/g, "\\u003e");
+const JSON_LD_SCRIPT = serializeJsonLd(buildStudioJsonLd());
 
 const THEME_BOOTSTRAP = `(function(){var t="light";try{var s=localStorage.getItem("furma-theme");if(s==="light"||s==="dark")t=s}catch(e){}document.documentElement.classList.add(t)})()`;
 
