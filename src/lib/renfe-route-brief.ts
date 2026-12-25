@@ -70,3 +70,53 @@ export function buildRenfeRouteBrief(
   }
   return `${lines.join("\n")}\n`;
 }
+
+const EVALUATION_ROOM_HASH_PREFIX = "#evaluation-room=";
+const EVALUATION_ROOM_VERSION = 1;
+const ROOM_BUDGET_MIN_MINUTES = 0;
+const ROOM_BUDGET_MAX_MINUTES = 60;
+const ROOM_BUDGET_DEFAULT_MINUTES = 15;
+const EVALUATION_ROOM_QART_VERSION = 1;
+const roomTextEncoder = new TextEncoder();
+
+function roomBudgetMinutes(value: number): number {
+  if (!Number.isFinite(value)) return ROOM_BUDGET_DEFAULT_MINUTES;
+  return Math.min(
+    ROOM_BUDGET_MAX_MINUTES,
+    Math.max(ROOM_BUDGET_MIN_MINUTES, Math.round(value)),
+  );
+}
+
+function roomBytesToBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+export function buildRenfeEvaluationRoomHref(
+  fromId: string,
+  toId: string,
+  budgetMinutes: number,
+): string | null {
+  if (fromId.trim() === "" || toId.trim() === "" || fromId === toId) {
+    return null;
+  }
+  const payload = JSON.stringify({
+    version: EVALUATION_ROOM_VERSION,
+    need: "",
+    productIds: ["putarenfe"],
+    renfe: {
+      from: fromId,
+      to: toId,
+      budgetMinutes: roomBudgetMinutes(budgetMinutes),
+    },
+    pond: { title: "", day: "today" },
+    qart: { label: "", version: EVALUATION_ROOM_QART_VERSION },
+    gambitNote: "",
+  });
+  const token = roomBytesToBase64Url(roomTextEncoder.encode(payload));
+  return `/portfolio${EVALUATION_ROOM_HASH_PREFIX}${token}`;
+}
