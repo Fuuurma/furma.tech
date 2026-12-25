@@ -115,6 +115,31 @@ function verdictLines(
   return lines;
 }
 
+export function EvaluationRoomNotice({
+  sawRoomHash,
+}: {
+  sawRoomHash: boolean;
+}) {
+  if (!sawRoomHash) return null;
+  return (
+    <section
+      aria-labelledby="evaluation-room-title"
+      className="border-t border-foreground/10 bg-background px-6 py-10 md:px-12 md:py-12"
+    >
+      <p id="evaluation-room-title" className="plastic-label m-0">
+        Shared evaluation
+      </p>
+      <p className="mt-4 mb-0 max-w-[60ch] font-mono text-small leading-relaxed text-foreground/75">
+        No shared evaluation in this link yet.
+      </p>
+      <p className="mt-2 mb-0 max-w-[60ch] font-mono text-meta leading-relaxed text-foreground/60">
+        This link&apos;s evaluation could not be read. Nothing is shown
+        rather than invented.
+      </p>
+    </section>
+  );
+}
+
 export function EvaluationRoom() {
   const [room, setRoom] = useState<EvaluationRoomData | null>(null);
   const [sawRoomHash, setSawRoomHash] = useState(false);
@@ -147,25 +172,7 @@ export function EvaluationRoom() {
   useEffect(() => () => handoff.invalidate(), [handoff]);
 
   if (!room) {
-    return (
-      <section
-        aria-labelledby="evaluation-room-title"
-        className="border-t border-foreground/10 bg-background px-6 py-10 md:px-12 md:py-12"
-      >
-        <p id="evaluation-room-title" className="plastic-label m-0">
-          Shared evaluation
-        </p>
-        <p className="mt-4 mb-0 max-w-[60ch] font-mono text-small leading-relaxed text-foreground/75">
-          No shared evaluation in this link yet.
-        </p>
-        {sawRoomHash ? (
-          <p className="mt-2 mb-0 max-w-[60ch] font-mono text-meta leading-relaxed text-foreground/60">
-            This link&apos;s evaluation could not be read. Nothing is shown
-            rather than invented.
-          </p>
-        ) : null}
-      </section>
-    );
+    return <EvaluationRoomNotice sawRoomHash={sawRoomHash} />;
   }
 
   const projects: HomeProject[] = room.productIds.flatMap((id) => {
