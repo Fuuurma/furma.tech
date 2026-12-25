@@ -1,10 +1,12 @@
 "use client";
 
 import {
+  useRef,
   useState,
   useSyncExternalStore,
   type FormEventHandler,
 } from "react";
+import { formatRenfePatternSummary } from "@/lib/renfe-pattern-summary";
 import {
   classifyDelay,
   evaluateRenfePattern,
@@ -62,15 +64,20 @@ function verdictSentence(
   return `${result.overBudgetCount} of ${result.knownCount} observed lines are over the ${budgetMinutes}-minute delay you can absorb.${unknownLine}`;
 }
 
+export type RenfePatternCopyState = "idle" | "copied" | "error";
+
 export interface RenfeTimesPatternViewProps {
   text: string;
   budgetMinutes: number;
   hydrated: boolean;
   parsed: RenfeTimeParse | null;
   result: RenfePatternEvaluation | null;
+  copyState: RenfePatternCopyState;
+  copyPending: boolean;
   onText: (value: string) => void;
   onBudget: (value: number) => void;
   onSubmit: FormEventHandler<HTMLFormElement>;
+  onCopy: () => void;
 }
 
 export function RenfeTimesPatternView({
@@ -79,9 +86,12 @@ export function RenfeTimesPatternView({
   hydrated,
   parsed,
   result,
+  copyState,
+  copyPending,
   onText,
   onBudget,
   onSubmit,
+  onCopy,
 }: RenfeTimesPatternViewProps) {
   return (
     <div className="mt-10 border border-foreground/10">
@@ -184,6 +194,27 @@ export function RenfeTimesPatternView({
               Local arithmetic on your pasted times only — no live feed, no service claim, nothing persisted.
             </p>
           </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={onCopy}
+              disabled={copyPending}
+              className={BUTTON_CLASS}
+            >
+              Copy summary
+            </button>
+            <p
+              role="status"
+              aria-live="polite"
+              className="plastic-label m-0 min-h-[1.6em] text-foreground/60"
+            >
+              {copyState === "copied"
+                ? "Summary copied."
+                : copyState === "error"
+                  ? "Copy failed. Select the summary and copy it yourself."
+                  : ""}
+            </p>
+          </div>
         </div>
       ) : null}
     </div>
@@ -200,11 +231,15 @@ export function RenfeTimesPattern() {
   const [budgetMinutes, setBudgetMinutes] = useState(15);
   const [parsed, setParsed] = useState<RenfeTimeParse | null>(null);
   const [result, setResult] = useState<RenfePatternEvaluation | null>(null);
+  const [copyState, setCopyState] = useState<RenfePatternCopyState>("idle");
+  const [copyPending, setCopyPending] = useState(false);
+  const copyInFlight = useRef(false);
 
   const editText = (value: string) => {
     setText(value);
     setParsed(null);
     setResult(null);
+    setCopyState("idle");
   };
 
   const editBudget = (value: number) => {
@@ -213,6 +248,7 @@ export function RenfeTimesPattern() {
     );
     setParsed(null);
     setResult(null);
+    setCopyState("idle");
   };
 
   const handleSubmit: FormEventHandler<HTMLFormElement> = (event) => {
@@ -221,8 +257,43 @@ export function RenfeTimesPattern() {
     const evaluation = evaluateRenfePattern(parsedLines.pairs, budgetMinutes);
     setParsed(parsedLines);
     setResult(evaluation);
+    setCopyState("idle");
     const { verdict } = evaluation;
     trackEvent("byo_times_checked", { product: "putarenfe", kind: "pattern", verdict });
+  };
+
+  const handleCopy = () => {
+    if (parsed === null || result === null || copyInFlight.current) return;
+    const summary = formatRenfePatternSummary(parsed, result, budgetMinutes);
+    const clipboard =
+      typeof navigator === "undefined" ? undefined : navigator.clipboard;
+    if (!clipboard || typeof clipboard.writeText !== "function") {
+      setCopyState("error");
+      return;
+    }
+    copyInFlight.current = true;
+    setCopyPending(true);
+    let pending: Promise<void>;
+    try {
+      pending = clipboard.writeText(summary);
+    } catch {
+      copyInFlight.current = false;
+      setCopyPending(false);
+      setCopyState("error");
+      return;
+    }
+    void Promise.resolve(pending).then(
+      () => {
+        copyInFlight.current = false;
+        setCopyPending(false);
+        setCopyState("copied");
+      },
+      () => {
+        copyInFlight.current = false;
+        setCopyPending(false);
+        setCopyState("error");
+      },
+    );
   };
 
   return (
@@ -232,9 +303,12 @@ export function RenfeTimesPattern() {
       hydrated={hydrated}
       parsed={parsed}
       result={result}
+      copyState={copyState}
+      copyPending={copyPending}
       onText={editText}
       onBudget={editBudget}
       onSubmit={handleSubmit}
+      onCopy={handleCopy}
     />
   );
 }
