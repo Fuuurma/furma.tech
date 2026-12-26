@@ -16,14 +16,45 @@ import { join } from "node:path";
 import { getOgImageUrl, constructMetadata } from "../src/lib/metadata.ts";
 import { ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
 
-test("getOgImageUrl returns the PNG /og route, never SVG (F99: per-title cards keep the dynamic route)", () => {
-  const url = getOgImageUrl({ title: "OpenGovern", subtitle: "Direct Democracy", variant: "product" });
-  assert.ok(url.startsWith("https://furma.tech/og?"), url);
-  assert.ok(!url.endsWith(".svg"), url);
-  assert.ok(!url.includes("/og.png"), url);
-  assert.ok(url.includes("title=OpenGovern"), url);
-  assert.ok(url.includes("subtitle=Direct"), url);
-  assert.ok(url.includes("variant=product"), url);
+const ORIGINAL_SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_ORIGIN;
+
+function withSiteOrigin<T>(origin: string | undefined, run: () => T): T {
+  if (origin === undefined) {
+    delete process.env.NEXT_PUBLIC_SITE_ORIGIN;
+  } else {
+    process.env.NEXT_PUBLIC_SITE_ORIGIN = origin;
+  }
+  try {
+    return run();
+  } finally {
+    if (ORIGINAL_SITE_ORIGIN === undefined) {
+      delete process.env.NEXT_PUBLIC_SITE_ORIGIN;
+    } else {
+      process.env.NEXT_PUBLIC_SITE_ORIGIN = ORIGINAL_SITE_ORIGIN;
+    }
+  }
+}
+
+test("getOgImageUrl returns the PNG /og route on the configured origin, never SVG (F99: per-title cards keep the dynamic route)", () => {
+  withSiteOrigin("https://origin.example.com", () => {
+    const url = getOgImageUrl({ title: "OpenGovern", subtitle: "Direct Democracy", variant: "product" });
+    assert.ok(url.startsWith("https://origin.example.com/og?"), url);
+    assert.ok(!url.includes("furma.tech"), url);
+    assert.ok(!url.endsWith(".svg"), url);
+    assert.ok(!url.includes("/og.png"), url);
+    assert.ok(url.includes("title=OpenGovern"), url);
+    assert.ok(url.includes("subtitle=Direct"), url);
+    assert.ok(url.includes("variant=product"), url);
+  });
+});
+
+test("getOgImageUrl emits a relative /og path when no origin is configured", () => {
+  withSiteOrigin(undefined, () => {
+    const url = getOgImageUrl({ title: "OpenGovern", variant: "product" });
+    assert.ok(url.startsWith("/og?"), url);
+    assert.ok(!url.includes("furma.tech"), url);
+    assert.ok(url.includes("variant=product"), url);
+  });
 });
 
 test("getOgImageUrl encodes special characters", () => {
@@ -38,14 +69,28 @@ test("the /og route handler exists and renders via ImageResponse", () => {
 });
 
 test("constructMetadata carries metadataBase, canonical support, and a live default image", () => {
-  const m = constructMetadata({ title: "X", path: "/portfolio/x" });
-  assert.equal(m.metadataBase?.toString(), "https://furma.tech/");
-  const alt = m.alternates as { canonical?: string } | undefined;
-  assert.equal(alt?.canonical, "/portfolio/x");
-  const og = m.openGraph as { images?: { url: string }[] };
-  const img = og?.images?.[0]?.url ?? "";
-  assert.ok(img.startsWith("https://furma.tech/og"), img);
-  assert.ok(!img.endsWith(".svg") && !img.includes("/og.png"), img);
+  withSiteOrigin("https://origin.example.com", () => {
+    const m = constructMetadata({ title: "X", path: "/portfolio/x" });
+    assert.equal(m.metadataBase?.toString(), "https://origin.example.com/");
+    const alt = m.alternates as { canonical?: string } | undefined;
+    assert.equal(alt?.canonical, "/portfolio/x");
+    const og = m.openGraph as { images?: { url: string }[] };
+    const img = og?.images?.[0]?.url ?? "";
+    assert.ok(img.startsWith("https://origin.example.com/og"), img);
+    assert.ok(!img.includes("furma.tech"), img);
+    assert.ok(!img.endsWith(".svg") && !img.includes("/og.png"), img);
+  });
+});
+
+test("constructMetadata emits relative images and no metadataBase when no origin is configured", () => {
+  withSiteOrigin(undefined, () => {
+    const m = constructMetadata({ title: "X", path: "/portfolio/x" });
+    assert.equal(m.metadataBase, null);
+    const og = m.openGraph as { images?: { url: string }[] };
+    const img = og?.images?.[0]?.url ?? "";
+    assert.ok(img.startsWith("/og?"), img);
+    assert.ok(!JSON.stringify(m).includes("furma.tech"));
+  });
 });
 
 test("root layout sets metadataBase, canonical, OG image, and JSON-LD", () => {

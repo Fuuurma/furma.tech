@@ -32,7 +32,6 @@ registerHooks({
 
 const {
   CATALOGUE_SCHEMA_VERSION,
-  DEFAULT_SITE_ORIGIN,
   buildStudioCatalogue,
   renderStudioCatalogueMarkdown,
 } = await import("../src/lib/studio-catalogue.ts");
@@ -53,20 +52,39 @@ const { STUDIO_DESCRIPTION } = await import("../src/lib/metadata.ts");
 const CACHE_CONTROL =
   "public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600";
 
+const TEST_ORIGIN = "https://catalogue.example.com";
+const ORIGINAL_SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_ORIGIN;
+
+function withSiteOrigin<T>(origin: string | undefined, run: () => T): T {
+  if (origin === undefined) {
+    delete process.env.NEXT_PUBLIC_SITE_ORIGIN;
+  } else {
+    process.env.NEXT_PUBLIC_SITE_ORIGIN = origin;
+  }
+  try {
+    return run();
+  } finally {
+    if (ORIGINAL_SITE_ORIGIN === undefined) {
+      delete process.env.NEXT_PUBLIC_SITE_ORIGIN;
+    } else {
+      process.env.NEXT_PUBLIC_SITE_ORIGIN = ORIGINAL_SITE_ORIGIN;
+    }
+  }
+}
+
 test("buildStudioCatalogue pins schema version and studio identity", () => {
-  const catalogue = buildStudioCatalogue();
+  const catalogue = buildStudioCatalogue(TEST_ORIGIN);
 
   assert.equal(CATALOGUE_SCHEMA_VERSION, 1);
   assert.equal(catalogue.schemaVersion, 1);
   assert.equal(catalogue.studio.name, "Furma.tech");
-  assert.equal(catalogue.studio.url, DEFAULT_SITE_ORIGIN);
-  assert.equal(catalogue.studio.url, "https://furma.tech");
+  assert.equal(catalogue.studio.url, TEST_ORIGIN);
   assert.equal(catalogue.studio.legalEntity, "Furma.tech OÜ");
   assert.equal(catalogue.studio.description, STUDIO_DESCRIPTION);
 });
 
 test("products mirror HOME_PROJECTS exactly, in order", () => {
-  const catalogue = buildStudioCatalogue();
+  const catalogue = buildStudioCatalogue(TEST_ORIGIN);
 
   assert.equal(catalogue.products.length, HOME_PROJECTS.length);
   assert.deepEqual(
@@ -80,12 +98,12 @@ test("products mirror HOME_PROJECTS exactly, in order", () => {
     assert.equal(product.category, project.category);
     assert.equal(product.status, project.status);
     assert.equal(product.description, project.description);
-    assert.equal(product.caseUrl, `${DEFAULT_SITE_ORIGIN}${project.href}`);
+    assert.equal(product.caseUrl, `${TEST_ORIGIN}${project.href}`);
   }
 });
 
 test("catalogue JSON excludes every archived project", () => {
-  const catalogue = buildStudioCatalogue();
+  const catalogue = buildStudioCatalogue(TEST_ORIGIN);
   const serialised = JSON.stringify(catalogue);
   const ids = new Set(catalogue.products.map((product) => product.id));
   const names = new Set(catalogue.products.map((product) => product.name));
@@ -101,7 +119,7 @@ test("catalogue JSON excludes every archived project", () => {
 });
 
 test("liveUrl is present only for projects with a live URL", () => {
-  const catalogue = buildStudioCatalogue();
+  const catalogue = buildStudioCatalogue(TEST_ORIGIN);
   const liveProducts = catalogue.products.filter(
     (product) => product.liveUrl !== null,
   );
@@ -118,14 +136,14 @@ test("liveUrl is present only for projects with a live URL", () => {
 });
 
 test("example derives from portfolioExampleFor with absolute URL", () => {
-  const catalogue = buildStudioCatalogue();
+  const catalogue = buildStudioCatalogue(TEST_ORIGIN);
 
   for (const product of catalogue.products) {
     const example = portfolioExampleFor(product.id);
     if (example) {
       assert.deepEqual(product.example, {
         action: example.action,
-        url: `${DEFAULT_SITE_ORIGIN}${example.href}`,
+        url: `${TEST_ORIGIN}${example.href}`,
       });
     } else {
       assert.equal(product.example, null);
@@ -147,12 +165,40 @@ test("origin parameter rewrites absolute URLs", () => {
   );
 });
 
+test("the default origin follows NEXT_PUBLIC_SITE_ORIGIN", () => {
+  withSiteOrigin("https://env.example.com/", () => {
+    const catalogue = buildStudioCatalogue();
+    assert.equal(catalogue.studio.url, "https://env.example.com");
+    assert.equal(
+      catalogue.products[0].caseUrl,
+      `https://env.example.com${HOME_PROJECTS[0].href}`,
+    );
+    const markdown = renderStudioCatalogueMarkdown();
+    assert.ok(markdown.includes("https://env.example.com"));
+    assert.ok(!markdown.includes("furma.tech"));
+  });
+});
+
+test("no configured origin emits relative URLs and never furma.tech", () => {
+  withSiteOrigin(undefined, () => {
+    const catalogue = buildStudioCatalogue();
+    assert.equal(catalogue.studio.url, "");
+    for (const product of catalogue.products) {
+      assert.ok(product.caseUrl.startsWith("/"), product.caseUrl);
+      assert.ok(!product.caseUrl.includes("furma.tech"), product.caseUrl);
+    }
+    assert.ok(!JSON.stringify(catalogue).includes("furma.tech"));
+    const markdown = renderStudioCatalogueMarkdown();
+    assert.ok(!markdown.includes("furma.tech"), markdown);
+  });
+});
+
 test("renderStudioCatalogueMarkdown renders studio header and every product", () => {
-  const markdown = renderStudioCatalogueMarkdown();
+  const markdown = renderStudioCatalogueMarkdown(TEST_ORIGIN);
 
   assert.ok(markdown.includes("# Furma.tech"));
   assert.ok(markdown.includes(STUDIO_DESCRIPTION));
-  assert.ok(markdown.includes(DEFAULT_SITE_ORIGIN));
+  assert.ok(markdown.includes(TEST_ORIGIN));
 
   for (const project of HOME_PROJECTS) {
     assert.ok(markdown.includes(project.name), `${project.name} missing`);
@@ -163,13 +209,13 @@ test("renderStudioCatalogueMarkdown renders studio header and every product", ()
       `${project.name} description`,
     );
     assert.ok(
-      markdown.includes(`${DEFAULT_SITE_ORIGIN}${project.href}`),
+      markdown.includes(`${TEST_ORIGIN}${project.href}`),
       `${project.name} case URL`,
     );
     const example = portfolioExampleFor(project.id);
     if (example) {
       assert.ok(
-        markdown.includes(`${DEFAULT_SITE_ORIGIN}${example.href}`),
+        markdown.includes(`${TEST_ORIGIN}${example.href}`),
         `${project.name} example URL`,
       );
       assert.ok(markdown.includes(example.action), `${project.name} action`);
@@ -181,7 +227,7 @@ test("renderStudioCatalogueMarkdown renders studio header and every product", ()
 });
 
 test("renderStudioCatalogueMarkdown excludes every archived project", () => {
-  const markdown = renderStudioCatalogueMarkdown();
+  const markdown = renderStudioCatalogueMarkdown(TEST_ORIGIN);
 
   for (const project of ARCHIVED_PROJECTS) {
     assert.ok(!markdown.includes(project.name), `${project.name} leaked`);
@@ -203,6 +249,27 @@ test("GET /catalogue.json returns JSON with honest cache headers", async () => {
     body.products.map((product: { id: string }) => product.id),
     HOME_PROJECTS.map((project) => project.id),
   );
+  assert.ok(!JSON.stringify(body).includes("furma.tech"));
+});
+
+test("catalogue routes emit NEXT_PUBLIC_SITE_ORIGIN", async () => {
+  const jsonResponse = withSiteOrigin("https://env.example.com", () =>
+    getCatalogueJson(),
+  );
+  const json = await jsonResponse.json();
+  assert.equal(json.studio.url, "https://env.example.com");
+  assert.equal(
+    json.products[0].caseUrl,
+    `https://env.example.com${HOME_PROJECTS[0].href}`,
+  );
+  assert.ok(!JSON.stringify(json).includes("furma.tech"));
+
+  const mdResponse = withSiteOrigin("https://env.example.com", () =>
+    getCatalogueMarkdown(),
+  );
+  const md = await mdResponse.text();
+  assert.ok(md.includes("https://env.example.com"), md);
+  assert.ok(!md.includes("furma.tech"), md);
 });
 
 test("GET /catalogue.md returns markdown with honest cache headers", async () => {
@@ -224,4 +291,5 @@ test("GET /catalogue.md returns markdown with honest cache headers", async () =>
   for (const project of ARCHIVED_PROJECTS) {
     assert.ok(!body.includes(project.name), `${project.name} leaked`);
   }
+  assert.ok(!body.includes("furma.tech"), "no door claims furma.tech");
 });

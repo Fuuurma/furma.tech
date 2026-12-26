@@ -52,6 +52,26 @@ interface PacketComponents {
   }) => React.ReactNode;
 }
 
+const ORIGINAL_SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_ORIGIN;
+const SHEET_ORIGIN = "https://sheet.example.com";
+
+function withSiteOrigin<T>(origin: string | undefined, run: () => T): T {
+  if (origin === undefined) {
+    delete process.env.NEXT_PUBLIC_SITE_ORIGIN;
+  } else {
+    process.env.NEXT_PUBLIC_SITE_ORIGIN = origin;
+  }
+  try {
+    return run();
+  } finally {
+    if (ORIGINAL_SITE_ORIGIN === undefined) {
+      delete process.env.NEXT_PUBLIC_SITE_ORIGIN;
+    } else {
+      process.env.NEXT_PUBLIC_SITE_ORIGIN = ORIGINAL_SITE_ORIGIN;
+    }
+  }
+}
+
 let moduleCounter = 0;
 let loaded:
   | Promise<{
@@ -86,6 +106,7 @@ async function loadModules(): Promise<{
     examples: `proof-sheet-examples-${suffix}.mjs`,
     lib: `proof-sheet-lib-${suffix}.mjs`,
     view: `proof-sheet-view-${suffix}.mjs`,
+    origin: `proof-sheet-origin-${suffix}.mjs`,
   };
   const generated: string[] = [];
   const emit = (
@@ -115,6 +136,12 @@ async function loadModules(): Promise<{
       false,
     );
     emit(
+      names.origin,
+      read("../src/lib/site-origin.ts"),
+      "site-origin.ts",
+      false,
+    );
+    emit(
       names.lib,
       read("../src/lib/try-packet.ts")
         .replace(
@@ -124,7 +151,8 @@ async function loadModules(): Promise<{
         .replace(
           'from "./portfolio-examples"',
           `from "./${names.examples}"`,
-        ),
+        )
+        .replace('from "./site-origin"', `from "./${names.origin}"`),
       "try-packet.ts",
       false,
     );
@@ -169,8 +197,8 @@ function modules(): Promise<{
 
 test("the sheet builder returns every advertised pick in catalogue order", async () => {
   const { lib, examples } = await modules();
-  const entries = lib.buildProofSheet(
-    HOME_PROJECTS.map((project) => project.id).reverse(),
+  const entries = withSiteOrigin(SHEET_ORIGIN, () =>
+    lib.buildProofSheet(HOME_PROJECTS.map((project) => project.id).reverse()),
   );
   assert.equal(entries.length, HOME_PROJECTS.length);
   assert.deepEqual(
@@ -188,10 +216,10 @@ test("the sheet builder returns every advertised pick in catalogue order", async
     const example = exampleById.get(project.id);
     assert.ok(example, `${project.id} has a portfolio example`);
     assert.equal(entry.exampleAction, example.action);
-    assert.equal(entry.caseUrl, `https://furma.tech${project.href}`);
+    assert.equal(entry.caseUrl, `${SHEET_ORIGIN}${project.href}`);
     assert.ok(
-      entry.caseUrl.startsWith("https://furma.tech/"),
-      "the case door is an absolute Furma URL",
+      entry.caseUrl.startsWith(`${SHEET_ORIGIN}/`),
+      "the case door is an absolute URL on the configured origin",
     );
   }
 });
@@ -356,7 +384,9 @@ test("the rendered picker lists six checkboxes and gates both actions", async ()
 
 test("the print sheet renders names, status, action and absolute case URLs", async () => {
   const { components, lib, examples } = await modules();
-  const entries = lib.buildProofSheet(["putarenfe", "tic-tac-toe"]);
+  const entries = withSiteOrigin(SHEET_ORIGIN, () =>
+    lib.buildProofSheet(["putarenfe", "tic-tac-toe"]),
+  );
   const markup = renderToStaticMarkup(
     createElement(components.TryProofSheet, { entries }),
   );

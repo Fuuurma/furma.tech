@@ -35,6 +35,25 @@ interface PacketComponents {
   TryPacket: () => React.ReactNode;
 }
 
+const ORIGINAL_SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_ORIGIN;
+
+function withSiteOrigin<T>(origin: string | undefined, run: () => T): T {
+  if (origin === undefined) {
+    delete process.env.NEXT_PUBLIC_SITE_ORIGIN;
+  } else {
+    process.env.NEXT_PUBLIC_SITE_ORIGIN = origin;
+  }
+  try {
+    return run();
+  } finally {
+    if (ORIGINAL_SITE_ORIGIN === undefined) {
+      delete process.env.NEXT_PUBLIC_SITE_ORIGIN;
+    } else {
+      process.env.NEXT_PUBLIC_SITE_ORIGIN = ORIGINAL_SITE_ORIGIN;
+    }
+  }
+}
+
 let moduleCounter = 0;
 let loaded:
   | Promise<{
@@ -69,6 +88,7 @@ async function loadModules(): Promise<{
     examples: `try-packet-examples-${suffix}.mjs`,
     lib: `try-packet-lib-${suffix}.mjs`,
     view: `try-packet-view-${suffix}.mjs`,
+    origin: `try-packet-origin-${suffix}.mjs`,
   };
   const generated: string[] = [];
   const emit = (
@@ -98,6 +118,12 @@ async function loadModules(): Promise<{
       false,
     );
     emit(
+      names.origin,
+      read("../src/lib/site-origin.ts"),
+      "site-origin.ts",
+      false,
+    );
+    emit(
       names.lib,
       read("../src/lib/try-packet.ts")
         .replace(
@@ -107,7 +133,8 @@ async function loadModules(): Promise<{
         .replace(
           'from "./portfolio-examples"',
           `from "./${names.examples}"`,
-        ),
+        )
+        .replace('from "./site-origin"', `from "./${names.origin}"`),
       "try-packet.ts",
       false,
     );
@@ -164,10 +191,12 @@ function headingPositions(markdown: string): number[] {
   );
 }
 
+const PACKET_ORIGIN = "https://packet.example.com";
+
 test("the builder emits every selected product in catalogue order with its doors", async () => {
   const { lib, examples } = await modules();
-  const markdown = lib.buildTryPacket(
-    HOME_PROJECTS.map((project) => project.id).reverse(),
+  const markdown = withSiteOrigin(PACKET_ORIGIN, () =>
+    lib.buildTryPacket(HOME_PROJECTS.map((project) => project.id).reverse()),
   );
   assert.match(markdown, /^# /);
   const positions = headingPositions(markdown);
@@ -191,14 +220,14 @@ test("the builder emits every selected product in catalogue order with its doors
       `${project.name} description`,
     );
     assert.ok(
-      entry.includes(`https://furma.tech${project.href}`),
+      entry.includes(`${PACKET_ORIGIN}${project.href}`),
       `${project.name} case page`,
     );
     const example = exampleById.get(project.id);
     assert.ok(example, `${project.id} has a portfolio example`);
     assert.ok(entry.includes(example.action), `${project.name} example`);
     assert.ok(
-      entry.includes(`https://furma.tech${example.href}`),
+      entry.includes(`${PACKET_ORIGIN}${example.href}`),
       `${project.name} example door`,
     );
     if (project.live) {
@@ -214,14 +243,16 @@ test("the builder emits every selected product in catalogue order with its doors
 
 test("the packet invents no door beyond the catalogue's own", async () => {
   const { lib, examples } = await modules();
-  const markdown = lib.buildTryPacket(HOME_PROJECTS.map((p) => p.id));
+  const markdown = withSiteOrigin(PACKET_ORIGIN, () =>
+    lib.buildTryPacket(HOME_PROJECTS.map((p) => p.id)),
+  );
   const allowed = new Set<string>();
   for (const project of HOME_PROJECTS) {
-    allowed.add(`https://furma.tech${project.href}`);
+    allowed.add(`${PACKET_ORIGIN}${project.href}`);
     if (project.live) allowed.add(project.live);
   }
   for (const example of examples.PORTFOLIO_EXAMPLES) {
-    allowed.add(`https://furma.tech${example.href}`);
+    allowed.add(`${PACKET_ORIGIN}${example.href}`);
   }
   const urls = markdown.match(/https?:\/\/[^\s)]+/g) ?? [];
   assert.ok(urls.length > 0, "the packet must carry doors");
@@ -230,10 +261,27 @@ test("the packet invents no door beyond the catalogue's own", async () => {
   }
   const liveDoors = HOME_PROJECTS.filter((project) => project.live).length;
   assert.equal(
-    urls.filter((url) => !url.startsWith("https://furma.tech")).length,
+    urls.filter((url) => !url.startsWith(PACKET_ORIGIN)).length,
     liveDoors,
     "only the catalogue's own live URLs may appear off-site",
   );
+  assert.ok(!markdown.includes("furma.tech"), "no door claims furma.tech");
+});
+
+test("the packet emits relative doors and never furma.tech when no origin is configured", async () => {
+  const { lib } = await modules();
+  const markdown = withSiteOrigin(undefined, () =>
+    lib.buildTryPacket(["tic-tac-toe", "putarenfe"]),
+  );
+  assert.ok(
+    markdown.includes("- Case page: /portfolio/tic-tac-toe-disappear"),
+    markdown,
+  );
+  assert.ok(
+    markdown.includes("- Case page: /portfolio/putarenfe"),
+    markdown,
+  );
+  assert.ok(!markdown.includes("furma.tech"), markdown);
 });
 
 test("a subset selection keeps catalogue order and drops the rest", async () => {
