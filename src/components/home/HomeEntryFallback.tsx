@@ -13,14 +13,19 @@ export default function HomeEntryFallback() {
           </div>
           <div className="plastic-entry-foot">
             <div className="plastic-entry-actions">
-              <a href="/portfolio" className="plastic-cta plastic-cta--primary">
-                See projects
+              <a
+                href="/portfolio"
+                data-entry-action="projects"
+                className="plastic-cta plastic-cta--primary"
+              >
+                See projects <span aria-hidden>↓</span>
               </a>
               <a
                 href="mailto:hello@furma.tech"
+                data-entry-action="contact"
                 className="plastic-cta plastic-cta--inverse plastic-cta--quiet"
               >
-                hello@furma.tech
+                Contact
               </a>
             </div>
           </div>
