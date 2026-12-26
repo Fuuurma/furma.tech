@@ -1,8 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { submitContactForm } from "@/lib/server-actions";
+import {
+  describedByFor,
+  firstInvalidV2Field,
+  V2_CONTACT_FIELD_IDS,
+} from "@/lib/v2-contact-a11y";
 import {
   contactDraftMailto,
   contactDraftPlainText,
@@ -46,9 +51,31 @@ export function V2Contact() {
   const [letter, setLetter] = useState<ContactLetter>(initialLetter);
   const [copyHandoff] = useState(() => createContactCopyHandoff());
   const [copyState, setCopyState] = useState<CopyState>({ kind: "idle" });
+  const formRef = useRef<HTMLFormElement>(null);
+  const successRef = useRef<HTMLDivElement>(null);
+  const errorAlertRef = useRef<HTMLParagraphElement>(null);
   const draft = contactLetterDraft(letter);
 
   useEffect(() => () => copyHandoff.invalidate(), [copyHandoff]);
+
+  useEffect(() => {
+    if (state.success) {
+      successRef.current?.focus();
+      return;
+    }
+    const invalidField = firstInvalidV2Field(state.fieldErrors);
+    if (invalidField) {
+      formRef.current
+        ?.querySelector<HTMLElement>(
+          `#${V2_CONTACT_FIELD_IDS[invalidField].input}`,
+        )
+        ?.focus();
+      return;
+    }
+    if (state.error) {
+      errorAlertRef.current?.focus();
+    }
+  }, [state]);
 
   function invalidateCopy() {
     copyHandoff.invalidate();
@@ -110,7 +137,11 @@ export function V2Contact() {
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
           {state.success ? (
-            <div className="flex h-full min-h-[320px] flex-col items-start justify-center border border-[oklch(1_0_0/0.15)] p-10">
+            <div
+              ref={successRef}
+              tabIndex={-1}
+              className="flex h-full min-h-[320px] flex-col items-start justify-center border border-[oklch(1_0_0/0.15)] p-10"
+            >
               <span className="v2-sticker mb-8">Received</span>
               <p className="font-[family-name:var(--v2-font-display)] text-[clamp(1.4rem,2.4vw,2rem)] leading-[1.2] font-bold [font-stretch:115%]">
                 Your message is on the workbench.
@@ -121,7 +152,7 @@ export function V2Contact() {
               </p>
             </div>
           ) : (
-            <form action={action} className="flex flex-col gap-8" noValidate>
+            <form action={action} ref={formRef} className="flex flex-col gap-8" noValidate>
               <div>
                 <label htmlFor="v2-name" className="v2-label v2-label--cream">
                   Your name *
@@ -135,10 +166,18 @@ export function V2Contact() {
                   placeholder="Ada Lovelace"
                   value={letter.name}
                   onChange={(e) => handleFieldChange("name", e.target.value)}
+                  aria-invalid={state.fieldErrors?.name ? true : undefined}
+                  aria-describedby={describedByFor("name", state.fieldErrors)}
                   className="v2-field"
                 />
                 {state.fieldErrors?.name ? (
-                  <p className="v2-field-error">{state.fieldErrors.name}</p>
+                  <p
+                    id={V2_CONTACT_FIELD_IDS.name.error}
+                    className="v2-field-error"
+                    role="alert"
+                  >
+                    {state.fieldErrors.name}
+                  </p>
                 ) : null}
               </div>
 
@@ -152,13 +191,22 @@ export function V2Contact() {
                   type="email"
                   required
                   autoComplete="email"
+                  inputMode="email"
                   placeholder="ada@analytical.engine"
                   value={letter.email}
                   onChange={(e) => handleFieldChange("email", e.target.value)}
+                  aria-invalid={state.fieldErrors?.email ? true : undefined}
+                  aria-describedby={describedByFor("email", state.fieldErrors)}
                   className="v2-field"
                 />
                 {state.fieldErrors?.email ? (
-                  <p className="v2-field-error">{state.fieldErrors.email}</p>
+                  <p
+                    id={V2_CONTACT_FIELD_IDS.email.error}
+                    className="v2-field-error"
+                    role="alert"
+                  >
+                    {state.fieldErrors.email}
+                  </p>
                 ) : null}
               </div>
 
@@ -174,16 +222,32 @@ export function V2Contact() {
                   placeholder="Tell us about the problem, not the solution…"
                   value={letter.message}
                   onChange={(e) => handleFieldChange("message", e.target.value)}
+                  aria-invalid={state.fieldErrors?.message ? true : undefined}
+                  aria-describedby={describedByFor(
+                    "message",
+                    state.fieldErrors,
+                  )}
                   className="v2-field resize-none"
                 />
                 {state.fieldErrors?.message ? (
-                  <p className="v2-field-error">{state.fieldErrors.message}</p>
+                  <p
+                    id={V2_CONTACT_FIELD_IDS.message.error}
+                    className="v2-field-error"
+                    role="alert"
+                  >
+                    {state.fieldErrors.message}
+                  </p>
                 ) : null}
               </div>
 
               {state.error ? (
                 <div className="flex flex-col gap-5">
-                  <p className="v2-field-error" role="alert">
+                  <p
+                    ref={errorAlertRef}
+                    role="alert"
+                    tabIndex={-1}
+                    className="v2-field-error"
+                  >
                     {state.error}
                   </p>
                   <div
