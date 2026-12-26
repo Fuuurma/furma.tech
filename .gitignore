@@ -45,3 +45,5 @@ next-env.d.ts
 nul
 .aider*
 .factory/
+.open-next/
+.wrangler/
