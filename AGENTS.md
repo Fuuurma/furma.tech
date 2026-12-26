@@ -7,7 +7,9 @@
 - Contract: `DESIGN.md` (this repo). Notes: `.impeccable.md` for `/v2`.
 - Invoke `design-arsenal`, then `design-taste-frontend` / `hallmark` / `impeccable`.
 - Name three references + one craft move before generating UI. Default shadcn is not done.
-- Hub catalogs: `~/Projects/hub/design/README.md`.
+- Factory design catalog: `~/Projects/software-factory/design/README.md`.
+- Before changing a screen, use `ui-craft` and run `bun ~/Projects/software-factory/src/cli/sf.ts design search "<user task and friction>"`. Identify the primary action, what a reference changes and what to omit.
+- Run `ui-self-review` on phone and laptop layouts. Check the main flow and a recovery state. Remove repeated copy and controls before capturing the final result.
 
 **Context:** Furma.tech is a bootstrapped studio (Estonian OÜ). The product catalogue is `src/lib/home-projects.ts`: six advertised products (`HOME_PROJECTS`) plus eight archived pages (`ARCHIVED_PROJECTS`) that stay reachable but are not advertised. `tests/guide-catalogue.test.ts` fails when this block drifts from the catalogue.
 
