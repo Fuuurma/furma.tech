@@ -11,6 +11,33 @@ const fallback = fallbackExists ? read(FALLBACK_PATH) : "";
 const page = read("src/app/page.tsx");
 const home = read("src/components/home/PlasticHome.tsx");
 
+const openingTag = (markup: string) =>
+  markup.slice(0, markup.indexOf(">") + 1);
+const innerMarkup = (markup: string) =>
+  markup.slice(markup.indexOf(">") + 1, markup.lastIndexOf("<"));
+const visibleText = (markup: string) =>
+  innerMarkup(markup)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+const classOf = (markup: string) =>
+  openingTag(markup).match(/className="([^"]*)"/)?.[1] ?? "";
+const anchorFor = (source: string, href: string) => {
+  const escaped = href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = source.match(
+    new RegExp(`<a[^>]*href="${escaped}"[^>]*>[\\s\\S]*?</a>`),
+  );
+  assert.ok(match, `<a href="${href}"> must exist`);
+  return match[0];
+};
+const buttonFor = (source: string, handler: string) => {
+  const match = source.match(
+    new RegExp(`<button[^>]*onClick=\\{${handler}\\}[^>]*>[\\s\\S]*?</button>`),
+  );
+  assert.ok(match, `<button onClick={${handler}}> must exist`);
+  return match[0];
+};
+
 test("the home entry point renders the server fallback beside the tour", () => {
   assert.ok(
     fallbackExists,
@@ -46,10 +73,15 @@ test("the entry is server markup with real anchors, not handlers", () => {
     "the studio address must be a real mailto anchor",
   );
   assert.match(fallback, /See projects/, "the projects action keeps its label");
-  assert.match(
-    fallback,
-    />\s*hello@furma\.tech\s*</,
-    "the mailto must be visibly identifiable as the studio address",
+  assert.equal(
+    visibleText(anchorFor(fallback, "mailto:hello@furma.tech")),
+    "Contact",
+    "the no-JS contact link must show the same label as the hydrated control",
+  );
+  assert.doesNotMatch(
+    fallback.replace(/<[^>]*>/g, " "),
+    /hello@furma\.tech/,
+    "the fallback must not show the email address as the action label",
   );
   assert.match(fallback, /Digital studio/, "the entry names the studio kind");
   assert.match(fallback, /furma\.tech/, "the entry carries the studio name");
@@ -57,6 +89,71 @@ test("the entry is server markup with real anchors, not handlers", () => {
     fallback,
     /onClick|onSubmit|useState|useEffect|useRef/,
     "the fallback must work without hydration, so it cannot lean on handlers",
+  );
+});
+
+test("the entry actions keep the same label and footprint before and after hydration", () => {
+  const fallbackProjects = anchorFor(fallback, "/portfolio");
+  const heroProjects = buttonFor(home, "onEnterWork");
+  const fallbackContact = anchorFor(fallback, "mailto:hello@furma.tech");
+  const heroContact = buttonFor(home, "onContact");
+
+  assert.equal(
+    visibleText(fallbackProjects),
+    visibleText(heroProjects),
+    "See projects must read the same in the fallback and the tour",
+  );
+  assert.equal(
+    classOf(fallbackProjects),
+    classOf(heroProjects),
+    "See projects must keep the same footprint classes across hydration",
+  );
+  assert.equal(
+    visibleText(fallbackContact),
+    visibleText(heroContact),
+    "Contact must read the same in the fallback and the tour",
+  );
+  assert.equal(
+    classOf(fallbackContact),
+    classOf(heroContact),
+    "Contact must keep the same footprint classes across hydration",
+  );
+});
+
+test("the fallback actions hand focus to the same tour action on mount", () => {
+  assert.match(
+    openingTag(anchorFor(fallback, "/portfolio")),
+    /\bdata-entry-action="projects"/,
+  );
+  assert.match(
+    openingTag(anchorFor(fallback, "mailto:hello@furma.tech")),
+    /\bdata-entry-action="contact"/,
+  );
+  assert.match(
+    openingTag(buttonFor(home, "onEnterWork")),
+    /\bdata-entry-action="projects"/,
+  );
+  assert.match(
+    openingTag(buttonFor(home, "onContact")),
+    /\bdata-entry-action="contact"/,
+  );
+  const at = home.indexOf('getElementById("home-entry-fallback")');
+  assert.notEqual(at, -1, "the target-state lookup must exist");
+  const handoff = home.slice(Math.max(0, at - 400), at + 1400);
+  assert.match(
+    handoff,
+    /dataset\.entryAction/,
+    "the handoff must read the focused fallback action",
+  );
+  assert.match(
+    handoff,
+    /\[data-entry-action=/,
+    "the handoff must find the matching tour action",
+  );
+  assert.match(
+    handoff,
+    /\.focus\(/,
+    "the handoff must focus the matching tour action",
   );
 });
 
