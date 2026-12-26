@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 
 registerHooks({
@@ -89,4 +90,12 @@ test("GET /llms.txt returns plain text with cache headers", async () => {
   for (const project of ARCHIVED_PROJECTS) {
     assert.ok(!body.includes(project.name), `${project.name} leaked into route body`);
   }
+});
+
+test("the smoke gate requests /llms.txt", () => {
+  const smokeSource = readFileSync(
+    new URL("../scripts/smoke.mjs", import.meta.url),
+    "utf8",
+  );
+  assert.match(smokeSource, /get\(\s*["']\/llms\.txt["']\s*\)/);
 });
