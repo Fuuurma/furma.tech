@@ -1,10 +1,11 @@
 import { HOME_PROJECTS } from "@/lib/home-projects";
 import { buildLlmsTxt } from "@/lib/llms-txt";
 import { portfolioExampleFor } from "@/lib/portfolio-examples";
+import { siteOrigin } from "@/lib/site-origin";
 
 export function GET(): Response {
   return new Response(
-    buildLlmsTxt("https://furma.tech", HOME_PROJECTS, portfolioExampleFor),
+    buildLlmsTxt(siteOrigin() ?? "", HOME_PROJECTS, portfolioExampleFor),
     {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",

@@ -1,7 +1,6 @@
 import { HOME_PROJECTS } from "./home-projects";
 import { portfolioExampleFor } from "./portfolio-examples";
-
-const SITE_ORIGIN = "https://furma.tech";
+import { siteOrigin } from "./site-origin";
 
 export interface ProofSheetEntry {
   readonly id: string;
@@ -15,6 +14,7 @@ export function buildProofSheet(
   productIds: readonly string[],
 ): ProofSheetEntry[] {
   const selected = new Set(productIds);
+  const origin = siteOrigin() ?? "";
   const entries: ProofSheetEntry[] = [];
   for (const project of HOME_PROJECTS) {
     if (!selected.has(project.id)) continue;
@@ -24,7 +24,7 @@ export function buildProofSheet(
       name: project.name,
       status: project.status,
       exampleAction: example?.action ?? null,
-      caseUrl: `${SITE_ORIGIN}${project.href}`,
+      caseUrl: `${origin}${project.href}`,
     });
   }
   return entries;
@@ -32,6 +32,7 @@ export function buildProofSheet(
 
 export function buildTryPacket(productIds: readonly string[]): string {
   const selected = new Set(productIds);
+  const origin = siteOrigin() ?? "";
   const lines = [
     "# Furma.tech — try packet",
     "",
@@ -49,9 +50,9 @@ export function buildTryPacket(productIds: readonly string[]): string {
       "",
       `- Status: ${project.status}`,
       ...(example
-        ? [`- Example: [${example.action}](${SITE_ORIGIN}${example.href})`]
+        ? [`- Example: [${example.action}](${origin}${example.href})`]
         : []),
-      `- Case page: ${SITE_ORIGIN}${project.href}`,
+      `- Case page: ${origin}${project.href}`,
       ...(project.live ? [`- Live: ${project.live}`] : []),
       "",
     );

@@ -1,9 +1,9 @@
 import { HOME_PROJECTS } from "./home-projects.ts";
 import { portfolioExampleFor } from "./portfolio-examples.ts";
 import { STUDIO_DESCRIPTION } from "./metadata.ts";
+import { siteOrigin } from "./site-origin.ts";
 
 export const CATALOGUE_SCHEMA_VERSION = 1;
-export const DEFAULT_SITE_ORIGIN = "https://furma.tech";
 
 const STUDIO_NAME = "Furma.tech";
 const STUDIO_LEGAL_ENTITY = "Furma.tech OÜ";
@@ -35,13 +35,12 @@ export interface StudioCatalogue {
   products: StudioCatalogueProduct[];
 }
 
-function siteBase(origin: string | undefined): string {
-  const base = (origin ?? DEFAULT_SITE_ORIGIN).replace(/\/+$/, "");
-  return base === "" ? DEFAULT_SITE_ORIGIN : base;
+function siteBase(origin: string | null | undefined): string {
+  return (origin ?? siteOrigin() ?? "").replace(/\/+$/, "");
 }
 
 export function buildStudioCatalogue(
-  origin: string = DEFAULT_SITE_ORIGIN,
+  origin?: string | null,
 ): StudioCatalogue {
   const base = siteBase(origin);
   return {
@@ -71,7 +70,7 @@ export function buildStudioCatalogue(
 }
 
 export function renderStudioCatalogueMarkdown(
-  origin: string = DEFAULT_SITE_ORIGIN,
+  origin?: string | null,
 ): string {
   const catalogue = buildStudioCatalogue(origin);
   const lines: string[] = [

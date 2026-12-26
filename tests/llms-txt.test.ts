@@ -38,6 +38,28 @@ const { portfolioExampleFor } = await import("../src/lib/portfolio-examples.ts")
 
 const BASE = "https://furma.tech";
 
+const ORIGINAL_SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_ORIGIN;
+
+async function getLlmsTxtWithOrigin(
+  origin: string | undefined,
+): Promise<string> {
+  if (origin === undefined) {
+    delete process.env.NEXT_PUBLIC_SITE_ORIGIN;
+  } else {
+    process.env.NEXT_PUBLIC_SITE_ORIGIN = origin;
+  }
+  try {
+    const response = await GET();
+    return response.text();
+  } finally {
+    if (ORIGINAL_SITE_ORIGIN === undefined) {
+      delete process.env.NEXT_PUBLIC_SITE_ORIGIN;
+    } else {
+      process.env.NEXT_PUBLIC_SITE_ORIGIN = ORIGINAL_SITE_ORIGIN;
+    }
+  }
+}
+
 test("buildLlmsTxt includes every advertised project with its canonical and live URLs", () => {
   const output = buildLlmsTxt(BASE, HOME_PROJECTS, portfolioExampleFor);
 
@@ -90,6 +112,26 @@ test("GET /llms.txt returns plain text with cache headers", async () => {
   for (const project of ARCHIVED_PROJECTS) {
     assert.ok(!body.includes(project.name), `${project.name} leaked into route body`);
   }
+});
+
+test("GET /llms.txt emits NEXT_PUBLIC_SITE_ORIGIN and never furma.tech", async () => {
+  const body = await getLlmsTxtWithOrigin("https://origin.example.com");
+  assert.ok(body.includes("https://origin.example.com/portfolio"), body);
+  assert.ok(
+    body.includes(`https://origin.example.com${HOME_PROJECTS[0].href}`),
+    "product case URLs carry the configured origin",
+  );
+  assert.ok(!body.includes("furma.tech"), body);
+});
+
+test("GET /llms.txt emits relative doors and never furma.tech when no origin is configured", async () => {
+  const body = await getLlmsTxtWithOrigin(undefined);
+  assert.ok(body.includes("\n- /portfolio\n"), body);
+  assert.ok(
+    body.includes(`- Canonical case URL: ${HOME_PROJECTS[0].href}`),
+    "case URLs stay relative without a configured origin",
+  );
+  assert.ok(!body.includes("furma.tech"), body);
 });
 
 test("the smoke gate requests /llms.txt", () => {

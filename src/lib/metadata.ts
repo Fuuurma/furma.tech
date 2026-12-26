@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteOrigin } from "./site-origin.ts";
 
 export const STUDIO_DESCRIPTION =
   "Bootstrapped digital studio building games, tools, and civic tech. Estonian OÜ operating globally.";
@@ -37,6 +38,8 @@ export function constructMetadata({
   path,
   type = 'website',
 }: MetadataProps = {}): Metadata {
+  const origin = siteOrigin();
+  const imageUrl = image.startsWith("http") ? image : `${origin ?? ""}${image}`;
   return {
     title,
     description,
@@ -46,7 +49,7 @@ export function constructMetadata({
       type,
       images: [
         {
-          url: image.startsWith('http') ? image : `https://furma.tech${image}`,
+          url: imageUrl,
           width: 1200,
           height: 630,
           alt: title,
@@ -59,12 +62,12 @@ export function constructMetadata({
       card: "summary_large_image",
       title,
       description,
-      images: [image.startsWith('http') ? image : `https://furma.tech${image}`],
+      images: [imageUrl],
       creator: "@fuuurma",
       site: "@fuuurma",
     },
     icons,
-    metadataBase: new URL("https://furma.tech"),
+    metadataBase: origin === null ? null : new URL(origin),
     ...(path && {
       alternates: {
         canonical: path,
@@ -98,5 +101,5 @@ export function getOgImageUrl({
   const params = new URLSearchParams({ title });
   if (subtitle) params.set("subtitle", subtitle);
   if (variant !== "default") params.set("variant", variant);
-  return `https://furma.tech/og?${params.toString()}`;
+  return `${siteOrigin() ?? ""}/og?${params.toString()}`;
 }

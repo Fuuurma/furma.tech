@@ -118,12 +118,12 @@ test("every getOgImageUrl call site in src resolves to its intended card", () =>
 
 test("getOgImageUrl output round-trips through the resolver end to end", () => {
   const url = getOgImageUrl({ title: "OpenGovern", subtitle: "Direct Democracy", variant: "product" });
-  const card = resolveOgCard(new URL(url).searchParams);
+  const card = resolveOgCard(new URL(url, "https://example.com").searchParams);
   assert.equal(card.kind, "product");
   assert.equal(card.title, "OpenGovern");
   assert.equal(card.subtitle, "Direct Democracy");
   const studioUrl = getOgImageUrl({ title: "Furma.tech" });
-  assert.equal(resolveOgCard(new URL(studioUrl).searchParams).kind, STUDIO_KIND);
+  assert.equal(resolveOgCard(new URL(studioUrl, "https://example.com").searchParams).kind, STUDIO_KIND);
 });
 
 test("legitimate cards ignore unrelated extra parameters", () => {
