@@ -41,6 +41,11 @@ import {
   tryLetterBriefIdFromHash,
   tryLetterBriefInsert,
 } from "@/lib/try-letter-brief";
+import {
+  parseVerdictCode,
+  verdictCodeFromContactHash,
+  verdictParagraphFor,
+} from "@/lib/try-verdict-letter";
 import { encodeShortlistHash } from "@/lib/try-shortlist";
 import {
   composeShortlistLetter,
@@ -547,6 +552,7 @@ function ContactSlide({
   interest,
   tryWrite,
   briefId,
+  verdictCode,
   shortlist,
   restoredDraft,
   draftReady,
@@ -558,6 +564,7 @@ function ContactSlide({
   interest: ContactInterest;
   tryWrite?: TryWrite;
   briefId?: string;
+  verdictCode?: string;
   shortlist: readonly string[];
   restoredDraft: StoredContactDraft | null;
   draftReady: boolean;
@@ -594,6 +601,10 @@ function ContactSlide({
   const [seenRestoredDraft, setSeenRestoredDraft] =
     useState<StoredContactDraft | null | undefined>(undefined);
   const [seenBriefId, setSeenBriefId] = useState<string | undefined>(briefId);
+  const [seenVerdictCode, setSeenVerdictCode] = useState<string | undefined>(
+    verdictCode,
+  );
+  const [verdictOverflow, setVerdictOverflow] = useState(false);
   const [shortlistView, setShortlistView] = useState<ShortlistView | null>(null);
   const [seenShortlist, setSeenShortlist] = useState("");
   const fieldsLocked = status === "sending";
@@ -646,6 +657,36 @@ function ContactSlide({
       }
     }
   }
+  if (seenVerdictCode !== verdictCode) {
+    setSeenVerdictCode(verdictCode);
+    const parsed = verdictCode ? parseVerdictCode(verdictCode) : null;
+    const insert = parsed
+      ? verdictParagraphFor(parsed.productId, parsed.kind)
+      : null;
+    if (!verdictCode || !parsed || !insert) {
+      setVerdictOverflow(false);
+    } else {
+      const result = insertBriefIntoMessage(letter.message, insert);
+      setVerdictOverflow(result.overflow);
+      if (result.message !== letter.message) {
+        setLetter((current) => {
+          const applied = insertBriefIntoMessage(current.message, insert);
+          return applied.message === current.message
+            ? current
+            : { ...current, message: applied.message };
+        });
+        setFieldErrors((current) => {
+          if (!current.message) return current;
+          const next = { ...current };
+          delete next.message;
+          return next;
+        });
+        copyHandoff.invalidate();
+        setCopyState({ kind: "idle" });
+      }
+    }
+  }
+
   const activeInsert = briefView ? tryLetterBriefInsert(briefView.id) : null;
   const briefSpan = activeInsert
     ? briefSpanInMessage(letter.message, activeInsert)
@@ -1022,6 +1063,12 @@ function ContactSlide({
                     letter. Make space, then add it again.
                   </p>
                 ) : null}
+                {verdictOverflow ? (
+                  <p role="status" className="plastic-field-error mt-3">
+                    There isn&apos;t room for the verdict in a 2000-character
+                    letter. Make space, then add it again.
+                  </p>
+                ) : null}
                 {shortlistSpan ? (
                   <div className="mt-3 flex flex-wrap items-start justify-between gap-3 border-t border-foreground/10 pt-3">
                     <p className="m-0 max-w-[52ch] font-mono text-meta leading-relaxed text-foreground/70">
@@ -1179,6 +1226,9 @@ export default function PlasticHome() {
     TryWrite | undefined
   >();
   const [contactBriefId, setContactBriefId] = useState<string | undefined>();
+  const [contactVerdictCode, setContactVerdictCode] = useState<
+    string | undefined
+  >();
   const [contactShortlist, setContactShortlist] = useState<string[]>([]);
   const [restoredContactDraft, setRestoredContactDraft] =
     useState<StoredContactDraft | null>(null);
@@ -1207,6 +1257,7 @@ export default function PlasticHome() {
         queueMicrotask(() => {
           setContactInterest("all");
           setContactTryWrite(undefined);
+          setContactVerdictCode(undefined);
           setContactShortlist([]);
         });
       }
@@ -1232,7 +1283,12 @@ export default function PlasticHome() {
       }
       if (next !== null) window.history.replaceState(null, "", next);
     },
-    [contactBriefId, contactInterest, contactShortlist, contactTryWrite],
+    [
+      contactBriefId,
+      contactInterest,
+      contactShortlist,
+      contactTryWrite,
+    ],
   );
 
   const navigateToContact = useCallback(() => {
@@ -1240,6 +1296,7 @@ export default function PlasticHome() {
     setContactInterest("all");
     setContactTryWrite(undefined);
     setContactBriefId(undefined);
+    setContactVerdictCode(undefined);
     setContactShortlist([]);
     navigate(CONTACT_SECTION, { force: true, focus: true });
   }, [navigate]);
@@ -1338,6 +1395,7 @@ export default function PlasticHome() {
         setContactInterest("all");
         setContactTryWrite(undefined);
         setContactBriefId(undefined);
+        setContactVerdictCode(undefined);
         setContactShortlist([]);
         return;
       }
@@ -1347,6 +1405,9 @@ export default function PlasticHome() {
       setContactInterest(location.interest);
       setContactTryWrite(write);
       setContactBriefId(tryLetterBriefIdFromHash(window.location.hash));
+      setContactVerdictCode(
+        verdictCodeFromContactHash(window.location.hash) ?? undefined,
+      );
       setContactShortlist(shortlistIdsFromContactHash(window.location.hash));
       const search = new URLSearchParams(window.location.search);
       search.delete("interest");
@@ -1356,6 +1417,7 @@ export default function PlasticHome() {
         location.interest,
         tried ?? "",
         tryLetterBriefIdFromHash(window.location.hash) ?? "",
+        verdictCodeFromContactHash(window.location.hash) ?? "",
         shortlistIdsFromContactHash(window.location.hash),
       ]);
       if (!seededContactLocations.current.has(seededAt)) {
@@ -1532,6 +1594,7 @@ export default function PlasticHome() {
                     interest={contactInterest}
                     tryWrite={contactTryWrite}
                     briefId={contactBriefId}
+                    verdictCode={contactVerdictCode}
                     shortlist={contactShortlist}
                     restoredDraft={restoredContactDraft}
                     draftReady={contactDraftReady}
