@@ -139,5 +139,5 @@ test("layout builds JSON-LD through the structured-data module", () => {
     layout,
     /import\s*\{[^}]*\bbuildStudioJsonLd\b[^}]*\bserializeJsonLd\b[^}]*\}\s*from\s*["']@\/lib\/structured-data["']/,
   );
-  assert.match(layout, /serializeJsonLd\(buildStudioJsonLd\(\)\)/);
+  assert.match(layout, /serializeJsonLd\(buildStudioJsonLd\(undefined, siteOrigin\)\)/);
 });
