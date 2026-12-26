@@ -24,10 +24,14 @@ export function verdictParagraphFor(
   productId: string,
   kind: string,
 ): string | null {
+  if (!Object.prototype.hasOwnProperty.call(VERDICT_PARAGRAPHS, productId)) {
+    return null;
+  }
   const product =
     VERDICT_PARAGRAPHS[productId as keyof typeof VERDICT_PARAGRAPHS];
-  if (!product) return null;
-  return product[kind as keyof typeof product] ?? null;
+  if (!Object.prototype.hasOwnProperty.call(product, kind)) return null;
+  const paragraph = product[kind as keyof typeof product];
+  return typeof paragraph === "string" ? paragraph : null;
 }
 
 export function verdictCodeFor(

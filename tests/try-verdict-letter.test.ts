@@ -115,6 +115,12 @@ test("unknown, oversized, duplicate-shaped and free-text codes are rejected", ()
     "putarenfe: late",
     " putarenfe:late",
     "putarenfe:late ",
+    "constructor:late",
+    "toString:late",
+    "__proto__:late",
+    "putarenfe:constructor",
+    "putarenfe:toString",
+    "putarenfe:__proto__",
     "pond:late",
     "unknown:unknown",
     "putarenfe:late because the train was bad",
@@ -129,6 +135,12 @@ test("unknown, oversized, duplicate-shaped and free-text codes are rejected", ()
   for (const [productId, kind] of [
     ["pond", "late"],
     ["putarenfe", "delayed"],
+    ["constructor", "late"],
+    ["toString", "late"],
+    ["__proto__", "late"],
+    ["putarenfe", "constructor"],
+    ["putarenfe", "toString"],
+    ["putarenfe", "__proto__"],
     ["", "late"],
     ["putarenfe", ""],
   ]) {
@@ -236,6 +248,9 @@ test("an invalid or absent verdict fragment leaves an existing letter byte-ident
     "",
     "putarenfe:late because I said so",
     "putarenfe:late:extra",
+    "constructor:late",
+    "putarenfe:constructor",
+    "putarenfe:__proto__",
     `putarenfe:late${"x".repeat(51)}`,
   ]) {
     const parsed = parseVerdictCode(raw);
