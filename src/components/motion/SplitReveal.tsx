@@ -1,14 +1,9 @@
 "use client";
 
 import type { RefObject } from "react";
-import { motion } from "framer-motion";
 import { revealShown, useInView } from "@/hooks/useScroll";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
-import { EASE_OUT_EXPO, motionDuration, motionStagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-
-const hiddenMotion = { y: "115%", rotate: 1.5 };
-const shownMotion = { y: "0%", rotate: 0 };
 
 interface SplitRevealProps {
   text: string;
@@ -66,26 +61,24 @@ export function SplitReveal({
     <Tag
       id={id}
       ref={ref as RefObject<HTMLHeadingElement>}
-      className={cn("split-reveal", className)}
+      className={cn(
+        "split-reveal",
+        !isVisible && "split-reveal--hidden",
+        className,
+      )}
       aria-label={text}
       data-screen-reserve={reserve ? "block" : undefined}
     >
       {keyedUnits.map(({ unit, key }, i) => (
         <span key={key} className="split-reveal__unit">
-          <motion.span
+          <span
             className="split-reveal__inner"
-            initial={trigger !== undefined || !shown ? hiddenMotion : shownMotion}
-            animate={isVisible ? shownMotion : hiddenMotion}
-            transition={{
-              duration: motionDuration.reveal,
-              delay: delay / 1000 + i * motionStagger.base,
-              ease: EASE_OUT_EXPO,
-            }}
+            style={{ transitionDelay: `${delay + i * 80}ms` }}
             aria-hidden
           >
             {unit}
             {by === "word" ? "\u00a0" : null}
-          </motion.span>
+          </span>
         </span>
       ))}
     </Tag>

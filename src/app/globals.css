@@ -47,6 +47,17 @@
     opacity: 1 !important;
     transform: none !important;
   }
+
+  .split-reveal--hidden .split-reveal__inner,
+  .stagger-reveal--hidden .stagger-reveal__item {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .studio-portfolio-panel {
+    transition-delay: 0ms !important;
+  }
 }
 
 @theme inline {
@@ -388,6 +399,22 @@ body {
   transform: scale(1);
 }
 
+.stagger-reveal__item {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0px);
+  transition:
+    opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.stagger-reveal--hidden .stagger-reveal__item {
+  opacity: 0;
+  transform: translateY(18px);
+  filter: blur(4px);
+}
+
 .reveal:focus-within, /* keyboard focus inside a pending reveal reveals it */
 .reveal-up:focus-within,
 .reveal-down:focus-within,
@@ -399,7 +426,7 @@ body {
   transition: none; /* focus reveals at once, not over the 0.6s ease */
 }
 
-.stagger-reveal:focus-within > * { /* framer-motion's hidden state is inline — !important is the only reach */
+.stagger-reveal:focus-within > * { /* the hidden class must yield to keyboard focus — !important is the only reach */
   opacity: 1 !important;
   transform: none !important;
   filter: none !important;
@@ -1748,6 +1775,25 @@ html.light {
   color: #fff;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 32px 64px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(-8px);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-duration-base) var(--ease-out-expo),
+    transform var(--motion-duration-base) var(--ease-out-expo),
+    visibility 0s linear var(--motion-duration-base);
+}
+
+.studio-portfolio-panel[data-state="open"] {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity var(--motion-duration-base) var(--ease-out-expo),
+    transform var(--motion-duration-base) var(--ease-out-expo),
+    visibility 0s;
 }
 
 .studio-portfolio-panel__head {
@@ -2354,6 +2400,16 @@ a.studio-chrome__view-link:hover {
 .split-reveal__inner {
   display: inline-block;
   line-height: 1.2;
+  transform: translateY(0%) rotate(0deg);
+  transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.split-reveal--hidden .split-reveal__inner {
+  transform: translateY(115%) rotate(1.5deg);
+}
+
+.parallax-frame__inner {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .film-grain {
