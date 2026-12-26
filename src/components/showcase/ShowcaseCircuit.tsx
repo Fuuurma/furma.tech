@@ -12,6 +12,7 @@ import {
   type ShowcaseCircuitStepState,
 } from "@/lib/showcase-circuit";
 import { trackEvent } from "@/lib/track-event";
+import { ShowcaseRoomDoor } from "@/components/showcase/ShowcaseRoomDoor";
 
 const CIRCUIT_CHANGE_EVENT = "furma:showcase-circuit-change";
 const NO_PROGRESS: readonly string[] = [];
@@ -164,15 +165,18 @@ export function ShowcaseCircuit() {
           className="mt-4 border-t border-foreground/10 pt-4"
         >
           {complete ? (
-            <p className="m-0 font-mono text-small leading-relaxed text-foreground/75">
-              All {SHOWCASE_CIRCUIT_STEPS.length} proofs opened.{" "}
-              <a
-                href="/portfolio"
-                className="text-foreground underline underline-offset-4 hover:text-foreground/70"
-              >
-                See the shortlist <span aria-hidden>→</span>
-              </a>
-            </p>
+            <>
+              <p className="m-0 font-mono text-small leading-relaxed text-foreground/75">
+                All {SHOWCASE_CIRCUIT_STEPS.length} proofs opened.{" "}
+                <a
+                  href="/portfolio"
+                  className="text-foreground underline underline-offset-4 hover:text-foreground/70"
+                >
+                  See the shortlist <span aria-hidden>→</span>
+                </a>
+              </p>
+              <ShowcaseRoomDoor openedIds={opened} />
+            </>
           ) : (
             <p className="m-0 font-mono text-meta leading-relaxed text-foreground/60">
               {opened.length === 0
