@@ -5,6 +5,12 @@ export type HomeProjectLayout =
   | "visual-heavy"
   | "stacked";
 
+export interface ProjectLatestChange {
+  date: string;
+  label: string;
+  proof: string;
+}
+
 export interface HomeProject {
   id: string;
   name: string;
@@ -15,6 +21,7 @@ export interface HomeProject {
   layout: HomeProjectLayout;
   /** Set only when the project is reachable by a stranger today. */
   live?: string;
+  latestChange?: ProjectLatestChange;
 }
 
 /**
@@ -38,6 +45,11 @@ export const HOME_PROJECTS: HomeProject[] = [
     href: "/portfolio/tic-tac-toe-disappear",
     layout: "visual-heavy",
     live: "https://tic-tac-toe-1ou.pages.dev",
+    latestChange: {
+      date: "2026-11-29",
+      label: "Public beta opened",
+      proof: "https://tic-tac-toe-1ou.pages.dev",
+    },
   },
   {
     id: "gambit-deck",
@@ -185,6 +197,78 @@ export const ALL_PROJECTS: HomeProject[] = [
   ...HOME_PROJECTS,
   ...ARCHIVED_PROJECTS,
 ];
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isIsoCalendarDate(value: string): boolean {
+  if (!ISO_DATE.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function isInternalTaskLink(url: URL): boolean {
+  const host = url.hostname.toLowerCase();
+  if (host === "linear.app" || host.endsWith(".linear.app")) return true;
+  if (host.endsWith(".atlassian.net")) return true;
+  if (host === "github.com") {
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (parts[2] === "issues" || parts[2] === "pull") return true;
+  }
+  return false;
+}
+
+function isPublicProofLink(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:") return false;
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]") {
+    return false;
+  }
+  if (isInternalTaskLink(url)) return false;
+  return true;
+}
+
+export function resolveLatestChange(
+  change: ProjectLatestChange | undefined,
+): ProjectLatestChange | null {
+  if (!change) return null;
+  const date = change.date.trim();
+  const label = change.label.trim();
+  const proof = change.proof.trim();
+  if (!date || !label || !proof) return null;
+  if (!isIsoCalendarDate(date)) return null;
+  if (!isPublicProofLink(proof)) return null;
+  return { date, label, proof };
+}
+
+export function latestChangeByProjectId(
+  projects: readonly HomeProject[],
+  archivedIds: ReadonlySet<string> = new Set(
+    ARCHIVED_PROJECTS.map((project) => project.id),
+  ),
+): ReadonlyMap<string, ProjectLatestChange> {
+  const resolved = new Map<string, ProjectLatestChange>();
+  const seenProofs = new Set<string>();
+  for (const project of projects) {
+    if (archivedIds.has(project.id)) continue;
+    const change = resolveLatestChange(project.latestChange);
+    if (!change) continue;
+    if (seenProofs.has(change.proof)) continue;
+    seenProofs.add(change.proof);
+    resolved.set(project.id, change);
+  }
+  return resolved;
+}
 
 export function liveUrlFor(id: string): string {
   const live = HOME_PROJECTS.find((p) => p.id === id)?.live;

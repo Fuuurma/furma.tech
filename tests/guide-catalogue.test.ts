@@ -16,7 +16,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { HOME_PROJECTS, ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
+import {
+  HOME_PROJECTS,
+  ARCHIVED_PROJECTS,
+  latestChangeByProjectId,
+  resolveLatestChange,
+  type HomeProject,
+} from "../src/lib/home-projects.ts";
 
 const GUIDES = ["AGENTS.md", "GEMINI.md", "QWEN.md"] as const;
 
@@ -62,3 +68,128 @@ for (const guide of GUIDES) {
     }
   });
 }
+
+test("resolveLatestChange rejects missing evidence", () => {
+  assert.equal(resolveLatestChange(undefined), null);
+  assert.equal(
+    resolveLatestChange({ date: "2026-11-29", label: "Public beta opened", proof: "" }),
+    null,
+  );
+  assert.equal(
+    resolveLatestChange({ date: "2026-11-29", label: "", proof: "https://example.com" }),
+    null,
+  );
+  assert.equal(
+    resolveLatestChange({ date: "", label: "Public beta opened", proof: "https://example.com" }),
+    null,
+  );
+});
+
+test("resolveLatestChange rejects invalid dates and internal task links", () => {
+  assert.equal(
+    resolveLatestChange({ date: "2026-02-31", label: "Shipped", proof: "https://example.com" }),
+    null,
+  );
+  assert.equal(
+    resolveLatestChange({ date: "29-11-2026", label: "Shipped", proof: "https://example.com" }),
+    null,
+  );
+  assert.equal(
+    resolveLatestChange({ date: "2026-11-29", label: "Shipped", proof: "http://example.com" }),
+    null,
+  );
+  assert.equal(
+    resolveLatestChange({
+      date: "2026-11-29",
+      label: "Shipped",
+      proof: "https://linear.app/team/issue/123",
+    }),
+    null,
+  );
+  assert.equal(
+    resolveLatestChange({ date: "2026-11-29", label: "Shipped", proof: "/internal/release" }),
+    null,
+  );
+});
+
+test("latestChangeByProjectId dedupes proof links and excludes archived projects", () => {
+  const projects: HomeProject[] = [
+    {
+      id: "alpha",
+      name: "Alpha",
+      category: "Games",
+      description: "d",
+      status: "Beta",
+      href: "/portfolio/alpha",
+      layout: "stacked",
+      latestChange: {
+        date: "2026-11-29",
+        label: "Public beta opened",
+        proof: "https://alpha.example.com",
+      },
+    },
+    {
+      id: "beta",
+      name: "Beta",
+      category: "Games",
+      description: "d",
+      status: "Beta",
+      href: "/portfolio/beta",
+      layout: "stacked",
+      latestChange: {
+        date: "2026-12-01",
+        label: "Another note",
+        proof: "https://alpha.example.com",
+      },
+    },
+    {
+      id: "archived-one",
+      name: "Archived",
+      category: "Games",
+      description: "d",
+      status: "Paused",
+      href: "/portfolio/archived-one",
+      layout: "stacked",
+      latestChange: {
+        date: "2026-12-01",
+        label: "Should not show",
+        proof: "https://archived.example.com",
+      },
+    },
+  ];
+
+  const changes = latestChangeByProjectId(projects, new Set(["archived-one"]));
+
+  assert.deepEqual(changes.get("alpha"), {
+    date: "2026-11-29",
+    label: "Public beta opened",
+    proof: "https://alpha.example.com",
+  });
+  assert.equal(changes.has("beta"), false);
+  assert.equal(changes.has("archived-one"), false);
+});
+
+test("home catalogue keeps order and status labels while exposing a verifiable latest change", () => {
+  assert.deepEqual(
+    HOME_PROJECTS.map((p) => ({ name: p.name, status: p.status })),
+    [
+      { name: "Tic-Tac-Toe", status: "Beta" },
+      { name: "Gambit Deck", status: "Beta" },
+      { name: "Pond", status: "In Development" },
+      { name: "QArt", status: "In Development" },
+      { name: "Bloxs", status: "Prototype" },
+      { name: "Renfe", status: "In Development" },
+    ],
+  );
+
+  const changes = latestChangeByProjectId(HOME_PROJECTS);
+  const ticTacToe = changes.get("tic-tac-toe");
+  assert.ok(ticTacToe, "at least one active project must expose a verifiable latest change");
+  assert.equal(ticTacToe.date, "2026-11-29");
+  assert.equal(ticTacToe.label, "Public beta opened");
+  assert.equal(ticTacToe.proof, "https://tic-tac-toe-1ou.pages.dev");
+
+  for (const project of ARCHIVED_PROJECTS) {
+    assert.equal(changes.has(project.id), false);
+  }
+});
