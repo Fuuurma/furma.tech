@@ -160,6 +160,9 @@ export async function submitContactForm(
   revalidatePath("/");
   return {
     success: true,
-    data: result.reference ? { messageId: result.reference } : {},
+    data: {
+      ...(result.reference ? { messageId: result.reference } : {}),
+      ...(result.duplicate === true ? { duplicate: true } : {}),
+    },
   };
 }

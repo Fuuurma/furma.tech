@@ -182,7 +182,7 @@ test("submitToProvider: ok without reference when provider acknowledges persiste
   const stub = stubFetch(() => jsonResponse({ acknowledged: true }));
   try {
     const result = await submitToProvider(
-      { channel: "waitlist", name: "", email: "a@b.test", message: "" },
+      { channel: "contact", name: "", email: "a@b.test", message: "" },
       CONFIGURED_RESOLUTION,
     );
     assert.equal(result.ok, true);
@@ -258,7 +258,7 @@ test("submitToProvider: REGRESSION 2xx with unrelated payload is NOT durable suc
   const stub = stubFetch(() => jsonResponse({ status: "received", echo: true, value: 42 }));
   try {
     const result = await submitToProvider(
-      { channel: "waitlist", email: "a@b.test", message: "" },
+      { channel: "contact", name: "A", email: "a@b.test", message: "" },
       CONFIGURED_RESOLUTION,
     );
     assert.equal(result.ok, false, "unrelated 2xx is not success");
@@ -284,37 +284,29 @@ test("submitToProvider: the request carries exactly the letter's fields to the c
   const stub = stubFetch(() => jsonResponse({ acknowledged: true }));
   const resolution = { ...CONFIGURED_RESOLUTION, token: "tok-123" };
   try {
-    const contact = await submitToProvider(CONTACT_SUBMISSION, resolution);
-    assert.equal(contact.ok, true);
-
-    const waitlist = await submitToProvider(
-      {
-        channel: "waitlist",
-        name: "",
-        email: "w@b.test",
-        subject: "qart",
-        message: "",
-        interest: "qart",
-      },
+    const result = await submitToProvider(
+      { ...CONTACT_SUBMISSION, interest: "qart" },
       resolution,
     );
-    assert.equal(waitlist.ok, true);
+    assert.equal(result.ok, true);
   } finally {
     stub.restore();
   }
 
-  assert.equal(stub.calls.length, 2);
-  const [first, second] = stub.calls;
-  assert.equal(first.url, "https://hook.test/inbox");
-  assert.equal(first.init?.method, "POST");
-  assert.equal(first.init?.redirect, "error");
-  assert.equal(first.init?.headers?.["content-type"], "application/json");
-  assert.equal(first.init?.headers?.authorization, "Bearer tok-123");
+  assert.equal(stub.calls.length, 1);
+  const [call] = stub.calls;
+  assert.equal(call.url, "https://hook.test/inbox");
+  assert.equal(call.init?.method, "POST");
+  assert.equal(call.init?.redirect, "error");
+  assert.equal(call.init?.headers?.["content-type"], "application/json");
+  assert.equal(call.init?.headers?.authorization, "Bearer tok-123");
 
-  const body = JSON.parse(String(first.init?.body)) as Record<string, unknown>;
+  const body = JSON.parse(String(call.init?.body)) as Record<string, unknown>;
   assert.deepEqual(Object.keys(body).sort(), [
     "channel",
     "email",
+    "idempotencyKey",
+    "interest",
     "message",
     "name",
     "subject",
@@ -325,21 +317,8 @@ test("submitToProvider: the request carries exactly the letter's fields to the c
   assert.equal(body.email, "a@b.test");
   assert.equal(body.message, "hi");
   assert.equal(body.subject, "general");
+  assert.equal(body.interest, "qart");
   assert.ok(!Number.isNaN(Date.parse(String(body.submittedAt))), "submittedAt parses");
-
-  const waitlistBody = JSON.parse(String(second.init?.body)) as Record<string, unknown>;
-  assert.deepEqual(Object.keys(waitlistBody).sort(), [
-    "channel",
-    "email",
-    "interest",
-    "message",
-    "name",
-    "subject",
-    "submittedAt",
-  ]);
-  assert.equal(waitlistBody.channel, "waitlist");
-  assert.equal(waitlistBody.subject, "qart");
-  assert.equal(waitlistBody.interest, "qart");
 });
 
 test("checkRateLimit: allows up to limit then fails closed", () => {

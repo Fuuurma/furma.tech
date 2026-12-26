@@ -2,7 +2,7 @@
 
 Marketing and portfolio site for the Furma.tech studio. Next.js 16
 App Router + React 19 + TypeScript strict + Tailwind v4, dev on
-`http://127.0.0.1:3080`. No database: the only writes are contact/waitlist
+`http://127.0.0.1:3080`. No database: the only writes are contact
 submissions through server actions to a configured provider, with a
 truthful non-success when no provider is configured. See `DESIGN.md` for
 the visual contract.
@@ -15,9 +15,10 @@ the visual contract.
 - `src/components/` — `LayoutChrome.tsx` (v1 nav/footer; bypassed by v2 via
   `isV2`), `ThemeProvider.tsx`, `Analytics.tsx`, `home/`, `heroes/`,
   `portfolio/`, `studio/`, `motion/`, `v2/`, `ui/` (primitives)
-- `src/lib/` — `server-actions.ts` (contact/waitlist truthfulness contract:
+- `src/lib/` — `server-actions.ts` (contact truthfulness contract:
   validate, rate-limit, success only on provider receipt — never fabricated),
-  `contact-provider.ts`, `rate-limit.ts` (in-memory sliding window, fails
+  `contact-provider.ts`, `contact-idempotency.ts` (deterministic send key),
+  `rate-limit.ts` (in-memory sliding window, fails
   closed; single-instance exact, shared store needed across replicas),
   `schemas.ts` (Zod), `metadata.ts`, `home-projects.ts`, `v2-projects.ts`,
   `halftone.ts` (the house screen: the ordered threshold, the ink ceiling,
