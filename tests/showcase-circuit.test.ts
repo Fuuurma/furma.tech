@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { registerHooks } from "node:module";
 import { createElement } from "react";
@@ -10,6 +10,19 @@ import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith("@/")) {
+      const rest = specifier.slice(2);
+      const base = new URL(`../src/${rest}`, context.parentURL);
+      const href = base.href;
+      if (/\.[a-zA-Z]+$/.test(href)) {
+        return { url: href, shortCircuit: true };
+      }
+      const ts = `${href}.ts`;
+      return {
+        url: existsSync(fileURLToPath(ts)) ? ts : `${href}.tsx`,
+        shortCircuit: true,
+      };
+    }
     if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
       return {
         url: new URL(`${specifier}.ts`, context.parentURL).href,
@@ -169,11 +182,18 @@ function renderCircuit(): Promise<string> {
   renderedMarkup ??= (async () => {
     const suffix = `${process.pid}-${Date.now()}`;
     const generated: string[] = [];
-    const emit = (sourcePath: string, outName: string): string => {
-      const source = read(sourcePath).replace(
+    const emit = (
+      sourcePath: string,
+      outName: string,
+      replacements: readonly (readonly [string, string])[] = [],
+    ): string => {
+      let source = read(sourcePath).replace(
         /from\s+"@\/lib\/([a-z0-9-]+)"/g,
         (_match, name: string) => `from "../src/lib/${name}.ts"`,
       );
+      for (const [from, to] of replacements) {
+        source = source.replace(from, to);
+      }
       const out = transpileModule(source, {
         compilerOptions: {
           jsx: JsxEmit.ReactJSX,
@@ -188,8 +208,21 @@ function renderCircuit(): Promise<string> {
       return pathToFileURL(file).href;
     };
     try {
+      const doorHref = emit(
+        "src/components/showcase/ShowcaseRoomDoor.tsx",
+        `.showcase-room-door-${suffix}.mjs`,
+      );
       const mod = (await import(
-        emit("src/components/showcase/ShowcaseCircuit.tsx", `.showcase-circuit-${suffix}.mjs`)
+        emit(
+          "src/components/showcase/ShowcaseCircuit.tsx",
+          `.showcase-circuit-${suffix}.mjs`,
+          [
+            [
+              'from "@/components/showcase/ShowcaseRoomDoor"',
+              `from "${doorHref}"`,
+            ],
+          ],
+        )
       )) as CircuitComponents;
       return renderToStaticMarkup(createElement(mod.ShowcaseCircuit));
     } finally {
