@@ -39,7 +39,8 @@ can open it today.
   returning to that index. The examples are not live products and persist
   nothing. If a stranger can open the product, the page's action opens it. The `/portfolio` fit check starts from the visitor's need and names one first proof; the recommendation also mounts that product's example inline on `/portfolio` so the visitor can finish the try without leaving the page. When the job is none of the six, it hands the named need to the commissioning brief, framed by the closest proof.
   On the Tic-Tac-Toe case page, one prepared fourth move lets a visitor
-  feel the vanish rule locally before opening the live beta. On the Gambit
+  feel the vanish rule locally before opening the live beta, with a full
+  pass-and-play game below it. On the Gambit
   Deck case page, one local example lets a visitor draw a card and play
   the one chess move it allows; the live beta below is the full game. On
   the Pond case page, one local example lets a visitor save a sample note,
@@ -51,7 +52,7 @@ can open it today.
   the Bloxs case page, one illustrative sample lets a visitor inspect a
   piece's provenance record; nothing is saved. On the Renfe case page, one
   local arrival check compares a scheduled and an observed time, then
-  withdraws the observation to show why the delay becomes unknown, and a visitor can check their own scheduled and observed times for the honest delay verdict; it uses
+  withdraws the observation to show why the delay becomes unknown, and a visitor can check their own scheduled and observed times for the honest delay verdict; that verdict can be carried into the editable studio letter. It uses
   no live feed, makes no service claim and persists nothing. Where an example earns it, the case page offers a take-home artifact — a handout, a rule sheet, a piece source — so the rule outlives the tab. The ticked `/portfolio` shortlist is kept browser-locally and can be sent as one link that reopens the same picks; nothing about it is stored on Furma's side. A ticked shortlist can seed one editable letter in `/#contact` listing the ticked products in catalogue order, removable without touching the visitor's own words. A visitor can carry their own verdicts (Renfe budget, Pond note/day, QArt label, Gambit note, ticked picks) as one link that reopens side-by-side on /portfolio and seeds the studio letter; it persists nothing besides the URL and makes no live-feed or pricing claim.
 - **Contact** — `/#contact` is the letter form; success is claimed only on
   the provider's receipt, never before. If delivery fails, the latest letter

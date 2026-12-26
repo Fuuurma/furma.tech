@@ -155,6 +155,7 @@ export const TRACKED_EVENTS: Record<string, readonly string[]> = {
   try_packet_download: ["count"],
   try_shortlist_letter_started: ["count", "ids"],
   try_shortlist_link_copy: ["count"],
+  try_verdict_letter_open: ["product", "kind"],
   ttt_handout_download: ["product"],
   vanishing_game_finish: ["product", "outcome"],
 };
