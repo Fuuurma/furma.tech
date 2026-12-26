@@ -36,6 +36,17 @@ Open [http://127.0.0.1:3080](http://127.0.0.1:3080)
 | `pnpm lint` | ESLint check |
 | `pnpm test` | node:test contract suites in `tests/` |
 | `pnpm test:smoke` | Runtime smoke gate (needs `pnpm start` on :3080) |
+| `pnpm deploy:check` | Build the Cloudflare Worker and verify origin + 3 MB compressed size limit |
+| `pnpm deploy:site` | Run the check, then deploy the site to Cloudflare Workers (`furma-tech`) |
+
+## Deploy
+
+The site deploys to Cloudflare Workers as `furma-tech` with a workers.dev
+address and no custom route. Set `NEXT_PUBLIC_SITE_ORIGIN` to that public
+https origin, then run `pnpm deploy:site`. The check fails when the variable is
+missing, not https, or loopback, or when the compressed Worker exceeds the
+3 MB Workers Free limit; no page claims `https://furma.tech` unless the
+variable says so.
 
 ---
 

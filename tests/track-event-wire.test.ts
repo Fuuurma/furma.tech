@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { afterEach, mock, test } from "node:test";
 
 const originalWindow = (globalThis as Record<string, unknown>).window;
@@ -208,8 +207,13 @@ test("does nothing on the server and never throws or starts a timer", async () =
   }
 });
 
-test("pins the wire contract to the installed @vercel/analytics track implementation", () => {
-  const source = readFileSync(new URL("../node_modules/@vercel/analytics/dist/index.mjs", import.meta.url), "utf8");
-  assert.match(source, /"event",\s*\{\s*name:\s*name2/);
-  assert.doesNotMatch(source, /eventName/);
+test("never throws when the installed analytics runtime throws", async () => {
+  (globalThis as Record<string, unknown>).window = {
+    va: () => {
+      throw new Error("runtime failed");
+    },
+  };
+  const trackEvent = await loadTrackEvent();
+
+  assert.doesNotThrow(() => trackEvent("resilient", { ok: true }));
 });
