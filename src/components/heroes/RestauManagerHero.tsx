@@ -1,5 +1,3 @@
-"use client";
-
 // restauManager — Linear-style: table floor plan + KDS panel
 // Dark (#08090a), thin white borders, monospace labels
 export function RestauManagerHero({ className = "" }: { className?: string }) {

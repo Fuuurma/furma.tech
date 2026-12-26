@@ -1,5 +1,3 @@
-"use client";
-
 // FinanceHub — Linear-style: portfolio dashboard
 export function FinanceHubHero({ className = "" }: { className?: string }) {
   return (

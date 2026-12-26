@@ -1,5 +1,3 @@
-"use client";
-
 // OpenGovern — Linear-style: civic democracy UI with radial graph + proposals
 export function OpenGovernHero({ className = "" }: { className?: string }) {
   return (

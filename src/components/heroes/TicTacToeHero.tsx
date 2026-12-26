@@ -1,5 +1,3 @@
-"use client";
-
 // Tic-Tac-Toe Disappear — Linear-style: game board + state panels
 export function TicTacToeHero({ className = "" }: { className?: string }) {
   return (

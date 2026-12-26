@@ -1,5 +1,3 @@
-"use client";
-
 // OneToMany — Linear-style: goals, habits, community validation
 export function OneToManyHero({ className = "" }: { className?: string }) {
   return (

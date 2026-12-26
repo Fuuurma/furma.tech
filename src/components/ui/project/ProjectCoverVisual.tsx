@@ -1,7 +1,5 @@
-"use client";
-
 import { ProjectFilm } from "@/components/ui/project/ProjectFilm";
-import { PROJECT_HERO_MAP } from "@/lib/project-heroes";
+import { ALL_PROJECT_HERO_MAP } from "@/lib/archived-project-heroes";
 import { getShowcaseFilm } from "@/lib/showcase-films";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +10,7 @@ interface ProjectCoverVisualProps {
 
 /**
  * Case-page cover: the project's motion showcase film when one exists,
- * otherwise the shared cover mock from the home hero map.
+ * otherwise the shared cover mock for the project, advertised or archived.
  */
 export function ProjectCoverVisual({
   projectId,
@@ -21,7 +19,7 @@ export function ProjectCoverVisual({
   const film = getShowcaseFilm(projectId);
   if (film) return <ProjectFilm film={film} className={className} />;
 
-  const Hero = PROJECT_HERO_MAP[projectId];
+  const Hero = ALL_PROJECT_HERO_MAP[projectId];
   if (!Hero) {
     return (
       <div

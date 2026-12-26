@@ -1,5 +1,3 @@
-"use client";
-
 // Gambit Deck — a chessboard with cards laid over it
 export function GambitDeckHero({ className = "" }: { className?: string }) {
   const squares = [];

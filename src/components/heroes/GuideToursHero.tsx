@@ -1,5 +1,3 @@
-"use client";
-
 // GuideTours — Linear-style: split map view + booking feed
 // Dark (#08090a), thin white borders, monospace labels
 export function GuideToursHero({ className = "" }: { className?: string }) {

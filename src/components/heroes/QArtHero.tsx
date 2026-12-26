@@ -1,5 +1,3 @@
-"use client";
-
 // QArt — Linear-style: QR code preview + generation panel
 export function QArtHero({ className = "" }: { className?: string }) {
   return (

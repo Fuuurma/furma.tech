@@ -15,11 +15,30 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
+import { HOME_PROJECTS, ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
 
 const root = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const css = readFileSync(root("src/app/globals.css"), "utf8");
 const slide = readFileSync(root("src/components/home/PlasticProjectSlide.tsx"), "utf8");
+const projectHeroesSource = readFileSync(root("src/lib/project-heroes.ts"), "utf8");
+const archivedHeroesSource = readFileSync(
+  root("src/lib/archived-project-heroes.ts"),
+  "utf8",
+);
+const coverSource = readFileSync(
+  root("src/components/ui/project/ProjectCoverVisual.tsx"),
+  "utf8",
+);
+
+const heroMapKeys = (source: string, name: string): string[] => {
+  const body = source.match(
+    new RegExp(`export const ${name}[^=]*=\\s*\\{([\\s\\S]*?)\\n\\};`),
+  )?.[1];
+  assert.ok(body, `${name} must be exported as an object literal`);
+  return [...body.matchAll(/^\s*["']?([A-Za-z0-9-]+)["']?\s*:/gm)].map(
+    (match) => match[1],
+  );
+};
 
 test("the plate takes the ratio the pictures are drawn at", () => {
   const frame = css.match(/\.plastic-cover__frame\s*\{([^}]*)\}/g)?.join("\n") ?? "";
@@ -72,4 +91,118 @@ test("a deep link to #contact is read before the hash is synced", () => {
   const syncs = home.indexOf("syncContactLocation(activeIndex)");
   assert.ok(reads > 0 && syncs > 0, "both effects must exist");
   assert.ok(reads < syncs, "the contact link must be read before it is synced");
+});
+
+test("the advertised hero map covers exactly the advertised catalogue", () => {
+  assert.deepEqual(
+    new Set(heroMapKeys(projectHeroesSource, "PROJECT_HERO_MAP")),
+    new Set(HOME_PROJECTS.map((project) => project.id)),
+  );
+});
+
+test("the archived hero map covers exactly the archived catalogue", () => {
+  assert.deepEqual(
+    new Set(heroMapKeys(archivedHeroesSource, "ARCHIVED_PROJECT_HERO_MAP")),
+    new Set(ARCHIVED_PROJECTS.map((project) => project.id)),
+  );
+});
+
+test("the advertised and archived hero maps are disjoint", () => {
+  const advertised = new Set(
+    heroMapKeys(projectHeroesSource, "PROJECT_HERO_MAP"),
+  );
+  for (const id of heroMapKeys(
+    archivedHeroesSource,
+    "ARCHIVED_PROJECT_HERO_MAP",
+  )) {
+    assert.ok(!advertised.has(id), `${id} is in both hero maps`);
+  }
+});
+
+test("the advertised map statically imports only advertised hero art", () => {
+  for (const name of [
+    "AitlasHero",
+    "RestauManagerHero",
+    "GuideToursHero",
+    "FinanceHubHero",
+    "PicksTrackerHero",
+    "LinkUpHero",
+    "OneToManyHero",
+    "OpenGovernHero",
+  ]) {
+    assert.ok(
+      !projectHeroesSource.includes(name),
+      `archived hero ${name} must stay out of the advertised map`,
+    );
+  }
+  for (const name of [
+    "TicTacToeHero",
+    "GambitDeckHero",
+    "PondHero",
+    "QArtHero",
+    "BloxsHero",
+    "RenfeHero",
+  ]) {
+    assert.ok(
+      projectHeroesSource.includes(name),
+      `advertised hero ${name} must be statically imported`,
+    );
+  }
+});
+
+test("the archived map statically imports only archived hero art", () => {
+  for (const name of [
+    "TicTacToeHero",
+    "GambitDeckHero",
+    "PondHero",
+    "QArtHero",
+    "BloxsHero",
+    "RenfeHero",
+  ]) {
+    assert.ok(
+      !archivedHeroesSource.includes(name),
+      `advertised hero ${name} must stay out of the archived map`,
+    );
+  }
+  for (const name of [
+    "AitlasHero",
+    "RestauManagerHero",
+    "GuideToursHero",
+    "FinanceHubHero",
+    "PicksTrackerHero",
+    "LinkUpHero",
+    "OneToManyHero",
+    "OpenGovernHero",
+  ]) {
+    assert.ok(
+      archivedHeroesSource.includes(name),
+      `archived hero ${name} must be statically imported`,
+    );
+  }
+});
+
+test("hero art and the case-page cover carry no client directive", () => {
+  const dir = root("src/components/heroes");
+  const files = readdirSync(dir)
+    .filter((file) => file.endsWith("Hero.tsx"))
+    .map((file) => `${dir}/${file}`);
+  files.push(root("src/components/ui/project/ProjectCoverVisual.tsx"));
+  for (const file of files) {
+    const source = readFileSync(file, "utf8");
+    assert.doesNotMatch(
+      source,
+      /^[ \t]*["']use client["'][ \t]*;?[ \t]*$/m,
+      `${file} must render as markup, not a hydrated component`,
+    );
+  }
+});
+
+test("the case-page cover resolves advertised and archived art through one lookup", () => {
+  assert.match(coverSource, /ALL_PROJECT_HERO_MAP\[projectId\]/);
+  const lookup = archivedHeroesSource.match(
+    /export const ALL_PROJECT_HERO_MAP[^=]*=\s*\{([\s\S]*?)\n\};/,
+  )?.[1];
+  assert.ok(lookup, "ALL_PROJECT_HERO_MAP must be exported as an object literal");
+  assert.match(lookup, /\.\.\.PROJECT_HERO_MAP/);
+  assert.match(lookup, /\.\.\.ARCHIVED_PROJECT_HERO_MAP/);
 });

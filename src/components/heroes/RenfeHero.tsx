@@ -1,5 +1,3 @@
-"use client";
-
 // Renfe — a departure board with measured delay bars
 export function RenfeHero({ className = "" }: { className?: string }) {
   const trains = [

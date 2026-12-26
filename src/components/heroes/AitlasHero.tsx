@@ -1,5 +1,3 @@
-"use client";
-
 // Aitlas — Linear-style: Nova workspace split panel + MCP node graph
 // Dark (#08090a), thin white borders, monospace labels, no illustration
 export function AitlasHero({ className = "" }: { className?: string }) {

@@ -1,5 +1,3 @@
-"use client";
-
 // PicksTracker — Linear-style: leaderboard + prediction panel
 export function PicksTrackerHero({ className = "" }: { className?: string }) {
   return (

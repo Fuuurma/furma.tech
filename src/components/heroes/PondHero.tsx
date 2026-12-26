@@ -1,5 +1,3 @@
-"use client";
-
 // Pond — captured cards on the left, a day column on the right
 export function PondHero({ className = "" }: { className?: string }) {
   return (

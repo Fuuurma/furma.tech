@@ -1,5 +1,3 @@
-"use client";
-
 // Bloxs — a grid of component tiles, each with its provenance line
 export function BloxsHero({ className = "" }: { className?: string }) {
   return (

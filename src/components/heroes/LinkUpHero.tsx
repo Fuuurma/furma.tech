@@ -1,5 +1,3 @@
-"use client";
-
 // LinkUp — Linear-style: professional matching UI with profile cards
 export function LinkUpHero({ className = "" }: { className?: string }) {
   return (
