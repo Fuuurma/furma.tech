@@ -19,13 +19,13 @@
  * that one archived page stays reachable without being advertised, that /v2
  * stays noindex, that the sitemap lists the canonical catalogue routes and
  * excludes /v2, that every catalogue URL the sitemap lists actually serves,
- * that the /og OG ImageResponse route serves 200 image/png, and that the
+ * that the /og route serves 200 image/png, that /llms.txt is asserted, and that the
  * landing contact surface + direct mailto alternative are present.
  */
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
+import { HOME_PROJECTS, ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
 
 const pkg = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -191,6 +191,36 @@ try {
 } catch (error) {
   failures += 1;
   console.error(`  FAIL /og: ${error.message}`);
+}
+
+try {
+  const { status, text, response } = await get("/llms.txt");
+  assert.equal(status, 200, "/llms.txt should be 200");
+  assert.equal(
+    response.headers.get("content-type"),
+    "text/plain; charset=utf-8",
+    "/llms.txt must return text/plain; charset=utf-8",
+  );
+  assert.equal(
+    response.headers.get("cache-control"),
+    "public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600",
+    "/llms.txt must return the expected Cache-Control",
+  );
+  for (const project of HOME_PROJECTS) {
+    must(text.includes(project.name), `/llms.txt missing HOME_PROJECTS name ${project.name}`);
+    must(text.includes(project.href), `/llms.txt missing HOME_PROJECTS href ${project.href}`);
+  }
+  for (const project of ARCHIVED_PROJECTS) {
+    must(!text.includes(project.name), `/llms.txt mentions archived project ${project.name}`);
+    must(!text.includes(project.href), `/llms.txt mentions archived href ${project.href}`);
+  }
+  for (const route of ["/v2", "/styleguide", "/brand", "/api/"]) {
+    must(!text.includes(route), `/llms.txt must not mention ${route}`);
+  }
+  console.log("  ok  /llms.txt (200, text/plain, cache headers, catalogue only)");
+} catch (error) {
+  failures += 1;
+  console.error(`  FAIL /llms.txt: ${error.message}`);
 }
 
 if (failures > 0) {
