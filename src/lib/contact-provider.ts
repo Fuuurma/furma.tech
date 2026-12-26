@@ -1,5 +1,5 @@
 /**
- * Contact / waitlist durable-provider boundary.
+ * Contact durable-provider boundary.
  *
  * The site must NEVER fabricate success. A submission is treated as successful
  * only when a configured durable provider (e.g. a webhook, CRM, or inbox
@@ -27,18 +27,20 @@
  * the UI report success while the contact is lost.
  *
  * Acknowledged response shape (any one of these is sufficient, plus an
- * optional reference / id):
+ * optional reference / id / real-boolean "duplicate" flag):
  *
  *   { "acknowledged": true }                                // canonical
  *   { "acknowledged": true, "reference": "<provider-id>" }  // canonical + id
  *   { "ok": true, "reference": "<provider-id>" }            // legacy alias
  *   { "ok": true, "id": "<provider-id>" }                   // legacy alias
- *
+ *   { "acknowledged": true, "duplicate": true }             // collapsed repeat
  * Anything else — including an empty body, `{ ok: true }` with no id, a
  * plain `{ "status": "received" }`, or HTML — is rejected.
  */
 
-export type SubmissionChannel = "contact" | "waitlist";
+import { contactIdempotencyKey } from "./contact-idempotency.ts";
+
+export type SubmissionChannel = "contact";
 
 export interface ContactSubmission {
   channel: SubmissionChannel;
@@ -46,7 +48,7 @@ export interface ContactSubmission {
   email: string;
   subject?: string;
   message: string;
-  /** Waitlist interest slug (ignored for the "contact" channel). */
+  /** Product-interest slug forwarded to the provider. */
   interest?: string;
 }
 
@@ -60,6 +62,8 @@ export interface SubmissionResult {
   ok: boolean;
   /** Provider-returned reference when available. NEVER fabricated by us. */
   reference?: string;
+  /** True only when the provider reports it collapsed a repeated send. */
+  duplicate?: boolean;
   /** Safe-to-surface reason describing why the submission did not succeed. */
   message?: string;
 }
@@ -106,6 +110,7 @@ export async function submitToProvider(
     return { ok: false, message: "not-configured" };
   }
 
+  const idempotencyKey = contactIdempotencyKey(submission);
   const signal = AbortSignal.timeout(
     Number.isFinite(timeoutMs)
       ? Math.max(0, timeoutMs)
@@ -118,6 +123,7 @@ export async function submitToProvider(
       signal,
       headers: {
         "content-type": "application/json",
+        "idempotency-key": idempotencyKey,
         ...(resolution.token
           ? { authorization: `Bearer ${resolution.token}` }
           : {}),
@@ -130,6 +136,7 @@ export async function submitToProvider(
         message: submission.message,
         interest: submission.interest,
         submittedAt: new Date().toISOString(),
+        idempotencyKey,
       }),
     });
 
@@ -137,10 +144,9 @@ export async function submitToProvider(
       return { ok: false, message: `provider-status-${response.status}` };
     }
 
-    // A 2xx is NOT durable success on its own. The provider must return the
-    // documented acknowledgment schema (see file header). Any 2xx without it
-    // is rejected so a misconfigured webhook can't make the UI report success
-    // while the contact is lost.
+    // A 2xx is NOT durable success on its own: the provider must return the
+    // documented acknowledgment schema (see file header) or the send is
+    // rejected, so a misconfigured webhook can't fake a recorded contact.
     let parsed: unknown = null;
     try {
       parsed = JSON.parse(await response.text());
@@ -159,7 +165,11 @@ export async function submitToProvider(
       };
     }
 
-    return { ok: true, reference: acknowledgment.reference };
+    return {
+      ok: true,
+      reference: acknowledgment.reference,
+      ...(acknowledgment.duplicate ? { duplicate: true } : {}),
+    };
   } catch (error) {
     if (signal.aborted) {
       return { ok: false, message: "provider-timeout" };
@@ -177,6 +187,7 @@ interface ProviderAcknowledgment {
   acknowledged: boolean;
   /** Provider-supplied reference id, if any. Never fabricated by us. */
   reference?: string;
+  duplicate?: boolean;
 }
 
 /**
@@ -207,7 +218,11 @@ function parseProviderAcknowledgment(
   if (okAlias && !canonical && reference === undefined) {
     return { acknowledged: false };
   }
-  return { acknowledged: true, reference };
+  const result: ProviderAcknowledgment = { acknowledged: true, reference };
+  if (record.duplicate === true) {
+    result.duplicate = true;
+  }
+  return result;
 }
 
 function readNonEmptyString(value: unknown): string | undefined {

@@ -79,6 +79,7 @@ test("the provider body sends no company or newsletter keys", async () => {
   assert.deepEqual(Object.keys(record).sort(), [
     "channel",
     "email",
+    "idempotencyKey",
     "interest",
     "message",
     "name",

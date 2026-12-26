@@ -41,7 +41,7 @@ Open [http://127.0.0.1:3080](http://127.0.0.1:3080)
 
 ## Contact provider
 
-The contact form (`/#contact`) and waitlist signups submit through a durable
+The contact form (`/#contact`) submits through a durable
 provider boundary. A submission is reported as sent — and a receipt id is
 shown — only when the provider durably records it and returns the
 acknowledgment contract below. Until a provider is configured, every
@@ -61,10 +61,29 @@ The provider must answer `2xx` with a JSON body matching one of these shapes:
 - Canonical: `{ "acknowledged": true }` — an optional `reference` string may be included.
 - Legacy: `{ "ok": true, "reference": "<id>" }` or `{ "ok": true, "id": "<id>" }` — the `reference`/`id` is required.
 
+Any shape may additionally carry `"duplicate": true` — a real boolean, not a
+string or a number — when the provider collapsed a repeated send into the
+earlier record (see Idempotency below). The boundary forwards that flag and
+nothing else.
+
 Any other 2xx — an empty body, HTML, `{ "status": "received" }`, or a bare
 `{ "ok": true }` with no reference — is rejected as
 `provider-acknowledgment-missing`, so a misconfigured webhook that only echoes
 200 OK can never make the UI claim success while the message is lost.
+
+### Idempotency
+
+Every send derives a deterministic key — the SHA-256 digest of the channel,
+the trimmed lowercased email, the subject, the interest and the normalized
+message, defined in `src/lib/contact-idempotency.ts` — and sends it twice:
+as the `idempotency-key` request header and as the `idempotencyKey` body
+field, always the same value. `name` and `submittedAt` are not part of the
+key, so resending the same letter after a timeout produces the same key.
+
+Collapsing a repeated key into one record is the provider's obligation; the
+site never deduplicates on its own and never claims a duplicate unless the
+provider says so. When the acknowledgment carries `"duplicate": true`, the
+result surfaces `duplicate: true` alongside the reference.
 
 ### Fail-closed behavior
 
@@ -77,7 +96,7 @@ mail:
 > directly and we'll reply within 48 hours."
 
 Success is returned only on a contract acknowledgment, and a receipt /
-`messageId` / `signupId` is shown only when the provider itself returns a
+`messageId` is shown only when the provider itself returns a
 reference — never fabricated.
 
 ### Failure signal
@@ -99,9 +118,9 @@ sends are failing.
 
 ### Rate limits
 
-Both actions are throttled over a 60-second sliding window: 5 submissions per
-minute per email address and 15 per minute per caller (network origin).
-Excess attempts get the rate-limit copy, not a submission.
+Submissions are throttled over a 60-second sliding window: 5 per minute per
+email address and 15 per minute per caller (network origin). Excess attempts
+get the rate-limit copy, not a submission.
 
 `src/lib/contact-provider.ts` is the source of truth for the boundary;
 `src/lib/server-actions.ts` wires it into the forms.

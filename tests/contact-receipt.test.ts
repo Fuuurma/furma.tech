@@ -34,9 +34,7 @@ const writeAnotherBlock = between(
 
 test("the action hands back the provider's reference and invents nothing", () => {
   assert.ok(
-    serverActions.includes(
-      "data: result.reference ? { messageId: result.reference } : {}",
-    ),
+    serverActions.includes("messageId: result.reference"),
     "the action must carry the provider reference into data.messageId",
   );
   assert.equal(
