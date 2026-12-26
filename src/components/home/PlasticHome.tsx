@@ -209,10 +209,20 @@ function HeroSlide({
         </div>
         <div className="plastic-entry-foot">
           <div className="plastic-entry-actions">
-            <button type="button" onClick={onEnterWork} className="plastic-cta plastic-cta--primary">
+            <button
+              type="button"
+              data-entry-action="projects"
+              onClick={onEnterWork}
+              className="plastic-cta plastic-cta--primary"
+            >
               See projects <span aria-hidden>↓</span>
             </button>
-            <button type="button" onClick={onContact} className="plastic-cta plastic-cta--inverse plastic-cta--quiet">
+            <button
+              type="button"
+              data-entry-action="contact"
+              onClick={onContact}
+              className="plastic-cta plastic-cta--inverse plastic-cta--quiet"
+            >
               Contact
             </button>
           </div>
@@ -1290,9 +1300,20 @@ export default function PlasticHome() {
     root?.removeAttribute("aria-hidden");
     const fallback = document.getElementById("home-entry-fallback");
     if (!fallback) return;
-    const hadFocus = fallback.contains(document.activeElement);
+    const active = document.activeElement;
+    const hadFocus = fallback.contains(active);
+    const action =
+      active instanceof HTMLElement ? active.dataset.entryAction : undefined;
     fallback.remove();
-    if (hadFocus) panelRefs.current[0]?.focus({ preventScroll: true });
+    if (hadFocus) {
+      const match =
+        action === "projects" || action === "contact"
+          ? root?.querySelector<HTMLElement>(
+              `[data-entry-action="${action}"]`,
+            )
+          : null;
+      (match ?? panelRefs.current[0])?.focus({ preventScroll: true });
+    }
   }, []);
 
   useEffect(() => {
