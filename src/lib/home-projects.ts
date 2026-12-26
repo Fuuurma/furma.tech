@@ -5,6 +5,12 @@ export type HomeProjectLayout =
   | "visual-heavy"
   | "stacked";
 
+export interface ProjectLatestChange {
+  date: string;
+  label: string;
+  proof: string;
+}
+
 export interface HomeProject {
   id: string;
   name: string;
@@ -15,6 +21,7 @@ export interface HomeProject {
   layout: HomeProjectLayout;
   /** Set only when the project is reachable by a stranger today. */
   live?: string;
+  latestChange?: ProjectLatestChange;
 }
 
 /**
@@ -38,6 +45,11 @@ export const HOME_PROJECTS: HomeProject[] = [
     href: "/portfolio/tic-tac-toe-disappear",
     layout: "visual-heavy",
     live: "https://tic-tac-toe-1ou.pages.dev",
+    latestChange: {
+      date: "2026-12-26",
+      label: "Board renders before scripts",
+      proof: "https://github.com/Fuuurma/tic-tac-toe/commit/c29be2f825ab55278f616d0a2369a20645992cbb",
+    },
   },
   {
     id: "gambit-deck",
@@ -185,6 +197,129 @@ export const ALL_PROJECTS: HomeProject[] = [
   ...HOME_PROJECTS,
   ...ARCHIVED_PROJECTS,
 ];
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isIsoCalendarDate(value: string): boolean {
+  if (!ISO_DATE.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function isInternalTaskLink(url: URL): boolean {
+  const host = url.hostname.toLowerCase();
+  if (host === "linear.app" || host.endsWith(".linear.app")) return true;
+  if (host.endsWith(".atlassian.net")) return true;
+  if (host === "github.com" || host === "www.github.com") {
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (parts[2] === "issues" || parts[2] === "pull") return true;
+  }
+  return false;
+}
+
+function ipv4Octets(host: string): number[] | null {
+  const parts = host.split(".");
+  if (parts.length !== 4) return null;
+  const octets: number[] = [];
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null;
+    const octet = Number(part);
+    if (octet > 255) return null;
+    octets.push(octet);
+  }
+  return octets;
+}
+
+function isPrivateIPv4(host: string): boolean {
+  const octets = ipv4Octets(host);
+  if (!octets) return false;
+  const [a, b] = octets;
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    a >= 224
+  );
+}
+
+function isLocalIPv6(host: string): boolean {
+  if (!host.startsWith("[")) return false;
+  const address = host.slice(1, -1);
+  return (
+    address === "::1" ||
+    address.startsWith("fc") ||
+    address.startsWith("fd") ||
+    /^fe[89ab]/.test(address)
+  );
+}
+
+function isPublicProofLink(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:") return false;
+  if (url.username || url.password) return false;
+  const host = url.hostname.toLowerCase();
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    isPrivateIPv4(host) ||
+    isLocalIPv6(host)
+  ) {
+    return false;
+  }
+  return !isInternalTaskLink(url);
+}
+
+function resolveLatestChange(
+  change: ProjectLatestChange | undefined,
+): ProjectLatestChange | null {
+  if (!change) return null;
+  const date = change.date.trim();
+  const label = change.label.trim();
+  const proof = change.proof.trim();
+  if (!date || !label || !proof) return null;
+  if (!isIsoCalendarDate(date)) return null;
+  if (!isPublicProofLink(proof)) return null;
+  return { date, label, proof };
+}
+
+function proofKey(proof: string): string {
+  return new URL(proof).href;
+}
+
+export function latestChangeByProjectId(
+  projects: readonly HomeProject[],
+  archivedIds: ReadonlySet<string> = new Set(
+    ARCHIVED_PROJECTS.map((project) => project.id),
+  ),
+): ReadonlyMap<string, ProjectLatestChange> {
+  const resolved = new Map<string, ProjectLatestChange>();
+  const seenProofs = new Set<string>();
+  for (const project of projects) {
+    if (archivedIds.has(project.id)) continue;
+    const change = resolveLatestChange(project.latestChange);
+    if (!change) continue;
+    const key = proofKey(change.proof);
+    if (seenProofs.has(key)) continue;
+    seenProofs.add(key);
+    resolved.set(project.id, change);
+  }
+  return resolved;
+}
 
 export function liveUrlFor(id: string): string {
   const live = HOME_PROJECTS.find((p) => p.id === id)?.live;

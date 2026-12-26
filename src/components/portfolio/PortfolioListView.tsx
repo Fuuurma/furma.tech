@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import Link from "next/link";
-import { HOME_PROJECTS } from "@/lib/home-projects";
+import {
+  HOME_PROJECTS,
+  latestChangeByProjectId,
+  type HomeProject,
+  type ProjectLatestChange,
+} from "@/lib/home-projects";
 import { FitCheck } from "@/components/portfolio/FitCheck";
 import { PortfolioExamplesNav } from "@/components/portfolio/PortfolioExamples";
 import { PortfolioHero } from "@/components/portfolio/PortfolioHero";
@@ -14,9 +19,51 @@ import { FilmGrain } from "@/components/motion/FilmGrain";
 import { SplitReveal } from "@/components/motion/SplitReveal";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { StudioWaterFooter } from "@/components/studio/StudioWaterFooter";
+import { cn } from "@/lib/utils";
+
+interface LatestChangeNoteProps {
+  project: HomeProject;
+  change: ProjectLatestChange;
+}
+
+function LatestChangeNote({ project, change }: LatestChangeNoteProps) {
+  return (
+    <li className="latest-change border-b border-foreground/10 bg-background px-6 md:px-12">
+      <p
+        className={cn(
+          "m-0 flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-1",
+          "font-mono text-meta leading-relaxed tracking-[0.08em] text-foreground/70",
+        )}
+      >
+        <span className="text-foreground">{project.name}</span>
+        <span aria-hidden="true">·</span>
+        <span className="uppercase tracking-[0.12em]">Latest change</span>
+        <time dateTime={change.date}>{change.date}</time>
+        <a
+          href={change.proof}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${project.name}: ${change.label} (opens in a new tab)`}
+          className={cn(
+            "inline-flex min-h-[44px] items-center gap-1 underline",
+            "decoration-foreground/25 underline-offset-4 transition-colors",
+            "hover:text-foreground hover:decoration-foreground/60",
+            "focus-visible:text-foreground focus-visible:outline-solid",
+            "focus-visible:outline-2 focus-visible:outline-offset-2",
+            "focus-visible:outline-foreground",
+          )}
+        >
+          <span>{change.label}</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </p>
+    </li>
+  );
+}
 
 export function PortfolioListView() {
   const itemsRef = useRef<HTMLUListElement>(null);
+  const latestChanges = latestChangeByProjectId(HOME_PROJECTS);
 
   /* The rows take hover only once the reader's pointer has moved. A cursor
      resting over the list on load must not open a row nobody chose. */
@@ -35,15 +82,25 @@ export function PortfolioListView() {
 
       <section className="portfolio-list-page__list" aria-label="Project list">
         <FilmGrain className="portfolio-list-page__grain" />
-        <ul ref={itemsRef} className="portfolio-list-page__items">
-          {HOME_PROJECTS.map((project, i) => (
-            <PortfolioListItem
-              key={project.id}
-              project={project}
-              index={i}
-              itemIndex={i}
-            />
-          ))}
+        <ul ref={itemsRef} className={cn(
+          "portfolio-list-page__items",
+          "[&>li:has(+.latest-change)]:border-b-0!",
+        )}>
+          {HOME_PROJECTS.map((project, i) => {
+            const change = latestChanges.get(project.id);
+            return (
+              <Fragment key={project.id}>
+                <PortfolioListItem
+                  project={project}
+                  index={i}
+                  itemIndex={i}
+                />
+                {change ? (
+                  <LatestChangeNote project={project} change={change} />
+                ) : null}
+              </Fragment>
+            );
+          })}
         </ul>
         <FitCheck />
         <PortfolioExamplesNav />
