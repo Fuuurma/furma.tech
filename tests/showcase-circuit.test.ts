@@ -169,11 +169,16 @@ function renderCircuit(): Promise<string> {
   renderedMarkup ??= (async () => {
     const suffix = `${process.pid}-${Date.now()}`;
     const generated: string[] = [];
-    const emit = (sourcePath: string, outName: string): string => {
-      const source = read(sourcePath).replace(
+    const emit = (
+      sourcePath: string,
+      outName: string,
+      rewrite?: (source: string) => string,
+    ): string => {
+      let source = read(sourcePath).replace(
         /from\s+"@\/lib\/([a-z0-9-]+)"/g,
         (_match, name: string) => `from "../src/lib/${name}.ts"`,
       );
+      if (rewrite) source = rewrite(source);
       const out = transpileModule(source, {
         compilerOptions: {
           jsx: JsxEmit.ReactJSX,
@@ -188,8 +193,18 @@ function renderCircuit(): Promise<string> {
       return pathToFileURL(file).href;
     };
     try {
+      const doorName = `.showcase-room-door-${suffix}.mjs`;
+      emit("src/components/showcase/ShowcaseRoomDoor.tsx", doorName);
       const mod = (await import(
-        emit("src/components/showcase/ShowcaseCircuit.tsx", `.showcase-circuit-${suffix}.mjs`)
+        emit(
+          "src/components/showcase/ShowcaseCircuit.tsx",
+          `.showcase-circuit-${suffix}.mjs`,
+          (source) =>
+            source.replace(
+              'from "@/components/showcase/ShowcaseRoomDoor"',
+              `from "./${doorName}"`,
+            ),
+        )
       )) as CircuitComponents;
       return renderToStaticMarkup(createElement(mod.ShowcaseCircuit));
     } finally {
