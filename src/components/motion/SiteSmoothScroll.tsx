@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import Lenis from "lenis";
-import { useReducedMotion } from "framer-motion";
 
 interface SiteSmoothScrollProps {
   children: ReactNode;
@@ -11,30 +10,46 @@ interface SiteSmoothScrollProps {
 
 /** Lenis inertia scroll — all routes except fullscreen home */
 export function SiteSmoothScroll({ children }: SiteSmoothScrollProps) {
-  const reduceMotion = useReducedMotion();
-
   useEffect(() => {
-    if (reduceMotion) return;
-
-    const lenis = new Lenis({
-      lerp: 0.085,
-      smoothWheel: true,
-      wheelMultiplier: 0.9,
-      touchMultiplier: 1.4,
-    });
-
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let lenis: Lenis | null = null;
     let frame = 0;
-    const raf = (time: number) => {
-      lenis.raf(time);
+
+    const stop = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      lenis?.destroy();
+      lenis = null;
+    };
+
+    const start = () => {
+      if (query.matches || lenis) return;
+      lenis = new Lenis({
+        lerp: 0.085,
+        smoothWheel: true,
+        wheelMultiplier: 0.9,
+        touchMultiplier: 1.4,
+      });
+      const raf = (time: number) => {
+        if (!lenis) return;
+        lenis.raf(time);
+        frame = requestAnimationFrame(raf);
+      };
       frame = requestAnimationFrame(raf);
     };
-    frame = requestAnimationFrame(raf);
 
-    return () => {
-      cancelAnimationFrame(frame);
-      lenis.destroy();
+    const onChange = () => {
+      if (query.matches) stop();
+      else start();
     };
-  }, [reduceMotion]);
+
+    start();
+    query.addEventListener("change", onChange);
+    return () => {
+      query.removeEventListener("change", onChange);
+      stop();
+    };
+  }, []);
 
   return <>{children}</>;
 }

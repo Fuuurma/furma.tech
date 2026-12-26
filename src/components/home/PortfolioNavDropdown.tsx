@@ -11,13 +11,10 @@ import {
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import { HOME_PROJECTS, type HomeProject } from "@/lib/home-projects";
-import { EASE_OUT_EXPO, motionDuration } from "@/lib/motion";
 import { splitProjectColumns } from "@/lib/portfolio-nav";
 import { nextMenuIndex, type MenuNavKey } from "@/lib/section-scroll";
 import { cn } from "@/lib/utils";
-import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 
 const [firstColumn, secondColumn] = splitProjectColumns(HOME_PROJECTS);
 
@@ -95,7 +92,6 @@ export function PortfolioNavDropdown() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLAnchorElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reduceMotion = useStableReducedMotion();
 
   const syncPanelPosition = useCallback(() => {
     const chrome = wrapRef.current?.closest(".studio-chrome");
@@ -171,69 +167,62 @@ export function PortfolioNavDropdown() {
   }, [open]);
 
   const panel = (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          id="portfolio-nav-panel"
-          role="menu"
-          aria-label="Portfolio projects"
-          className="studio-portfolio-panel"
-          data-section-scroll
-          style={{ top: panelTop }}
-          initial={reduceMotion ? false : { opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: motionDuration.base, ease: EASE_OUT_EXPO }}
-          onMouseEnter={handleOpen}
-          onMouseLeave={scheduleClose}
-          onKeyDown={handlePanelKeyDown}
+    <div
+      id="portfolio-nav-panel"
+      role="menu"
+      aria-label="Portfolio projects"
+      className="studio-portfolio-panel"
+      data-section-scroll
+      data-state={open ? "open" : "closed"}
+      style={{ top: panelTop }}
+      onMouseEnter={handleOpen}
+      onMouseLeave={scheduleClose}
+      onKeyDown={handlePanelKeyDown}
+    >
+      <header className="studio-portfolio-panel__head">
+        <span className="studio-portfolio-panel__title">Portfolio</span>
+        <Link
+          href="/portfolio"
+          role="menuitem"
+          className="studio-portfolio-panel__list-link motion-link"
+          onClick={closeMenu}
         >
-          <header className="studio-portfolio-panel__head">
-            <span className="studio-portfolio-panel__title">Portfolio</span>
-            <Link
-              href="/portfolio"
-              role="menuitem"
-              className="studio-portfolio-panel__list-link motion-link"
-              onClick={closeMenu}
-            >
-              <span>View full index</span>
-              <span aria-hidden>→</span>
-            </Link>
-          </header>
+          <span>View full index</span>
+          <span aria-hidden>→</span>
+        </Link>
+      </header>
 
-          <div className="studio-portfolio-panel__grid">
-            <div className="studio-portfolio-panel__col">
-              {firstColumn.map((project) => (
-                <ProjectMenuCell
-                  key={project.id}
-                  project={project}
-                  index={catalogueIndex(project)}
-                  isActive={
-                    pathname === project.href ||
-                    pathname.startsWith(`${project.href}/`)
-                  }
-                  onNavigate={closeMenu}
-                />
-              ))}
-            </div>
-            <div className="studio-portfolio-panel__col">
-              {secondColumn.map((project) => (
-                <ProjectMenuCell
-                  key={project.id}
-                  project={project}
-                  index={catalogueIndex(project)}
-                  isActive={
-                    pathname === project.href ||
-                    pathname.startsWith(`${project.href}/`)
-                  }
-                  onNavigate={closeMenu}
-                />
-              ))}
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      <div className="studio-portfolio-panel__grid">
+        <div className="studio-portfolio-panel__col">
+          {firstColumn.map((project) => (
+            <ProjectMenuCell
+              key={project.id}
+              project={project}
+              index={catalogueIndex(project)}
+              isActive={
+                pathname === project.href ||
+                pathname.startsWith(`${project.href}/`)
+              }
+              onNavigate={closeMenu}
+            />
+          ))}
+        </div>
+        <div className="studio-portfolio-panel__col">
+          {secondColumn.map((project) => (
+            <ProjectMenuCell
+              key={project.id}
+              project={project}
+              index={catalogueIndex(project)}
+              isActive={
+                pathname === project.href ||
+                pathname.startsWith(`${project.href}/`)
+              }
+              onNavigate={closeMenu}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
   );
 
   return (
@@ -257,7 +246,7 @@ export function PortfolioNavDropdown() {
         )}
         aria-label="Portfolio"
         aria-expanded={open}
-        aria-controls={open ? "portfolio-nav-panel" : undefined}
+        aria-controls="portfolio-nav-panel"
         aria-haspopup="menu"
         onKeyDown={(e) => {
           if (e.key !== "ArrowDown") return;

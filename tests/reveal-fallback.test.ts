@@ -99,13 +99,17 @@ test("SplitReveal keeps the heading readable until the reveal arms", () => {
   );
   assert.match(
     splitSource,
-    /trigger !== undefined/,
-    "hidden motion values may only be the mount state once a trigger owns " +
-      "the reveal or the client setup is armed",
+    /!isVisible && "split-reveal--hidden"/,
+    "the hidden pose may only apply once the reveal cannot stay readable",
+  );
+  assert.match(
+    cssSource,
+    /\.split-reveal--hidden \.split-reveal__inner\s*\{[^}]*translateY\(115%\)/,
+    "the masked words must keep their hidden pose in CSS",
   );
 });
 
-test("StaggerReveal mounts readable and gates hidden variants the same way", () => {
+test("StaggerReveal mounts readable and gates hidden items the same way", () => {
   assert.match(
     staggerSource,
     /revealShown\(/,
@@ -113,13 +117,18 @@ test("StaggerReveal mounts readable and gates hidden variants the same way", () 
   );
   assert.match(
     staggerSource,
-    /initial=\{shown \? "show" : "hidden"\}/,
-    "the mount state must be readable until the reveal may hide",
+    /!shown && "stagger-reveal--hidden"/,
+    "the hidden class may only apply while the reveal is waiting",
   );
   assert.match(
     staggerSource,
-    /animate=\{shown \? "show" : "hidden"\}/,
-    "the animated state must follow the same decision",
+    /transitionDelay/,
+    "each item must keep its stagger delay",
+  );
+  assert.match(
+    cssSource,
+    /\.stagger-reveal--hidden \.stagger-reveal__item\s*\{[^}]*opacity:\s*0/,
+    "the hidden item pose must live in CSS, not runtime state",
   );
 });
 
