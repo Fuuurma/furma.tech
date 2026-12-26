@@ -29,6 +29,27 @@ function transpile(source: string, fileName: string): string {
   }).outputText;
 }
 
+function rewriteAtAliases(
+  source: string,
+  overrides: Record<string, string>,
+): string {
+  return source.replace(
+    /(from\s*|import\s*\(\s*)(["'])(@\/[^"']+)\2/g,
+    (_match, prefix: string, quote: string, specifier: string) => {
+      const override = overrides[specifier];
+      if (override !== undefined) {
+        return `${prefix}${quote}${override}${quote}`;
+      }
+      if (specifier.startsWith("@/lib/")) {
+        return `${prefix}${quote}../src/${specifier.slice(2)}.ts${quote}`;
+      }
+      throw new Error(
+        `Unmapped @/ specifier "${specifier}". Add an explicit override/stub in tests/fit-check.test.ts.`,
+      );
+    },
+  );
+}
+
 interface Example {
   readonly projectId: string;
   readonly projectName: string;
@@ -94,11 +115,15 @@ async function loadModules(): Promise<Modules> {
   const suffix = `${process.pid}-${++moduleCounter}`;
   const examplesName = `.fit-check-examples-${suffix}.mjs`;
   const libName = `.fit-check-lib-${suffix}.mjs`;
+  const fitTryInlineStubName = `.fit-check-fittryinline-${suffix}.mjs`;
   const componentName = `.fit-check-view-${suffix}.mjs`;
   const examplesFile = fileURLToPath(
     new URL(`./${examplesName}`, import.meta.url),
   );
   const libFile = fileURLToPath(new URL(`./${libName}`, import.meta.url));
+  const fitTryInlineStubFile = fileURLToPath(
+    new URL(`./${fitTryInlineStubName}`, import.meta.url),
+  );
   const componentFile = fileURLToPath(
     new URL(`./${componentName}`, import.meta.url),
   );
@@ -115,14 +140,23 @@ async function loadModules(): Promise<Modules> {
       /from\s+"\.\/portfolio-examples"/,
       `from "./${examplesName}"`,
     );
-  const componentSource = read("../src/components/portfolio/FitCheck.tsx")
-    .replace(/from\s+"@\/lib\/fit-check"/, `from "./${libName}"`)
-    .replace(
-      /import\s*\{\s*FitTryInline\s*\}\s*from\s*"@\/components\/portfolio\/FitTryInline";\n/,
-      "const FitTryInline = (props: { projectId: string }) => <div data-inline-try={props.projectId} />;\n",
-    );
+  const componentSource = rewriteAtAliases(
+    read("../src/components/portfolio/FitCheck.tsx"),
+    {
+      "@/lib/fit-check": `./${libName}`,
+      "@/components/portfolio/FitTryInline": `./${fitTryInlineStubName}`,
+    },
+  );
+  const fitTryInlineStubSource = [
+    'import { createElement } from "react";',
+    "export function FitTryInline(props) {",
+    '  return createElement("div", { "data-inline-try": props.projectId });',
+    "}",
+    "",
+  ].join("\n");
   writeFileSync(examplesFile, transpile(examplesSource, "portfolio-examples.ts"));
   writeFileSync(libFile, transpile(libSource, "fit-check.ts"));
+  writeFileSync(fitTryInlineStubFile, fitTryInlineStubSource);
   writeFileSync(componentFile, transpile(componentSource, "FitCheck.tsx"));
   try {
     const examples = (await import(
@@ -136,6 +170,7 @@ async function loadModules(): Promise<Modules> {
   } finally {
     rmSync(examplesFile, { force: true });
     rmSync(libFile, { force: true });
+    rmSync(fitTryInlineStubFile, { force: true });
     rmSync(componentFile, { force: true });
   }
 }
