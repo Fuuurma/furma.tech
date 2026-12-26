@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { HOME_PROJECTS, type HomeProject } from "@/lib/home-projects";
 import {
   decodeEvaluationRoom,
@@ -24,6 +24,12 @@ import {
 } from "@/lib/try-link";
 import { shortlistLetterHref } from "@/lib/try-shortlist-letter";
 import { trackEvent } from "@/lib/track-event";
+
+const EvaluationRoomFork = lazy(() =>
+  import("@/components/portfolio/EvaluationRoomFork").then((module) => ({
+    default: module.EvaluationRoomFork,
+  })),
+);
 
 type CopyState = "idle" | "copied" | "manual";
 
@@ -252,6 +258,10 @@ export function EvaluationRoom() {
           ))}
         </ul>
       ) : null}
+
+      <Suspense fallback={null}>
+        <EvaluationRoomFork room={room} />
+      </Suspense>
 
       <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-foreground/10 pt-5">
         <p
