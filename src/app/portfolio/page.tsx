@@ -17,7 +17,7 @@ export const metadata: Metadata = {
       getOgImageUrl({
         title: "Portfolio",
         subtitle: "The catalogue of products the studio builds.",
-        variant: "route" as "product",
+        variant: "route",
       }),
     ],
   },
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
       getOgImageUrl({
         title: "Portfolio",
         subtitle: "The catalogue of products the studio builds.",
-        variant: "route" as "product",
+        variant: "route",
       }),
     ],
   },

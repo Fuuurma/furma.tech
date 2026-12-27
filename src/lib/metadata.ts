@@ -96,7 +96,7 @@ export function getOgImageUrl({
 }: {
   title: string;
   subtitle?: string;
-  variant?: "default" | "product" | "aitlas";
+  variant?: "default" | "product" | "aitlas" | "route";
 }): string {
   const params = new URLSearchParams({ title });
   if (subtitle) params.set("subtitle", subtitle);

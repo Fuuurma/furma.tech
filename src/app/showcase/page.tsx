@@ -29,7 +29,7 @@ export const metadata: Metadata = {
       getOgImageUrl({
         title: "Showcase",
         subtitle: "Recorded product films.",
-        variant: "route" as "product",
+        variant: "route",
       }),
     ],
   },
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
       getOgImageUrl({
         title: "Showcase",
         subtitle: "Recorded product films.",
-        variant: "route" as "product",
+        variant: "route",
       }),
     ],
   },

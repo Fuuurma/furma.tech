@@ -106,6 +106,11 @@ test("every getOgImageUrl call site in src resolves to its intended card", () =>
       assert.equal(card.label, call.variant.toUpperCase(), key);
       assert.equal(card.title, call.title, key);
       assert.equal(card.subtitle, call.subtitle, key);
+    } else if (call.variant === "route") {
+      assert.equal(card.kind, "route", key);
+      assert.equal(card.label, "ROUTE", key);
+      assert.equal(card.title, call.title, key);
+      assert.equal(card.subtitle, call.subtitle, key);
     } else {
       assert.equal(card.kind, STUDIO_KIND, key);
       assert.equal(card.title, STUDIO_TITLE, key);

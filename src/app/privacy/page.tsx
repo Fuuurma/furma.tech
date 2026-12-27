@@ -16,7 +16,7 @@ export const metadata: Metadata = {
       getOgImageUrl({
         title: "Privacy",
         subtitle: "What this site collects.",
-        variant: "route" as "product",
+        variant: "route",
       }),
     ],
   },
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
       getOgImageUrl({
         title: "Privacy",
         subtitle: "What this site collects.",
-        variant: "route" as "product",
+        variant: "route",
       }),
     ],
   },
