@@ -63,6 +63,40 @@ test("Lenis keeps its tuning and never starts under reduced motion", () => {
   );
 });
 
+test("Lenis loads on demand instead of shipping in the root bundle", () => {
+  const source = read("src/components/motion/SiteSmoothScroll.tsx");
+  assert.doesNotMatch(
+    source,
+    /\bimport\s+(?!type\b)[^;]*?["']lenis["']/,
+    "a static lenis import ships smooth scrolling to every route",
+  );
+  assert.match(
+    source,
+    /\bimport\(\s*["']lenis["']\s*\)/,
+    "lenis must load only once smooth scrolling is allowed",
+  );
+});
+
+test("a lenis module that resolves late never starts an unwanted scroll", () => {
+  const source = read("src/components/motion/SiteSmoothScroll.tsx");
+  const guard = source.match(
+    /\.then\(\s*\(\{[^}]*\}\)\s*=>\s*\{\s*if\s*\(([\s\S]*?)\)\s*return;/,
+  );
+  assert.ok(guard, "the lazy module must be checked before Lenis starts");
+  for (const [race, after] of [
+    [/\bcancelled\b/, "the effect was cleaned up"],
+    [/query\.matches/, "reduced motion was switched on"],
+    [/\blenis\b/, "an earlier call already started Lenis"],
+  ] as const) {
+    assert.match(
+      guard[1],
+      race,
+      `a module that resolves after ${after} must be dropped`,
+    );
+  }
+  assert.match(source, /\bcancelled = true;/, "cleanup must cancel the pending module");
+});
+
 test("the portfolio menu keeps its behaviour on CSS state", () => {
   const source = read("src/components/home/PortfolioNavDropdown.tsx");
   const css = read("src/app/globals.css");
