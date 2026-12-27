@@ -349,15 +349,10 @@ test("the resume door uses only token classes at or above the opacity floor", ()
   assert.doesNotMatch(resumeSource, /#[0-9a-fA-F]{3,8}\b|rgb\(|rgba\(|bg-(?:amber|green|blue|purple|red|yellow)-/);
 });
 
-test("StudioChrome mounts the resume door exactly once inside the header", () => {
-  assert.match(
+test("StudioChrome does not import or render the evaluation-room resume door", () => {
+  assert.doesNotMatch(
     chromeSource,
     /import \{ EvaluationRoomResume \} from "@\/components\/portfolio\/EvaluationRoomResume";/,
   );
-  assert.equal((chromeSource.match(/<EvaluationRoomResume \/>/g) ?? []).length, 1);
-  const headerStart = chromeSource.indexOf("<header");
-  const headerEnd = chromeSource.indexOf("</header>");
-  assert.ok(headerStart >= 0 && headerEnd > headerStart);
-  const header = chromeSource.slice(headerStart, headerEnd);
-  assert.ok(header.includes("<EvaluationRoomResume />"));
+  assert.doesNotMatch(chromeSource, /<EvaluationRoomResume\b/);
 });
