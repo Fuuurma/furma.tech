@@ -3,8 +3,12 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { contactFormSchema } from "../src/lib/schemas.ts";
+import { contactFormSchema, validateForm } from "../src/lib/schemas.ts";
 import { HOME_PROJECTS, ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
+import {
+  contactInterestField,
+  validateContactFormClient,
+} from "../src/lib/contact-client-validation.ts";
 
 const root = (path: string) =>
   fileURLToPath(new URL(`../${path}`, import.meta.url));
@@ -85,6 +89,105 @@ test("the interest enum is exactly the catalogue ids plus all", () => {
     new Set(Object.keys(entries)),
     new Set([...HOME_PROJECTS.map((p) => p.id), "all"]),
   );
+});
+
+function assertManualMatchesSchema(payload: unknown) {
+  const schemaResult = validateForm(contactFormSchema, payload);
+  const manualResult = validateContactFormClient(payload);
+  assert.deepEqual(manualResult, schemaResult);
+}
+
+test("manual validator matches the zod contract for representative valid payloads", () => {
+  const payloads = [
+    VALID_CONTACT,
+    { ...VALID_CONTACT, interest: "all" },
+    ...HOME_PROJECTS.map((project) => ({
+      ...VALID_CONTACT,
+      interest: project.id,
+    })),
+    { ...VALID_CONTACT, subject: "general" },
+    { ...VALID_CONTACT, subject: "partnership" },
+    { ...VALID_CONTACT, interest: undefined },
+    { name: "Al", email: "a@b.co", message: "1234567890" },
+    {
+      name: "A".repeat(100),
+      email: "person@example.com",
+      message: "x".repeat(2000),
+      interest: "pond",
+    },
+    {
+      name: "  ",
+      email: "ada@example.com",
+      message: "Hello — I would like to talk about a collaboration.",
+    },
+  ];
+
+  for (const payload of payloads) {
+    assertManualMatchesSchema(payload);
+  }
+});
+
+test("manual validator matches the zod contract for representative invalid payloads", () => {
+  const payloads = [
+    {},
+    { name: "", email: "", message: "" },
+    { name: "A", email: "bad", message: "short" },
+    { ...VALID_CONTACT, name: "A" },
+    { ...VALID_CONTACT, name: "A".repeat(101) },
+    { ...VALID_CONTACT, email: "" },
+    { ...VALID_CONTACT, email: "not-an-email" },
+    { ...VALID_CONTACT, message: "short" },
+    { ...VALID_CONTACT, message: "x".repeat(2001) },
+    { ...VALID_CONTACT, interest: "bogus" },
+    { ...VALID_CONTACT, interest: "" },
+    ...ARCHIVED_PROJECTS.map((project) => ({
+      ...VALID_CONTACT,
+      interest: project.id,
+    })),
+    { ...VALID_CONTACT, name: undefined },
+    { ...VALID_CONTACT, email: undefined },
+    { ...VALID_CONTACT, message: undefined },
+    { ...VALID_CONTACT, interest: null },
+    { ...VALID_CONTACT, name: 42 },
+    { ...VALID_CONTACT, email: 42 },
+    { ...VALID_CONTACT, message: 42 },
+    { name: "  ", email: "ada@example.com", message: "Hello — I would like to talk about a collaboration." },
+  ];
+
+  for (const payload of payloads) {
+    assertManualMatchesSchema(payload);
+  }
+});
+
+test("contactInterestField matches zod interest parsing for advertised, missing, archived and unknown values", () => {
+  const cases = [
+    undefined,
+    "all",
+    ...HOME_PROJECTS.map((project) => project.id),
+    ...ARCHIVED_PROJECTS.map((project) => project.id),
+    "bogus",
+    "",
+    null,
+    42,
+  ];
+
+  for (const value of cases) {
+    const schemaResult = contactFormSchema.shape.interest.safeParse(value);
+    const manualResult = contactInterestField.safeParse(value);
+    assert.deepEqual(
+      { success: manualResult.success, data: manualResult.data },
+      { success: schemaResult.success, data: schemaResult.data },
+      `interest parity failed for ${String(value)}`,
+    );
+  }
+});
+
+test("PlasticHome is outside the zod runtime import graph", () => {
+  const source = read("src/components/home/PlasticHome.tsx");
+  assert.doesNotMatch(source, /from\s+["']@\/lib\/schemas["']/);
+  assert.doesNotMatch(source, /from\s+["']zod["']/);
+  assert.doesNotMatch(source, /\bcontactFormSchema\b/);
+  assert.doesNotMatch(source, /\bvalidateForm\b/);
 });
 
 const ARCHIVE_NOTICE_SENTENCE =

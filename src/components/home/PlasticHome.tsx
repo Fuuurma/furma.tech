@@ -9,7 +9,10 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 
 import { submitContactForm } from "@/lib/server-actions";
-import { contactFormSchema, validateForm } from "@/lib/schemas";
+import {
+  contactInterestField,
+  validateContactFormClient,
+} from "@/lib/contact-client-validation";
 import {
   contactDraftMailto,
   contactDraftPlainText,
@@ -496,7 +499,7 @@ function ContactFields({
   );
 }
 
-const CONTACT_INTEREST_FIELD = contactFormSchema.shape.interest;
+const CONTACT_INTEREST_FIELD = contactInterestField;
 
 function shortlistParamFor(ids: readonly string[]): string | null {
   const hash = encodeShortlistHash(ids);
@@ -785,7 +788,7 @@ function ContactSlide({
       message: letter.message,
     };
 
-    const clientValidation = validateForm(contactFormSchema, payload);
+    const clientValidation = validateContactFormClient(payload);
     if (clientValidation.errors) {
       const errors = Object.fromEntries(
         Object.entries(clientValidation.errors).map(([key, messages]) => [
