@@ -7,7 +7,7 @@ invented: no numbers, no claims, no door that does not open.
 
 Not online yet: the `furma.tech` domain does not resolve.
 
-**Stack:** Next.js 16.5 (App Router), React 19, TypeScript strict, Tailwind v4,
+**Stack:** Next.js 16.5.3 (App Router), React 19, TypeScript strict, Tailwind v4,
 Zod, Base UI, `node:test`. pnpm only. No database.
 
 ## Catalogue

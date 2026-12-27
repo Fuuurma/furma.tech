@@ -10,11 +10,6 @@ assert.ok(
   typeof nextVersion === "string" && nextVersion.length > 0,
   'package.json must pin a "next" dependency version',
 );
-const nextMajor = /^(\d+)/.exec(nextVersion)?.[1];
-assert.ok(
-  nextMajor !== undefined,
-  'package.json "next" pin must begin with a numeric major version',
-);
 
 function readRepoFile(path: string): string {
   return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -22,6 +17,8 @@ function readRepoFile(path: string): string {
 
 const STACK_LINES: ReadonlyArray<readonly [string, RegExp]> = [
   ["AGENTS.md", /^\*\*Stack:\*\*/],
+  ["GEMINI.md", /^\*\*Stack:\*\*/],
+  ["QWEN.md", /^\*\*Stack:\*\*/],
   ["README.md", /^Next\.js /],
 ];
 
@@ -30,8 +27,8 @@ for (const [file, marker] of STACK_LINES) {
     const line = readRepoFile(file).split("\n").find((l) => marker.test(l));
     assert.ok(line, `${file} must carry a stack/framework line`);
     assert.ok(
-      line.includes(`Next.js ${nextMajor}.`),
-      `${file} must name Next.js ${nextMajor}.x (package.json pins ${nextVersion}), got: ${line.trim()}`,
+      line.includes(`Next.js ${nextVersion}`),
+      `${file} must name Next.js ${nextVersion} (the package.json pin), got: ${line.trim()}`,
     );
   });
 }
