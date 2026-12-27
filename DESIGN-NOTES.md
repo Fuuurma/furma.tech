@@ -1,7 +1,7 @@
 # Design notes
 
 Why the current design is the way it is, newest decisions first within each
-subject. [DESIGN.md](../DESIGN.md) is the contract and wins on any conflict.
+subject. [DESIGN.md](DESIGN.md) is the contract and wins on any conflict.
 
 ## The type is self-hosted, and the sans face has to finish (2026-11-21)
 
