@@ -278,7 +278,7 @@ export function FitCheck() {
         <p
           role="status"
           aria-live="polite"
-          className="m-0 font-mono text-meta text-foreground/60"
+          className="m-0 font-mono text-meta text-foreground/70"
         >
           {copyState === "copied" ? "Link copied." : null}
           {copyState === "manual" ? "Copy failed. Select the link below." : null}

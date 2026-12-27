@@ -417,6 +417,49 @@ test("fit-check is a pure module and the component avoids colour literals", asyn
   assert.match(componentSource, /aria-live="polite"/);
 });
 
+test("fit-check helper copy sits above the contrast floor and below the answer labels", async () => {
+  const { lib, components } = await modules();
+  const treatments = (markup: string) =>
+    [...markup.matchAll(/text-foreground\/(\d+)/g)].map((match) =>
+      Number(match[1]),
+    );
+  const markup = renderToStaticMarkup(createElement(components.FitCheck));
+  const status = markup.match(/<p[^>]*role="status"[^>]*class="([^"]*)"/);
+  assert.ok(status, "the fit check must keep its polite status line");
+  const statusTreatment = Number(
+    /text-foreground\/(\d+)/.exec(status[1] ?? "")?.[1],
+  );
+  assert.ok(
+    statusTreatment >= 70,
+    `status helper copy must sit above the 60% contrast floor, got ${statusTreatment}%`,
+  );
+  assert.ok(
+    treatments(markup).length > 0 &&
+      treatments(markup).every((value) => value >= 70),
+    "no rendered fit-check text may fall below the raised helper floor",
+  );
+  assert.ok(
+    treatments(markup).includes(80),
+    "answer labels must keep their stronger treatment above the helpers",
+  );
+  assert.ok(
+    statusTreatment < 80,
+    "helper copy must remain visually subordinate to the answer labels",
+  );
+  const recommendation = lib.recommendFit({
+    need: "capture-plan",
+    material: "information",
+    readiness: "building",
+  });
+  const panel = renderToStaticMarkup(
+    createElement(components.FitRecommendationPanel, { recommendation }),
+  );
+  assert.ok(
+    treatments(panel).every((value) => value >= 70),
+    "recommendation secondary copy must also clear the helper floor",
+  );
+});
+
 test("the portfolio index shows the work first, then the fit check above the examples index", () => {
   const view = read("../src/components/portfolio/PortfolioListView.tsx");
   assert.match(
