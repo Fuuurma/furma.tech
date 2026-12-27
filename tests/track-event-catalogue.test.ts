@@ -130,3 +130,25 @@ test("every catalogue entry pins the payload keys it fires", () => {
   }
   assert.deepEqual(mismatches, []);
 });
+
+test("the home entry buttons emit home_entry_action with the closed action set", () => {
+  const source = readFileSync(
+    join(SRC_DIR, "components", "home", "PlasticHome.tsx"),
+    "utf8",
+  );
+  const actions: string[] = [];
+  for (const match of source.matchAll(EVENT_PATTERN)) {
+    if (match[2] !== "home_entry_action") continue;
+    const open = source.indexOf("{", match.index + match[0].length);
+    if (open === -1) continue;
+    const close = matchingBrace(source, open);
+    if (close === -1) continue;
+    const action = source
+      .slice(open + 1, close)
+      .match(/action\s*:\s*(['"])([^'"]+)\1/);
+    if (action) actions.push(action[2]);
+  }
+  actions.sort();
+  assert.deepEqual(actions, ["contact", "projects"]);
+  assert.deepEqual(TRACKED_EVENTS["home_entry_action"], ["action"]);
+});

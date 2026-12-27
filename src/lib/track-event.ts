@@ -141,6 +141,7 @@ export const TRACKED_EVENTS: Record<string, readonly string[]> = {
   fit_try_inline_open: ["product"],
   gambit_own_position_move: ["card"],
   gambit_rulesheet_download: ["product"],
+  home_entry_action: ["action"],
   pond_calendar_download: ["product", "notes"],
   pond_import_calendar_download: ["product"],
   pond_import_note_download: ["product"],

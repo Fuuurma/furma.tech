@@ -1578,10 +1578,14 @@ export default function PlasticHome() {
               >
                 {section.type === "hero" && (
                   <HeroSlide
-                    onEnterWork={() =>
-                      navigate(1, { force: true, focus: true })
-                    }
-                    onContact={navigateToContact}
+                    onEnterWork={() => {
+                      trackEvent("home_entry_action", { action: "projects" });
+                      navigate(1, { force: true, focus: true });
+                    }}
+                    onContact={() => {
+                      trackEvent("home_entry_action", { action: "contact" });
+                      navigateToContact();
+                    }}
                   />
                 )}
                 {section.type === "portfolio-index" && (
