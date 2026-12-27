@@ -48,14 +48,27 @@ function isLoopbackHostname(hostname: string): boolean {
     .replace(/\]$/, "")
     .replace(/\.$/, "")
     .toLowerCase();
-  if (normalized === "localhost" || normalized.endsWith(".localhost")) return true;
+  if (
+    normalized === "localhost" ||
+    normalized === "localhost.localdomain" ||
+    normalized.endsWith(".localhost")
+  ) {
+    return true;
+  }
   if (/^\d+\.\d+\.\d+\.\d+$/.test(normalized)) {
-    return normalized.split(".").map(Number)[0] === 127;
+    const first = normalized.split(".").map(Number)[0];
+    return first === 0 || first === 127;
   }
   if (!normalized.includes(":")) return false;
   const parts = parseIpv6Parts(normalized);
   if (parts === null) return false;
-  if (parts.slice(0, 7).every((part) => part === 0) && parts[7] === 1) return true;
+  if (parts.every((part) => part === 0)) return true;
+  if (parts.slice(0, 7).every((part) => part === 0) && parts[7] === 1) {
+    return true;
+  }
+  if (parts.slice(0, 6).every((part) => part === 0) && (parts[6] >> 8) === 127) {
+    return true;
+  }
   return (
     parts.slice(0, 5).every((part) => part === 0) &&
     parts[5] === 0xffff &&
@@ -97,13 +110,15 @@ export function readSiteOrigin(
   return validateSiteOrigin(env[SITE_ORIGIN_ENV]);
 }
 
-export function getSiteOrigin(
-  env: Record<string, string | undefined> = process.env,
+export function siteOrigin(
+  value: string | null | undefined = process.env.NEXT_PUBLIC_SITE_ORIGIN,
 ): string | null {
-  const result = readSiteOrigin(env);
+  const result = validateSiteOrigin(value);
   return result.ok ? result.origin : null;
 }
 
-export function siteOrigin(): string | null {
-  return getSiteOrigin();
+export function getSiteOrigin(
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  return siteOrigin(env[SITE_ORIGIN_ENV]);
 }

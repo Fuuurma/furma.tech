@@ -4,12 +4,16 @@ import { STUDIO_DESCRIPTION } from "./metadata.ts";
 type JsonLdObject = Record<string, unknown>;
 
 export function buildStudioJsonLd(
+  baseUrl: string,
   projects: readonly HomeProject[] = HOME_PROJECTS,
-  baseUrl = "https://furma.tech",
 ): JsonLdObject {
-  const orgId = `${baseUrl}/#org`;
-  const siteId = `${baseUrl}/#site`;
-  const productsId = `${baseUrl}/#products`;
+  if (typeof baseUrl !== "string" || baseUrl.trim() === "") {
+    throw new TypeError("buildStudioJsonLd requires an explicit base URL");
+  }
+  const site = baseUrl.trim().replace(/\/+$/, "");
+  const orgId = `${site}/#org`;
+  const siteId = `${site}/#site`;
+  const productsId = `${site}/#products`;
 
   return {
     "@context": "https://schema.org",
@@ -18,14 +22,14 @@ export function buildStudioJsonLd(
         "@type": "Organization",
         "@id": orgId,
         name: "Furma.tech OÜ",
-        url: baseUrl,
-        logo: `${baseUrl}/logo.svg`,
+        url: site,
+        logo: `${site}/logo.svg`,
         description: STUDIO_DESCRIPTION,
       },
       {
         "@type": "WebSite",
         "@id": siteId,
-        url: baseUrl,
+        url: site,
         name: "Furma.tech",
         publisher: { "@id": orgId },
       },
@@ -39,7 +43,7 @@ export function buildStudioJsonLd(
             name: project.name,
             description: project.description,
             applicationCategory: project.category,
-            url: `${baseUrl}${project.href}`,
+            url: `${site}${project.href}`,
             creator: { "@id": orgId },
           };
           if (project.live !== undefined) {

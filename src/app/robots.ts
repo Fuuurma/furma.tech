@@ -1,12 +1,12 @@
 import type { MetadataRoute } from 'next';
-import { getSiteOrigin } from '@/lib/site-origin';
+import { siteOrigin } from '@/lib/site-origin';
 
 /**
  * Robots.txt for Furma.tech
  * Controls search engine crawling
  */
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = getSiteOrigin();
+  const baseUrl = siteOrigin();
   
   return {
     rules: [

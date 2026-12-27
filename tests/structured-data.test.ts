@@ -11,6 +11,7 @@ import {
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+const BASE = "https://furma.tech";
 
 function collectKeys(value: unknown, keys: Set<string> = new Set()): Set<string> {
   if (Array.isArray(value)) {
@@ -34,7 +35,7 @@ function graphNodes(graph: unknown): Record<string, unknown>[] {
 }
 
 test("graph includes Organization, WebSite, and ItemList", () => {
-  const nodes = graphNodes(buildStudioJsonLd());
+  const nodes = graphNodes(buildStudioJsonLd(BASE));
   const types = nodes.map((node) => node["@type"]);
   assert.deepEqual(types, ["Organization", "WebSite", "ItemList"]);
 
@@ -58,7 +59,7 @@ test("graph includes Organization, WebSite, and ItemList", () => {
 });
 
 test("ItemList contains every HOME_PROJECTS entry in order with matching fields", () => {
-  const nodes = graphNodes(buildStudioJsonLd());
+  const nodes = graphNodes(buildStudioJsonLd(BASE));
   const list = nodes.find((node) => node["@type"] === "ItemList");
   assert.ok(list);
   const items = list.itemListElement as Record<string, unknown>[];
@@ -80,7 +81,7 @@ test("ItemList contains every HOME_PROJECTS entry in order with matching fields"
 });
 
 test("archived projects never appear in structured data", () => {
-  const serialized = serializeJsonLd(buildStudioJsonLd());
+  const serialized = serializeJsonLd(buildStudioJsonLd(BASE));
   for (const project of ARCHIVED_PROJECTS) {
     assert.ok(!serialized.includes(project.name), project.name);
     assert.ok(!serialized.includes(project.href), project.href);
@@ -88,7 +89,7 @@ test("archived projects never appear in structured data", () => {
 });
 
 test("sameAs is present only for projects with a live URL", () => {
-  const nodes = graphNodes(buildStudioJsonLd());
+  const nodes = graphNodes(buildStudioJsonLd(BASE));
   const list = nodes.find((node) => node["@type"] === "ItemList") as Record<string, unknown>;
   const items = list.itemListElement as Record<string, unknown>[];
 
@@ -109,7 +110,7 @@ test("sameAs is present only for projects with a live URL", () => {
 });
 
 test("structured data contains no fabricated commercial or rating fields", () => {
-  const keys = collectKeys(buildStudioJsonLd());
+  const keys = collectKeys(buildStudioJsonLd(BASE));
   for (const forbidden of ["aggregateRating", "review", "offers", "price"]) {
     assert.equal(keys.has(forbidden), false, forbidden);
   }
@@ -139,5 +140,13 @@ test("layout builds JSON-LD through the structured-data module", () => {
     layout,
     /import\s*\{[^}]*\bbuildStudioJsonLd\b[^}]*\bserializeJsonLd\b[^}]*\}\s*from\s*["']@\/lib\/structured-data["']/,
   );
-  assert.match(layout, /serializeJsonLd\(buildStudioJsonLd\(undefined, siteOrigin\)\)/);
+  assert.match(layout, /serializeJsonLd\(buildStudioJsonLd\(configuredOrigin\)\)/);
+});
+
+test("structured data uses an explicit base URL and carries no default host", () => {
+  const origin = "https://furma-tech.example.workers.dev";
+  const serialized = serializeJsonLd(buildStudioJsonLd(origin));
+  assert.ok(serialized.includes(origin));
+  assert.ok(!serialized.includes("furma.tech"));
+  assert.throws(() => buildStudioJsonLd(undefined as unknown as string), /explicit base URL/);
 });

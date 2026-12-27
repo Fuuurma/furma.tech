@@ -9,7 +9,7 @@ import {
   STUDIO_KEYWORDS,
 } from "@/lib/metadata";
 import { buildStudioJsonLd, serializeJsonLd } from "@/lib/structured-data";
-import { getSiteOrigin } from "@/lib/site-origin";
+import { siteOrigin } from "@/lib/site-origin";
 
 const instrument = localFont({
   src: "./fonts/instrument-sans-latin.woff2",
@@ -42,14 +42,14 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
-const siteOrigin = getSiteOrigin();
+const configuredOrigin = siteOrigin();
 
 export const metadata: Metadata = {
   title: "Furma.tech — Digital Studio",
   description: STUDIO_DESCRIPTION,
   keywords: STUDIO_KEYWORDS,
   authors: [{ name: "Furma.tech OÜ" }],
-  ...(siteOrigin === null ? {} : { metadataBase: new URL(siteOrigin) }),
+  ...(configuredOrigin === null ? {} : { metadataBase: new URL(configuredOrigin) }),
   alternates: {
     canonical: "/",
   },
@@ -73,7 +73,7 @@ export const metadata: Metadata = {
 };
 
 const JSON_LD_SCRIPT =
-  siteOrigin === null ? null : serializeJsonLd(buildStudioJsonLd(undefined, siteOrigin));
+  configuredOrigin === null ? null : serializeJsonLd(buildStudioJsonLd(configuredOrigin));
 
 const THEME_BOOTSTRAP = `(function(){var t="light";try{var s=localStorage.getItem("furma-theme");if(s==="light"||s==="dark")t=s}catch(e){}document.documentElement.classList.add(t)})()`;
 

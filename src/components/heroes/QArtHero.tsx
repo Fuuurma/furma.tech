@@ -1,5 +1,8 @@
+import { siteOrigin } from "@/lib/site-origin";
+
 // QArt — Linear-style: QR code preview + generation panel
 export function QArtHero({ className = "" }: { className?: string }) {
+  const sampleUrl = siteOrigin();
   return (
     <svg viewBox="0 0 520 340" className={`w-full h-full ${className}`} xmlns="http://www.w3.org/2000/svg">
       <rect width="520" height="340" fill="#08090a" />
@@ -77,7 +80,9 @@ export function QArtHero({ className = "" }: { className?: string }) {
       {/* URL input */}
       <text x="308" y="72" fontSize="6" fill="rgba(255,255,255,0.25)" fontFamily="JetBrains Mono, monospace" letterSpacing="1">URL</text>
       <rect x="308" y="78" width="180" height="26" rx="4" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" strokeWidth="0.75" />
-      <text x="316" y="95" fontSize="6.5" fill="rgba(255,255,255,0.3)" fontFamily="JetBrains Mono, monospace">https://furma.tech</text>
+      {sampleUrl === null ? null : (
+        <text x="316" y="95" fontSize="6.5" fill="rgba(255,255,255,0.3)" fontFamily="JetBrains Mono, monospace">{sampleUrl}</text>
+      )}
 
       {/* Style selector */}
       <text x="308" y="124" fontSize="6" fill="rgba(255,255,255,0.25)" fontFamily="JetBrains Mono, monospace" letterSpacing="1">STYLE</text>

@@ -41,12 +41,57 @@ Open [http://127.0.0.1:3080](http://127.0.0.1:3080)
 
 ## Deploy
 
-The site deploys to Cloudflare Workers as `furma-tech` with a workers.dev
-address and no custom route. Set `NEXT_PUBLIC_SITE_ORIGIN` to that public
-https origin, then run `pnpm deploy:site`. The check fails when the variable is
-missing, not https, or loopback, or when the compressed Worker exceeds the
-3 MB Workers Free limit; no page claims `https://furma.tech` unless the
-variable says so.
+The site deploys to Cloudflare Workers as the `furma-tech` service with a
+workers.dev address and no custom route. Build output lives in `.open-next/`
+and is ignored by git and lint.
+
+### Configuration
+
+| Variable | Description |
+|----------|-------------|
+| `NEXT_PUBLIC_SITE_ORIGIN` | Public https origin of the deployed Worker, for example `https://furma-tech.<account>.workers.dev`. It must be an origin only: no credentials, path, query, fragment or loopback host. A trailing slash is normalized away. |
+
+Set the variable for the build so metadata, JSON-LD, `robots.txt`, the sitemap,
+the QArt sample and client bundles name the real site:
+
+```bash
+export NEXT_PUBLIC_SITE_ORIGIN="https://furma-tech.<account>.workers.dev"
+```
+
+Without the variable an ordinary `pnpm build` and `pnpm dev` still work: the
+layout omits `metadataBase` and JSON-LD, robots omits the sitemap and host
+lines, the sitemap is empty, preview images and downloaded try-packet links
+stay root-relative, and no page emits `https://furma.tech`.
+
+### Commands
+
+| Command | What it does |
+|---------|--------------|
+| `pnpm deploy:check` | Validates `NEXT_PUBLIC_SITE_ORIGIN`, builds OpenNext, populates the local static cache, runs `wrangler deploy --dry-run`, and reads `bundle_size.gzip_bytes` from a fresh `WRANGLER_OUTPUT_FILE_PATH` record. Fails closed when the record is missing, malformed or over the compressed size limit. Needs no Cloudflare login. |
+| `pnpm deploy:site` | Runs `pnpm deploy:check` first, then `wrangler deploy` with the same `NEXT_PUBLIC_SITE_ORIGIN`. Publishes only when the check passes. |
+
+The compressed Worker must not exceed **3,145,728 bytes (3 MiB)**, the Workers
+Free plan compressed Worker limit. The check stops on the first failure and
+never infers the size from rounded console output.
+
+### Authentication for publish
+
+`pnpm deploy:check` and `wrangler deploy --dry-run` are login-free. To publish
+with `pnpm deploy:site`, authenticate Wrangler once with an interactive login:
+
+```bash
+pnpm exec wrangler login
+```
+
+or provide a Cloudflare API token with Workers Scripts edit permission in the
+environment (and `CLOUDFLARE_ACCOUNT_ID` when the token can see more than one
+account):
+
+```bash
+export CLOUDFLARE_API_TOKEN="<token>"
+export CLOUDFLARE_ACCOUNT_ID="<account-id>"
+pnpm deploy:site
+```
 
 ---
 
