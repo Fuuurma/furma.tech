@@ -1,18 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { registerHooks } from "node:module";
-import {
-  JsxEmit,
-  ModuleKind,
-  ScriptTarget,
-  transpileModule,
-} from "typescript";
-import { rmSync, writeFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { join, relative } from "node:path";
 import {
   ARCHIVED_PROJECTS,
   HOME_PROJECTS,
@@ -47,9 +38,35 @@ const { portfolioExampleFor } = await import(
 const read = (path: string) =>
   readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
 
+const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
+
+function srcExists(relativePath: string): boolean {
+  return existsSync(
+    fileURLToPath(new URL(`../src/${relativePath}`, import.meta.url)),
+  );
+}
+
+function srcSources(): { path: string; source: string }[] {
+  const files: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(path);
+      } else if (/\.(ts|tsx|js|jsx|mjs)$/.test(entry.name)) {
+        files.push(path);
+      }
+    }
+  };
+  walk(SRC_DIR);
+  return files.map((path) => ({
+    path: relative(SRC_DIR, path),
+    source: readFileSync(path, "utf8"),
+  }));
+}
+
 const libSource = read("src/lib/try-shortlist-letter.ts");
 const linkSource = read("src/lib/contact-link.ts");
-const doorSource = read("src/components/portfolio/TryShortlistLink.tsx");
 const homeSource = read("src/components/home/PlasticHome.tsx");
 
 const ADVERTISED = HOME_PROJECTS.map((project) => project.id);
@@ -315,49 +332,20 @@ test("contactLocationUrl sets, deletes and leaves shortlist untouched per contra
   assert.doesNotMatch(linkSource, /^import (?!type)/m);
 });
 
-test("the portfolio shortlist link adds a real letter door and event", async () => {
-  assert.match(doorSource, /import \{ shortlistLetterHref \} from "@\/lib\/try-shortlist-letter"/);
-  assert.match(doorSource, /from "@\/lib\/home-projects"/);
-  assert.match(doorSource, /shortlistLetterHref\(selected\)/);
-  assert.match(doorSource, /const DOOR_CLASS = \[/);
-  assert.match(doorSource, /min-h-\[44px\]/);
-  assert.match(doorSource, /<a\s+href=\{letterHref\}/);
-  assert.match(doorSource, /Write about /);
-  assert.match(doorSource, /Write about these \$\{selected\.length\} products/);
-  assert.match(
-    doorSource,
-    /trackEvent\("try_shortlist_letter_started",\s*\{\s*count: selected\.length,\s*ids: selected\s*\}\)/,
+test("the shortlist door component is gone and the letter href stays live", () => {
+  assert.equal(srcExists("components/portfolio/TryShortlistLink.tsx"), false);
+  const hits = srcSources().filter(
+    ({ source }) =>
+      /TryShortlistLink/.test(source) ||
+      /trackEvent\(\s*["']try_shortlist_letter_started["']/.test(source),
   );
-  const emptyReturn = doorSource.indexOf("if (selected.length === 0) return null;");
-  const anchorAt = doorSource.search(/<a\s/);
-  assert.ok(emptyReturn > 0 && anchorAt > emptyReturn);
-
-  const suffix = `${process.pid}-${Date.now()}`;
-  const generated: string[] = [];
-  const emit = (sourcePath: string, outName: string): string => {
-    const source = read(sourcePath).replace(
-      /from\s+"@\/lib\/([a-z0-9-]+)"/g,
-      (_match, name: string) => `from "../src/lib/${name}.ts"`,
-    );
-    const out = transpileModule(source, {
-      compilerOptions: {
-        jsx: JsxEmit.ReactJSX,
-        module: ModuleKind.ES2022,
-        target: ScriptTarget.ES2022,
-      },
-      fileName: sourcePath,
-    }).outputText;
-    const file = fileURLToPath(new URL(`./.${outName}-${suffix}.mjs`, import.meta.url));
-    writeFileSync(file, out);
-    generated.push(file);
-    return pathToFileURL(file).href;
-  };
-  try {
-    const mod = await import(emit("src/components/portfolio/TryShortlistLink.tsx", "shortlist-door"));
-    const markup = renderToStaticMarkup(createElement(mod.TryShortlistLink));
-    assert.equal(markup, "");
-  } finally {
-    for (const file of generated) rmSync(file, { force: true });
+  assert.deepEqual(hits.map(({ path }) => path), []);
+  for (const rel of [
+    "components/home/PlasticHome.tsx",
+    "components/portfolio/EvaluationRoom.tsx",
+    "lib/product-compare-link.ts",
+  ]) {
+    assert.match(read(`src/${rel}`), /shortlistLetterHref|try-shortlist-letter/, rel);
   }
 });
 
