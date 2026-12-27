@@ -11,6 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import nextConfig from "../next.config.ts";
 import { SECURITY_HEADERS } from "../src/lib/security-headers.ts";
 
 const byKey = new Map(SECURITY_HEADERS.map((h) => [h.key, h.value]));
@@ -50,4 +51,21 @@ test("the CSP forbids the escalation paths the audit targets", () => {
 test("MIME sniffing is off and referrer leakage is bounded", () => {
   assert.equal(byKey.get("X-Content-Type-Options"), "nosniff");
   assert.equal(byKey.get("Referrer-Policy"), "strict-origin-when-cross-origin");
+});
+
+test("showcase media responses carry a bounded one-day cache and all security headers", async () => {
+  const rules = await nextConfig.headers();
+  const showcase = rules.find((rule) => rule.source === "/showcase/:path*");
+  assert.ok(showcase, "missing /showcase/:path* header rule");
+
+  const showcaseHeaders = new Map(showcase.headers.map((header) => [header.key, header.value]));
+  assert.equal(showcaseHeaders.get("Cache-Control"), "public, max-age=86400");
+
+  for (const { key, value } of SECURITY_HEADERS) {
+    assert.equal(
+      showcaseHeaders.get(key),
+      value,
+      `showcase media missing security header ${key}`,
+    );
+  }
 });

@@ -33,7 +33,7 @@ export function ProjectFilm({
         controls
         muted
         playsInline
-        preload="metadata"
+        preload="none"
       >
         <source src={film.mp4} type="video/mp4" />
       </video>

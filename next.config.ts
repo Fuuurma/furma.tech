@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { SECURITY_HEADERS } from "./src/lib/security-headers";
+import { SECURITY_HEADERS } from "./src/lib/security-headers.ts";
 
 const nextConfig: NextConfig = {
   logging: {
@@ -7,7 +7,16 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    return [{ source: "/(.*)", headers: [...SECURITY_HEADERS] }];
+    return [
+      { source: "/(.*)", headers: [...SECURITY_HEADERS] },
+      {
+        source: "/showcase/:path*",
+        headers: [
+          ...SECURITY_HEADERS,
+          { key: "Cache-Control", value: "public, max-age=86400" },
+        ],
+      },
+    ];
   },
 
   async redirects() {

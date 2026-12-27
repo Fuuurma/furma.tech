@@ -31,7 +31,7 @@ test("the film is a poster frame with unconditional native controls", () => {
   assert.match(videoTag, /\baria-describedby=\{describedBy\}/);
   assert.match(videoTag, /\bmuted\b/);
   assert.match(videoTag, /\bplaysInline\b/);
-  assert.match(videoTag, /\bpreload="metadata"/);
+  assert.match(videoTag, /\bpreload="none"/);
   assert.doesNotMatch(videoTag, /\bloop\b/, "the film plays once per start");
 });
 
