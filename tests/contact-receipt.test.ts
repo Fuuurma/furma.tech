@@ -146,3 +146,44 @@ test("the sent panel carries no hard-coded sample receipt", () => {
     "the sent panel must not print a made-up receipt",
   );
 });
+
+test("a second submit in the same tick is ignored while one is in flight", () => {
+  const contactSlide = between(
+    plasticHome,
+    "function ContactSlide",
+    "async function handleSubmit",
+  );
+  assert.match(
+    contactSlide,
+    /useRef\(false\)/,
+    "contact form must track in-flight submission with a ref",
+  );
+
+  const guard = submitBlock.indexOf("submittingRef.current");
+  const clearReceipt = submitBlock.indexOf('setReceipt("")');
+  const send = submitBlock.indexOf("await submitContactForm");
+  const setTrue = submitBlock.indexOf("submittingRef.current = true");
+  const finallyIndex = submitBlock.indexOf("finally");
+  const setFalse = submitBlock.indexOf("submittingRef.current = false");
+
+  assert.ok(guard >= 0, "handleSubmit must check the in-flight ref");
+  assert.ok(clearReceipt >= 0, "submit clears receipt");
+  assert.ok(
+    guard < clearReceipt,
+    "the in-flight guard must run before clearing state",
+  );
+  assert.ok(send >= 0, "handleSubmit must call submitContactForm");
+  assert.ok(
+    guard < send,
+    "the in-flight guard must run before submitContactForm",
+  );
+  assert.ok(
+    setTrue > 0 && setTrue < send,
+    "ref must be set true before awaiting submitContactForm",
+  );
+  assert.ok(finallyIndex >= 0, "handleSubmit must reset the ref in finally");
+  assert.ok(
+    setFalse > finallyIndex,
+    "ref must be reset to false in finally",
+  );
+});

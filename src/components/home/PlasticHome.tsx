@@ -635,6 +635,7 @@ function ContactSlide({
   const alertRef = useRef<HTMLParagraphElement>(null);
   const handledFocusRequest = useRef<ContactFocusRequest | null>(null);
   const seededTriedRef = useRef<Set<string>>(new Set());
+  const submittingRef = useRef(false);
   const [briefView, setBriefView] = useState<BriefView | null>(null);
   const [draftApplied, setDraftApplied] = useState(false);
   const [draftDiscarded, setDraftDiscarded] = useState(false);
@@ -810,6 +811,7 @@ function ContactSlide({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submittingRef.current) return;
     setErrorMessage("");
     setFieldErrors({});
     setCanRecover(false);
@@ -841,6 +843,7 @@ function ContactSlide({
     }
 
     setStatus("sending");
+    submittingRef.current = true;
     try {
       const result = await submitContactForm(fd);
       if (!result.success) {
@@ -874,6 +877,8 @@ function ContactSlide({
       setErrorMessage("Couldn't send right now. Please try again in a moment.");
       setCanRecover(true);
       setFocusRequest({ kind: "alert" });
+    } finally {
+      submittingRef.current = false;
     }
   }
 
