@@ -110,8 +110,8 @@ export async function submitContactForm(
   };
 
   const validation = validateForm(contactFormSchema, data);
-  if (validation.errors) {
-    const fieldErrors = fieldErrorMap(validation.errors);
+  if (validation.errors || !validation.data) {
+    const fieldErrors = fieldErrorMap(validation.errors ?? {});
     const first =
       Object.values(fieldErrors)[0] ??
       "Please check the form and try again.";
@@ -129,13 +129,14 @@ export async function submitContactForm(
     return { success: false, error: RATE_LIMIT_MESSAGE };
   }
 
+  const validated = validation.data;
   const submission: ContactSubmission = {
     channel: "contact",
-    name: data.name,
-    email: data.email,
-    subject: data.subject,
-    interest: data.interest,
-    message: data.message,
+    name: validated.name,
+    email: validated.email,
+    subject: validated.subject,
+    interest: validated.interest,
+    message: validated.message,
   };
 
   const result = await submitToProvider(submission, resolveContactProvider());

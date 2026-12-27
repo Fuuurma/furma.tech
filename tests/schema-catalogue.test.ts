@@ -65,3 +65,46 @@ test("server-actions.ts keeps only the contact action", () => {
   assert.match(source, /submitContactForm/);
   assert.match(source, /checkScopedRateLimit\(/);
 });
+
+test("whitespace-only name fails validation", () => {
+  const result = contactFormSchema.safeParse({
+    ...VALID_CONTACT,
+    name: "   ",
+  });
+  assert.equal(result.success, false);
+  if (!result.success) {
+    assert.deepEqual(result.error.flatten().fieldErrors.name, [
+      "Name must be at least 2 characters",
+    ]);
+  }
+});
+
+test("whitespace-only message fails validation", () => {
+  const result = contactFormSchema.safeParse({
+    ...VALID_CONTACT,
+    message: "          ",
+  });
+  assert.equal(result.success, false);
+  if (!result.success) {
+    assert.deepEqual(result.error.flatten().fieldErrors.message, [
+      "Message must be at least 10 characters",
+    ]);
+  }
+});
+
+test("padded valid values are trimmed in parsed output", () => {
+  const result = contactFormSchema.safeParse({
+    name: "  Ada Lovelace  ",
+    email: "  ada@example.com  ",
+    message: "  Hello — I would like to talk about a collaboration.  ",
+  });
+  assert.equal(result.success, true);
+  if (result.success) {
+    assert.equal(result.data.name, "Ada Lovelace");
+    assert.equal(result.data.email, "ada@example.com");
+    assert.equal(
+      result.data.message,
+      "Hello — I would like to talk about a collaboration.",
+    );
+  }
+});

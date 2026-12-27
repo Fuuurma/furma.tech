@@ -78,17 +78,21 @@ export function validateContactFormClient(
   const subjectValue = source.subject;
   const interestValue = source.interest;
 
+  const trimmedName = name.present ? name.value.trim() : "";
+  const trimmedEmail = email.present ? email.value.trim() : "";
+  const trimmedMessage = message.present ? message.value.trim() : "";
+
   if (!name.present) {
     errors.name = ["Invalid input: expected string, received " + describeType(source.name)];
-  } else if (name.value.length < 2) {
+  } else if (trimmedName.length < 2) {
     errors.name = ["Name must be at least 2 characters"];
-  } else if (name.value.length > 100) {
+  } else if (trimmedName.length > 100) {
     errors.name = ["Name must be less than 100 characters"];
   }
 
   if (!email.present) {
     errors.email = ["Invalid input: expected string, received " + describeType(source.email)];
-  } else if (!EMAIL_PATTERN.test(email.value)) {
+  } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
     errors.email = ["Please enter a valid email address"];
   }
 
@@ -112,9 +116,9 @@ export function validateContactFormClient(
 
   if (!message.present) {
     errors.message = ["Invalid input: expected string, received " + describeType(source.message)];
-  } else if (message.value.length < 10) {
+  } else if (trimmedMessage.length < 10) {
     errors.message = ["Message must be at least 10 characters"];
-  } else if (message.value.length > 2000) {
+  } else if (trimmedMessage.length > 2000) {
     errors.message = ["Message must be less than 2000 characters"];
   }
 
@@ -125,11 +129,11 @@ export function validateContactFormClient(
   return {
     success: true,
     data: {
-      name: (name as { present: true; value: string }).value,
-      email: (email as { present: true; value: string }).value,
+      name: trimmedName,
+      email: trimmedEmail,
       subject,
       interest: (interestResult as { success: true; data: ContactInterest }).data,
-      message: (message as { present: true; value: string }).value,
+      message: trimmedMessage,
     },
   };
 }
