@@ -72,5 +72,5 @@ markup and the first client render agree.
 ### Why
 
 The reasoning, measurements and rejected attempts behind these rules are in
-[docs/design-notes.md](docs/design-notes.md). Read the matching section before
+[DESIGN-NOTES.md](DESIGN-NOTES.md). Read the matching section before
 reopening one.

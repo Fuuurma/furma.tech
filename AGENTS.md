@@ -69,7 +69,7 @@ project `furma.tech`; its milestone defines finished.
 - Planning or judging scope: [PRODUCT-SPEC.md](PRODUCT-SPEC.md)
 - Changing anything visible: [DESIGN.md](DESIGN.md)
 - Changing the hero, footer, index, contact letter or type ladder: the matching
-  section of [docs/design-notes.md](docs/design-notes.md), which records what was
+  section of [DESIGN-NOTES.md](DESIGN-NOTES.md), which records what was
   tried and why it stayed or went
 - Working on `/v2`: [.impeccable.md](.impeccable.md)
 - Placing a module: [ARCHITECTURE.md](ARCHITECTURE.md)
