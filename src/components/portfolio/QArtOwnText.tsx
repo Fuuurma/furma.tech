@@ -9,10 +9,7 @@ import {
   formatModulePx,
 } from "@/lib/qart-scan-check";
 import { deriveOwnTextVersion } from "@/lib/qart-own-text";
-import {
-  buildQArtEvaluationRoomHref,
-  composeQArtVerdictParagraph,
-} from "@/lib/qart-verdict-travel";
+import { composeQArtVerdictParagraph } from "@/lib/qart-verdict-travel";
 import { trackEvent } from "@/lib/track-event";
 
 const subscribe = () => () => {};
@@ -72,10 +69,6 @@ export function QArtOwnText() {
       ? evaluateScanCheck(derived.versionModules, DEFAULT_PRINT_WIDTH_MM)
       : null;
   const paragraph = composeQArtVerdictParagraph(text, derived, check);
-  const evaluationHref =
-    derived.kind === "version"
-      ? buildQArtEvaluationRoomHref(text, derived.version)
-      : null;
 
   useEffect(() => {
     if (version === null) return;
@@ -193,11 +186,6 @@ export function QArtOwnText() {
               >
                 Copy verdict paragraph
               </button>
-              {evaluationHref === null ? null : (
-                <a href={evaluationHref} className={BUTTON_CLASS}>
-                  Open the evaluation room
-                </a>
-              )}
               {copyState === "idle" ? null : (
                 <p
                   role={copyState === "error" ? "alert" : "status"}

@@ -12,7 +12,6 @@ import {
 } from "@/lib/pond-preview";
 import {
   OWN_NOTE_TEXT_LIMIT,
-  buildPondEvaluationRoomHref,
   captureOwnNote,
   composeOwnNoteSummary,
   composePondVerdictParagraph,
@@ -146,10 +145,6 @@ export function PondOwnNote() {
   const results = searchPondNotes(state, query);
   const activeNote = activeNoteId === null ? null : pondNoteInState(state, activeNoteId);
   const activeDay = activeNote === null ? null : plannedDay(state, activeNote.id);
-  const evaluationHref =
-    activeNote === null
-      ? null
-      : buildPondEvaluationRoomHref(activeNote.title, activeDay);
 
   function capture() {
     const result = captureOwnNote(state, title, text);
@@ -386,21 +381,11 @@ export function PondOwnNote() {
             >
               Copy letter paragraph
             </button>
-            {evaluationHref === null ? null : (
-              <a href={evaluationHref} className={BUTTON_CLASS}>
-                Open the evaluation room
-              </a>
-            )}
           </div>
         ) : null}
         {copyState === "idle" ? null : (
           <p role="status" aria-live="polite" className={STATUS_CLASS}>
             {COPY_STATUS[copyState]}
-          </p>
-        )}
-        {evaluationHref === null ? null : (
-          <p className="m-0 font-sans text-small leading-relaxed text-foreground/60">
-            The room opens on /portfolio and stores nothing server-side.
           </p>
         )}
       </div>

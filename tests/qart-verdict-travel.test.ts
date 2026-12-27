@@ -117,14 +117,15 @@ test("the room href is null for bad versions and labels the room cannot carry ve
   assert.equal(decodeEvaluationRoom(href)?.qart.label, exact);
 });
 
-test("QArtOwnText mounts the copy door and the room anchor without new events", () => {
+test("QArtOwnText keeps the copy door and stays free of the evaluation-room door", () => {
   assert.match(componentSource, /from "@\/lib\/qart-verdict-travel"/);
   assert.match(componentSource, /composeQArtVerdictParagraph\(/);
-  assert.match(componentSource, /buildQArtEvaluationRoomHref\(/);
   assert.match(componentSource, /Copy verdict paragraph/);
   assert.match(componentSource, /navigator\.clipboard/);
   assert.match(componentSource, /writeText\(/);
-  assert.match(componentSource, /<a href=\{evaluationHref\}/);
+  assert.doesNotMatch(componentSource, /buildQArtEvaluationRoomHref/);
+  assert.doesNotMatch(componentSource, /Open the evaluation room/);
+  assert.doesNotMatch(componentSource, /evaluationHref/);
   const onChangeAt = componentSource.indexOf("onChange=");
   assert.ok(onChangeAt !== -1);
   const handler = componentSource.slice(onChangeAt, onChangeAt + 300);

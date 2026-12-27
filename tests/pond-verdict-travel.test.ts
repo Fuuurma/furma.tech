@@ -107,20 +107,20 @@ test("the letter paragraph names the note, the day and the Pond case page", () =
   assert.match(composePondVerdictParagraph("", null), /untitled/i);
 });
 
-test("the panel adds the copy door and room anchor without new imports or events", () => {
+test("the panel keeps the copy door and stays free of the evaluation-room door", () => {
   const component = read("../src/components/portfolio/PondOwnNote.tsx");
   const lib = read("../src/lib/pond-own-note.ts");
   assert.match(component, /composePondVerdictParagraph\(/);
-  assert.match(component, /buildPondEvaluationRoomHref\(/);
   assert.match(component, /navigator\.clipboard/);
   assert.match(component, /writeText\(/);
   assert.match(component, /Copy letter paragraph/);
-  assert.match(component, /<a href=\{evaluationHref\}/);
-  assert.match(
+  assert.doesNotMatch(component, /buildPondEvaluationRoomHref/);
+  assert.doesNotMatch(component, /Open the evaluation room/);
+  assert.doesNotMatch(component, /evaluationHref/);
+  assert.doesNotMatch(
     component,
     /The room opens on \/portfolio and stores nothing server-side\./,
   );
-  assert.match(component, /evaluationHref === null \? null :/);
   const componentImports = [
     ...component.matchAll(/from\s+"(@\/[^"]+)"/g),
   ].map((match) => match[1]);

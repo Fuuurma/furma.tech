@@ -51,7 +51,6 @@ const read = (path: string): string =>
   readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
 
 const componentSource = read("src/components/showcase/ShowcaseCircuit.tsx");
-const doorSource = read("src/components/showcase/ShowcaseRoomDoor.tsx");
 const pageSource = read("src/app/showcase/page.tsx");
 const libSource = read("src/lib/showcase-circuit.ts");
 
@@ -183,18 +182,11 @@ function renderCircuit(): Promise<string> {
   renderedMarkup ??= (async () => {
     const suffix = `${process.pid}-${Date.now()}`;
     const generated: string[] = [];
-    const emit = (
-      sourcePath: string,
-      outName: string,
-      replacements: readonly (readonly [string, string])[] = [],
-    ): string => {
-      let source = read(sourcePath).replace(
+    const emit = (sourcePath: string, outName: string): string => {
+      const source = read(sourcePath).replace(
         /from\s+"@\/lib\/([a-z0-9-]+)"/g,
         (_match, name: string) => `from "../src/lib/${name}.ts"`,
       );
-      for (const [from, to] of replacements) {
-        source = source.replace(from, to);
-      }
       const out = transpileModule(source, {
         compilerOptions: {
           jsx: JsxEmit.ReactJSX,
@@ -209,20 +201,10 @@ function renderCircuit(): Promise<string> {
       return pathToFileURL(file).href;
     };
     try {
-      const doorHref = emit(
-        "src/components/showcase/ShowcaseRoomDoor.tsx",
-        `.showcase-room-door-${suffix}.mjs`,
-      );
       const mod = (await import(
         emit(
           "src/components/showcase/ShowcaseCircuit.tsx",
           `.showcase-circuit-${suffix}.mjs`,
-          [
-            [
-              'from "@/components/showcase/ShowcaseRoomDoor"',
-              `from "${doorHref}"`,
-            ],
-          ],
         )
       )) as CircuitComponents;
       return renderToStaticMarkup(createElement(mod.ShowcaseCircuit));
@@ -298,18 +280,13 @@ test("the completion line names the six proofs and links onward to the shortlist
   assert.doesNotMatch(componentSource, /score|badge|streak|share/i);
 });
 
-test("a copy that never settles times out into manual fallback instead of staying pending", () => {
-  assert.match(doorSource, /COPY_TIMEOUT_MS/);
-  assert.match(doorSource, /setTimeout\(/);
-  assert.match(
-    doorSource,
-    /handoff\.invalidate\(\);\s*setHandoff\(createTryLinkCopyHandoff\(browserClipboard\)\);/,
-  );
-  const timeoutAt = doorSource.indexOf("setTimeout(");
-  const manualAt = doorSource.indexOf('setState("manual")', timeoutAt);
-  assert.ok(timeoutAt > 0, "the door must bound the pending copy");
-  assert.ok(manualAt > timeoutAt, "the timeout must switch to the manual link");
-  assert.match(doorSource, /clearTimeout\(copyTimer\.current\)/);
+test("the circuit keeps the completion onward link and stays free of the room door", () => {
+  assert.match(componentSource, /All \{SHOWCASE_CIRCUIT_STEPS\.length\} proofs opened\./);
+  assert.match(componentSource, /href="\/portfolio"/);
+  assert.match(componentSource, /See the shortlist/);
+  assert.doesNotMatch(componentSource, /ShowcaseRoomDoor/);
+  assert.doesNotMatch(componentSource, /openedIds/);
+  assert.doesNotMatch(componentSource, /Copy room link/);
 });
 
 test("the showcase page mounts the circuit above the film list without changing its doors", () => {

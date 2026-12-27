@@ -85,10 +85,14 @@ test("the room href is null for blank or identical stop ids", () => {
   assert.equal(buildRenfeEvaluationRoomHref("stop-2", "stop-2", 30), null);
 });
 
-test("the view computes the link from the effective ids and shown budget without new import specifiers", () => {
-  assert.match(
+test("the view keeps the route brief without the evaluation-room door or new import specifiers", () => {
+  assert.match(component, /buildRenfeRouteBrief\(/);
+  assert.doesNotMatch(component, /buildRenfeEvaluationRoomHref/);
+  assert.doesNotMatch(component, /Open the evaluation room/);
+  assert.doesNotMatch(component, /evaluationHref/);
+  assert.doesNotMatch(
     component,
-    /buildRenfeEvaluationRoomHref\(\s*effectiveFromId,\s*effectiveToId,\s*shownBudgetMinutes,?\s*\)/,
+    /The room opens on \/portfolio and stores nothing server-side\./,
   );
   const specifiers = [
     ...new Set(
@@ -213,13 +217,7 @@ const ROUTE_STATE: MeasurementState = {
   ],
 };
 
-function roomHrefFrom(markup: string): string {
-  const href = /<a[^>]+href="([^"]+)"/.exec(markup)?.[1];
-  assert.ok(href, "expected an evaluation-room anchor in the route result");
-  return href;
-}
-
-test("the hydrated route result links the effective sub-route and clamped budget", async () => {
+test("the rendered route result has no evaluation-room door", async () => {
   const { RenfeMeasurementView } = await loadView();
   const markup = renderView(RenfeMeasurementView, {
     ...ROUTE_STATE,
@@ -227,31 +225,21 @@ test("the hydrated route result links the effective sub-route and clamped budget
     routeToId: "stop-3",
     budgetMinutes: 90,
   });
-  const room = decodeEvaluationRoom(roomHrefFrom(markup));
-  assert.ok(room);
-  assert.deepEqual(room.renfe, {
-    from: "stop-2",
-    to: "stop-3",
-    budgetMinutes: 60,
-  });
-  assert.deepEqual(room.productIds, ["putarenfe"]);
-  assert.match(markup, /stores nothing server-side/);
+  assert.doesNotMatch(markup, /evaluation-room=/);
+  assert.doesNotMatch(markup, /Open the evaluation room/);
+  assert.doesNotMatch(markup, /stores nothing server-side/);
+  assert.match(markup, /Copy route brief/);
 });
 
-test("a rejected route request still links the effective full route", async () => {
+test("a rejected route request renders without the evaluation-room door", async () => {
   const { RenfeMeasurementView } = await loadView();
   const markup = renderView(RenfeMeasurementView, {
     ...ROUTE_STATE,
     routeFromId: "stop-3",
     routeToId: "stop-1",
   });
-  const room = decodeEvaluationRoom(roomHrefFrom(markup));
-  assert.ok(room);
-  assert.deepEqual(room.renfe, {
-    from: "stop-1",
-    to: "stop-3",
-    budgetMinutes: 15,
-  });
+  assert.doesNotMatch(markup, /evaluation-room=/);
+  assert.doesNotMatch(markup, /Open the evaluation room/);
 });
 
 test("the room link stays out of server markup and route-less states", async () => {

@@ -9,10 +9,7 @@ import {
   type ObservationSource,
   type RouteStopInput,
 } from "@/lib/renfe-measurement";
-import {
-  buildRenfeEvaluationRoomHref,
-  buildRenfeRouteBrief,
-} from "@/lib/renfe-route-brief";
+import { buildRenfeRouteBrief } from "@/lib/renfe-route-brief";
 import { trackEvent } from "@/lib/track-event";
 
 type DelayBudgetModule = typeof import("@/lib/renfe-delay-budget");
@@ -203,11 +200,7 @@ export function RenfeMeasurementView({
     budgetVerdict?.budgetMinutes ?? requestedBudget;
   const shownBriefCopyStatus: BriefCopyStatus =
     copiedBrief === brief ? briefCopyStatus : "idle";
-  const evaluationHref = buildRenfeEvaluationRoomHref(
-    effectiveFromId,
-    effectiveToId,
-    shownBudgetMinutes,
-  );
+
 
   async function copyBrief() {
     try {
@@ -513,38 +506,26 @@ export function RenfeMeasurementView({
             </div>
           ) : null}
           {hydrated ? (
-            <>
-              <div className="mt-6 flex flex-wrap items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => void copyBrief()}
-                  className={BUTTON_CLASS}
-                >
-                  Copy route brief
-                </button>
-                {evaluationHref === null ? null : (
-                  <a href={evaluationHref} className={BUTTON_CLASS}>
-                    Open the evaluation room
-                  </a>
-                )}
-                <p
-                  role="status"
-                  aria-live="polite"
-                  className="plastic-label m-0 text-foreground/75"
-                >
-                  {shownBriefCopyStatus === "copied"
-                    ? "Copied — paste the route brief where you need it."
-                    : shownBriefCopyStatus === "failed"
-                      ? "Copy failed — try copying the route brief again."
-                      : ""}
-                </p>
-              </div>
-              {evaluationHref === null ? null : (
-                <p className="plastic-label m-0 mt-3 text-foreground/60">
-                  The room opens on /portfolio and stores nothing server-side.
-                </p>
-              )}
-            </>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() => void copyBrief()}
+                className={BUTTON_CLASS}
+              >
+                Copy route brief
+              </button>
+              <p
+                role="status"
+                aria-live="polite"
+                className="plastic-label m-0 text-foreground/75"
+              >
+                {shownBriefCopyStatus === "copied"
+                  ? "Copied — paste the route brief where you need it."
+                  : shownBriefCopyStatus === "failed"
+                    ? "Copy failed — try copying the route brief again."
+                    : ""}
+              </p>
+            </div>
           ) : null}
         </section>
       ) : null}
