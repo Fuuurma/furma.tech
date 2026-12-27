@@ -128,6 +128,10 @@ function modules(): Promise<{ slide: SlideModule; examples: ExamplesLib }> {
             /from\s+"@\/lib\/portfolio-examples"/,
             `from "${examples}"`,
           )
+          .replace(
+            /from\s+"@\/lib\/showcase-films"/,
+            'from "../src/lib/showcase-films.ts"',
+          )
           .replace(/from\s+"@\/lib\/utils"/, `from "${utils}"`),
         "PlasticProjectSlide.tsx",
       ),
