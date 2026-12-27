@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { buildShowcaseRoomLink } from "@/lib/showcase-room-bridge";
 import { SHOWCASE_CIRCUIT_STEPS } from "@/lib/showcase-circuit";
 import {
@@ -9,6 +9,8 @@ import {
 } from "@/lib/try-link";
 
 type CopyState = "idle" | "copied" | "manual";
+
+const COPY_TIMEOUT_MS = 3000;
 
 const BUTTON_CLASS = [
   "inline-flex min-h-[44px] cursor-pointer items-center",
@@ -40,11 +42,25 @@ export function ShowcaseRoomDoor({
 }: {
   openedIds: readonly string[];
 }) {
-  const [handoff] = useState(() => createTryLinkCopyHandoff(browserClipboard));
+  const [handoff, setHandoff] = useState(() =>
+    createTryLinkCopyHandoff(browserClipboard),
+  );
   const [state, setState] = useState<CopyState>("idle");
   const [copyPending, setCopyPending] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
 
-  useEffect(() => () => handoff.invalidate(), [handoff]);
+  useEffect(
+    () => () => {
+      if (copyTimer.current !== undefined) {
+        clearTimeout(copyTimer.current);
+        copyTimer.current = undefined;
+      }
+      handoff.invalidate();
+    },
+    [handoff],
+  );
 
   const fragment = buildShowcaseRoomLink(openedIds, "");
   if (fragment === null) return null;
@@ -60,10 +76,23 @@ export function ShowcaseRoomDoor({
     const link = `${window.location.origin}/portfolio${nextFragment}`;
     setState("idle");
     const started = handoff.copy(link, (outcome) => {
+      if (copyTimer.current !== undefined) {
+        clearTimeout(copyTimer.current);
+        copyTimer.current = undefined;
+      }
       setCopyPending(false);
       setState(outcome.kind === "copied" ? "copied" : "manual");
     });
-    if (started) setCopyPending(true);
+    if (started) {
+      setCopyPending(true);
+      copyTimer.current = setTimeout(() => {
+        copyTimer.current = undefined;
+        handoff.invalidate();
+        setHandoff(createTryLinkCopyHandoff(browserClipboard));
+        setCopyPending(false);
+        setState("manual");
+      }, COPY_TIMEOUT_MS);
+    }
   }
 
   return (

@@ -51,6 +51,7 @@ const read = (path: string): string =>
   readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
 
 const componentSource = read("src/components/showcase/ShowcaseCircuit.tsx");
+const doorSource = read("src/components/showcase/ShowcaseRoomDoor.tsx");
 const pageSource = read("src/app/showcase/page.tsx");
 const libSource = read("src/lib/showcase-circuit.ts");
 
@@ -295,6 +296,20 @@ test("the completion line names the six proofs and links onward to the shortlist
   assert.match(componentSource, /href="\/portfolio"/);
   assert.match(componentSource, /See the shortlist/);
   assert.doesNotMatch(componentSource, /score|badge|streak|share/i);
+});
+
+test("a copy that never settles times out into manual fallback instead of staying pending", () => {
+  assert.match(doorSource, /COPY_TIMEOUT_MS/);
+  assert.match(doorSource, /setTimeout\(/);
+  assert.match(
+    doorSource,
+    /handoff\.invalidate\(\);\s*setHandoff\(createTryLinkCopyHandoff\(browserClipboard\)\);/,
+  );
+  const timeoutAt = doorSource.indexOf("setTimeout(");
+  const manualAt = doorSource.indexOf('setState("manual")', timeoutAt);
+  assert.ok(timeoutAt > 0, "the door must bound the pending copy");
+  assert.ok(manualAt > timeoutAt, "the timeout must switch to the manual link");
+  assert.match(doorSource, /clearTimeout\(copyTimer\.current\)/);
 });
 
 test("the showcase page mounts the circuit above the film list without changing its doors", () => {
