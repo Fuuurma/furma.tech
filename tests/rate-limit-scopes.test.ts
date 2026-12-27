@@ -29,8 +29,12 @@ import {
   checkRateLimit,
   __resetRateLimiterForTests,
 } from "../src/lib/rate-limit.ts";
+import * as rateLimiter from "../src/lib/rate-limit.ts";
 
 test.beforeEach(() => __resetRateLimiterForTests());
+
+const bucketCount = (): number =>
+  rateLimiter.__rateLimiterBucketCountForTests?.() ?? Number.POSITIVE_INFINITY;
 
 test("rotation cannot dilute the throttle: the caller scope denies", () => {
   const scopes = (email: string) => [
@@ -105,6 +109,44 @@ test("the bucket map stays bounded under a rotation flood", () => {
   const after = checkRateLimit("flood:after", 2, 60_000);
   assert.equal(after.allowed, true);
   assert.equal(after.remaining, 1);
+});
+
+test("the scoped path holds the same bounded bucket map under flood", () => {
+  const start = Date.now();
+  for (let i = 0; i < 11_000; i++) {
+    checkScopedRateLimit([
+      { key: `contact:flood-${i}@x.test`, limit: 5, windowMs: 60_000 },
+      { key: `contact:caller:flood-${i}`, limit: 15, windowMs: 60_000 },
+    ]);
+  }
+  const elapsed = Date.now() - start;
+  assert.ok(elapsed < 5_000, `scoped flood took ${elapsed}ms — eviction is too slow`);
+  const retained = bucketCount();
+  assert.ok(retained <= 10_000, `scoped flood retained ${retained} buckets`);
+});
+
+test("eviction at the cap never drops the scopes just recorded", () => {
+  const FLOOD = 10_100;
+  const now = 1_700_000_000_000;
+  for (let i = 0; i < FLOOD; i++) {
+    checkScopedRateLimit(
+      [
+        { key: `contact:flood-${i}@x.test`, limit: 5, windowMs: 60_000 },
+        { key: "contact:caller:pinned", limit: 100_000, windowMs: 60_000 },
+      ],
+      now,
+    );
+  }
+  assert.ok(bucketCount() <= 10_000, "flood left the map over the cap");
+
+  const attack = [
+    { key: "contact:attack@x.test", limit: 5, windowMs: 60_000 },
+    { key: "contact:caller:pinned", limit: FLOOD + 1, windowMs: 60_000 },
+  ];
+  assert.equal(checkScopedRateLimit(attack, now).allowed, true);
+  const second = checkScopedRateLimit(attack, now);
+  assert.equal(second.allowed, false);
+  assert.equal(second.deniedScope, "contact:caller:pinned");
 });
 
 test("expired buckets are evictable — space frees for new identifiers", () => {

@@ -65,31 +65,7 @@ export function checkRateLimit(
 
   buckets.set(key, { hits });
 
-  // Eviction when the map is large — CPU-bounded by design (FURMA-CONTACT-
-  // RATE-BOUND-01): the old sweep walked the WHOLE map (10k entries) on
-  // every call once the cap was hit, letting an attacker who pins the cap
-  // tax every subsequent request. The scan now visits at most
-  // MAX_EVICTION_SCAN oldest keys (Map preserves insertion order), deletes
-  // the expired ones among them, and hard-drops oldest entries until the
-  // map is under the cap again. Memory stays bounded; so does the work per
-  // accepted or denied call.
-  if (buckets.size > MAX_BUCKETS) {
-    let scanned = 0;
-    const droppable: string[] = [];
-    for (const [mapKey, bucket] of buckets) {
-      if (scanned >= MAX_EVICTION_SCAN) break;
-      scanned += 1;
-      if (mapKey !== key && bucket.hits.every((h) => h <= cutoff)) {
-        droppable.push(mapKey);
-      }
-    }
-    for (const mapKey of droppable) buckets.delete(mapKey);
-    while (buckets.size > MAX_BUCKETS) {
-      const oldest = buckets.keys().next().value;
-      if (oldest === undefined) break;
-      buckets.delete(oldest);
-    }
-  }
+  evictOverflow(cutoff, [key]);
 
   return { allowed, remaining, resetAt, windowMs, limit };
 }
@@ -139,9 +115,16 @@ export function checkScopedRateLimit(
   }
 
   let resetAt = 0;
+  let maxWindowMs = 0;
+  const recordedKeys: string[] = [];
   for (const e of evaluations) {
-    recordScope(e.scope.key, e.hits, now);
+    recordScope(e.key, e.hits, now);
+    recordedKeys.push(e.key);
     resetAt = Math.max(resetAt, e.resetAt);
+    maxWindowMs = Math.max(maxWindowMs, e.scope.windowMs);
+  }
+  if (recordedKeys.length > 0) {
+    evictOverflow(now - maxWindowMs, recordedKeys);
   }
   return { allowed: true, resetAt, deniedScope: null };
 }
@@ -151,7 +134,7 @@ function evaluateScope(
   limit: number,
   windowMs: number,
   now: number,
-): { hits: number[]; allowed: boolean; resetAt: number } {
+): { key: string; hits: number[]; allowed: boolean; resetAt: number } {
   const resolvedKey = key || "anonymous";
   const cutoff = now - windowMs;
   const existing = buckets.get(resolvedKey);
@@ -160,15 +143,53 @@ function evaluateScope(
     : [];
   const allowed = hits.length < limit;
   const oldest = hits.length > 0 ? hits[0] : now;
-  return { hits, allowed, resetAt: oldest + windowMs };
+  return { key: resolvedKey, hits, allowed, resetAt: oldest + windowMs };
 }
 
 function recordScope(key: string, hits: number[], now: number): void {
   hits.push(now);
-  buckets.set(key || "anonymous", { hits });
+  buckets.set(key, { hits });
+}
+
+// Eviction when the map is large — CPU-bounded by design (FURMA-CONTACT-
+// RATE-BOUND-01): the old sweep walked the WHOLE map (10k entries) on
+// every call once the cap was hit, letting an attacker who pins the cap
+// tax every subsequent request. The scan now visits at most
+// MAX_EVICTION_SCAN oldest keys (Map preserves insertion order), deletes
+// the expired ones among them, and hard-drops oldest entries until the
+// map is under the cap again. Memory stays bounded; so does the work per
+// accepted or denied call.
+function evictOverflow(cutoff: number, protectedKeys: readonly string[]): void {
+  if (buckets.size <= MAX_BUCKETS) return;
+  const keep = new Set(protectedKeys);
+  let scanned = 0;
+  const droppable: string[] = [];
+  for (const [mapKey, bucket] of buckets) {
+    if (scanned >= MAX_EVICTION_SCAN) break;
+    scanned += 1;
+    if (!keep.has(mapKey) && bucket.hits.every((h) => h <= cutoff)) {
+      droppable.push(mapKey);
+    }
+  }
+  for (const mapKey of droppable) buckets.delete(mapKey);
+  while (buckets.size > MAX_BUCKETS) {
+    let victim: string | undefined;
+    for (const mapKey of buckets.keys()) {
+      if (!keep.has(mapKey)) {
+        victim = mapKey;
+        break;
+      }
+    }
+    if (victim === undefined) break;
+    buckets.delete(victim);
+  }
 }
 
 /** Reset all limiter state. Test-only — exported so suites stay deterministic. */
 export function __resetRateLimiterForTests(): void {
   buckets.clear();
+}
+
+export function __rateLimiterBucketCountForTests(): number {
+  return buckets.size;
 }
