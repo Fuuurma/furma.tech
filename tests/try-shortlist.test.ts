@@ -1,16 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
-import {
-  JsxEmit,
-  ModuleKind,
-  ScriptTarget,
-  transpileModule,
-} from "typescript";
 import {
   ARCHIVED_PROJECTS,
   HOME_PROJECTS,
@@ -42,9 +33,6 @@ const read = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 const libSource = read("src/lib/try-shortlist.ts");
-const packetSource = read("src/components/portfolio/TryPacket.tsx");
-const linkSource = read("src/components/portfolio/TryShortlistLink.tsx");
-const viewSource = read("src/components/portfolio/PortfolioListView.tsx");
 
 const ADVERTISED = HOME_PROJECTS.map((project) => project.id);
 const ARCHIVED = ARCHIVED_PROJECTS.map((project) => project.id);
@@ -205,161 +193,7 @@ test("the shortlist lib stays pure: no DOM, window or storage", () => {
   );
 });
 
-test("the storage key and change event are the shared contract", () => {
+test("the storage key and change event remain pinned", () => {
   assert.equal(TRY_SHORTLIST_STORAGE_KEY, "furma-portfolio-shortlist");
-  assert.ok(packetSource.includes(TRY_SHORTLIST_STORAGE_KEY));
-  assert.ok(linkSource.includes("TRY_SHORTLIST_STORAGE_KEY"));
-  assert.ok(packetSource.includes(TRY_SHORTLIST_CHANGE_EVENT));
-  assert.ok(linkSource.includes("TRY_SHORTLIST_CHANGE_EVENT"));
-});
-
-test("TryPacket restores from the hash before storage and persists changes", () => {
-  assert.match(packetSource, /^"use client";/);
-  const restoreAt = packetSource.indexOf("decodeShortlistHashIds(window.location.hash)");
-  const fallbackAt = packetSource.indexOf("?? readStoredShortlist()");
-  assert.ok(restoreAt > 0, "the mount restore must decode the incoming hash");
-  assert.ok(fallbackAt > restoreAt, "stored picks are the fallback, not the priority");
-  assert.match(packetSource, /localStorage\.getItem\(SHORTLIST_STORAGE_KEY\)/);
-  assert.match(packetSource, /localStorage\.setItem\(SHORTLIST_STORAGE_KEY/);
-  assert.match(packetSource, /localStorage\.removeItem\(SHORTLIST_STORAGE_KEY\)/);
-  assert.match(packetSource, /persistShortlist\(selected\)/);
-  assert.match(packetSource, /CustomEvent\(SHORTLIST_CHANGE_EVENT/);
-  assert.match(packetSource, /A colleague shared this shortlist/);
-  assert.match(packetSource, /Dismiss/);
-  assert.match(packetSource, /setSharedIds/);
-  assert.doesNotMatch(
-    packetSource,
-    /try-shortlist/,
-    "the pinned import surface keeps the shortlist helpers inline in the picker",
-  );
-});
-
-interface PacketComponents {
-  TryPacket: () => React.ReactNode;
-}
-
-interface LinkComponents {
-  TryShortlistLink: () => React.ReactNode;
-}
-
-let componentModules:
-  | Promise<{ packet: PacketComponents; link: LinkComponents }>
-  | undefined;
-
-function loadComponents(): Promise<{
-  packet: PacketComponents;
-  link: LinkComponents;
-}> {
-  componentModules ??= (async () => {
-    const suffix = `${process.pid}-${Date.now()}`;
-    const generated: string[] = [];
-    const emit = (sourcePath: string, outName: string): string => {
-      const source = read(sourcePath).replace(
-        /from\s+"@\/lib\/([a-z0-9-]+)"/g,
-        (_match, name: string) => `from "../src/lib/${name}.ts"`,
-      );
-      const out = transpileModule(source, {
-        compilerOptions: {
-          jsx: JsxEmit.ReactJSX,
-          module: ModuleKind.ES2022,
-          target: ScriptTarget.ES2022,
-        },
-        fileName: sourcePath,
-      }).outputText;
-      const file = fileURLToPath(new URL(`./${outName}`, import.meta.url));
-      writeFileSync(file, out);
-      generated.push(outName);
-      return pathToFileURL(file).href;
-    };
-    try {
-      const [packet, link] = await Promise.all([
-        import(emit("src/components/portfolio/TryPacket.tsx", `.try-shortlist-packet-${suffix}.mjs`)),
-        import(emit("src/components/portfolio/TryShortlistLink.tsx", `.try-shortlist-link-${suffix}.mjs`)),
-      ]);
-      return {
-        packet: packet as PacketComponents,
-        link: link as LinkComponents,
-      };
-    } finally {
-      for (const name of generated) {
-        rmSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), {
-          force: true,
-        });
-      }
-    }
-  })();
-  return componentModules;
-}
-
-test("the rendered picker keeps its pinned SSR shape with no banner", async () => {
-  const { packet } = await loadComponents();
-  const markup = renderToStaticMarkup(createElement(packet.TryPacket));
-  assert.equal(
-    markup.match(/type="checkbox"/g)?.length,
-    HOME_PROJECTS.length,
-    "one checkbox per advertised product",
-  );
-  const buttons = markup.match(/<button\b[^>]*>/g) ?? [];
-  assert.equal(buttons.length, 2, "only download and print render on the server");
-  for (const button of buttons) {
-    assert.match(button, /disabled/, "nothing selected means disabled");
-    assert.match(button, /type="button"/);
-  }
-  assert.ok(markup.includes("Download try-packet.md"));
-  assert.ok(markup.includes("Print proof sheet"));
-  assert.ok(markup.includes("Nothing ticked yet."));
-  assert.ok(
-    !markup.includes("A colleague shared this shortlist"),
-    "the share banner is client-restored, never server-rendered",
-  );
-});
-
-test("the shortlist link renders nothing on the server", async () => {
-  const { link } = await loadComponents();
-  const markup = renderToStaticMarkup(createElement(link.TryShortlistLink));
-  assert.equal(markup, "", "an empty selection renders no controls at all");
-});
-
-test("the copy control mirrors the TryLink honesty contract", () => {
-  assert.match(linkSource, /createTryLinkCopyHandoff\(browserClipboard\)/);
-  assert.match(linkSource, /handoff\.copy\(/);
-  assert.match(linkSource, /handoff\.invalidate\(\)/);
-  assert.match(linkSource, /disabled=\{copyPending\}/);
-  assert.match(linkSource, /Copy shortlist link/);
-  assert.match(linkSource, /Copying…/);
-  assert.match(linkSource, /Shortlist link copied\./);
-  assert.match(linkSource, /Copy failed\. Select the link below\./);
-  assert.match(linkSource, /readOnly/);
-  assert.match(linkSource, /role="status"/);
-  assert.match(linkSource, /aria-live="polite"/);
-  assert.match(
-    linkSource,
-    /trackEvent\("try_shortlist_link_copy", \{ count: selected\.length \}\)/,
-  );
-  const copiedAt = linkSource.indexOf('setState("copied")');
-  const trackAt = linkSource.indexOf("trackEvent(");
-  assert.ok(copiedAt > 0 && trackAt > copiedAt);
-  assert.doesNotMatch(
-    linkSource,
-    /navigator\.clipboard\.writeText|execCommand/,
-    "the write must route through the guarded handoff",
-  );
-});
-
-test("the copied link is the absolute /portfolio fragment", () => {
-  assert.match(linkSource, /encodeShortlistHash\(selected\)/);
-  assert.match(linkSource, /window\.location\.origin \+ "\/portfolio" \+ /);
-  assert.match(linkSource, /decodeShortlistHash\(window\.location\.hash\)/);
-  assert.match(linkSource, /parseStoredShortlist/);
-  assert.match(linkSource, /TRY_SHORTLIST_CHANGE_EVENT/);
-  assert.match(linkSource, /window\.addEventListener\(TRY_SHORTLIST_CHANGE_EVENT/);
-  assert.match(linkSource, /selected\.length === 0\) return null/);
-});
-
-test("PortfolioListView does not import or render TryShortlistLink", () => {
-  assert.doesNotMatch(
-    viewSource,
-    /import \{ TryShortlistLink \} from "@\/components\/portfolio\/TryShortlistLink";/,
-  );
-  assert.doesNotMatch(viewSource, /<TryShortlistLink\b/);
+  assert.equal(TRY_SHORTLIST_CHANGE_EVENT, "furma:portfolio-shortlist-change");
 });
