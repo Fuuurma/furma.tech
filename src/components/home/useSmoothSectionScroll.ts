@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "framer-motion";
+import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 import {
   sectionKeyDirection,
   shouldAdvanceSection,
@@ -111,7 +111,7 @@ export function useSmoothSectionScroll(total: number) {
   // belongs to the region even if the scroll hits the edge mid-gesture.
   const touchMetrics = useRef<ScrollMetrics | null>(null);
   const activeRef = useRef(0);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useStableReducedMotion();
   const focusTargetRef = useRef<((index: number) => void) | null>(null);
 
   useEffect(() => {

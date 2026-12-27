@@ -1,9 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion } from "framer-motion";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
-import { EASE_OUT_EXPO, motionDuration } from "@/lib/motion";
+import { motionDuration } from "@/lib/motion";
+import { EASE_OUT_EXPO_CSS } from "@/lib/spring-motion";
 
 interface SlideRevealProps {
   isActive: boolean;
@@ -25,24 +25,25 @@ export function SlideReveal({
   reserve = false,
 }: SlideRevealProps) {
   const reduceMotion = useStableReducedMotion();
+  const visible = reduceMotion || isActive;
+  const transitionDelay = isActive ? delay : 0;
+  const timing = `${motionDuration.slow}s ${EASE_OUT_EXPO_CSS} ${transitionDelay}s`;
 
   return (
-    <motion.div
+    <div
       className={className}
       data-screen-reserve={reserve || undefined}
-      initial={false}
-      animate={
-        reduceMotion || isActive
-          ? { opacity: 1, y: 0, filter: "blur(0px)" }
-          : { opacity: 0, y, filter: "blur(4px)" }
-      }
-      transition={{
-        duration: motionDuration.slow,
-        delay: isActive ? delay : 0,
-        ease: EASE_OUT_EXPO,
+      data-reveal-state={visible ? "visible" : "hidden"}
+      style={{
+        opacity: visible ? 1 : 0,
+        transform: visible ? "translate3d(0, 0, 0)" : `translate3d(0, ${y}px, 0)`,
+        filter: visible ? "blur(0px)" : "blur(4px)",
+        transition: reduceMotion
+          ? "none"
+          : `opacity ${timing}, transform ${timing}, filter ${timing}`,
       }}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

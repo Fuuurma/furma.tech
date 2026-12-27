@@ -6,7 +6,6 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
 
 import { submitContactForm } from "@/lib/server-actions";
 import {
@@ -249,17 +248,38 @@ const STUDIO_TYPE_HOLD = 2600;
 // a walk's pace; the slot is sized for the longest kind so the centred line
 // never shifts sideways between words. The list is exposed once, in the
 // headline's own text, and the moving copy is decoration for the eye.
+const STUDIO_TYPE_TRANSITION_MS = 360;
+
 function RotatingType({ isActive }: { isActive: boolean }) {
   const reduceMotion = useStableReducedMotion();
   const [index, setIndex] = useState(0);
+  const [phase, setPhase] = useState<"visible" | "exiting" | "entering">(
+    "visible",
+  );
 
   useEffect(() => {
     if (!isActive || reduceMotion) return;
-    const id = window.setInterval(
-      () => setIndex((current) => (current + 1) % STUDIO_TYPES.length),
-      STUDIO_TYPE_HOLD,
-    );
-    return () => window.clearInterval(id);
+    let swapTimer: number | null = null;
+    let enterRaf: number | null = null;
+
+    const id = window.setInterval(() => {
+      setPhase("exiting");
+      swapTimer = window.setTimeout(() => {
+        setIndex((current) => (current + 1) % STUDIO_TYPES.length);
+        setPhase("entering");
+        enterRaf = window.requestAnimationFrame(() => {
+          setPhase("visible");
+          enterRaf = null;
+        });
+        swapTimer = null;
+      }, STUDIO_TYPE_TRANSITION_MS);
+    }, STUDIO_TYPE_HOLD);
+
+    return () => {
+      window.clearInterval(id);
+      if (swapTimer !== null) window.clearTimeout(swapTimer);
+      if (enterRaf !== null) window.cancelAnimationFrame(enterRaf);
+    };
   }, [isActive, reduceMotion]);
 
   if (reduceMotion) {
@@ -270,6 +290,26 @@ function RotatingType({ isActive }: { isActive: boolean }) {
     );
   }
 
+  const ease = `cubic-bezier(${EASE_OUT_EXPO.join(", ")})`;
+  const wordStyle =
+    phase === "exiting"
+      ? {
+          transform: "translate3d(0, -0.3em, 0)",
+          opacity: 0,
+          transition: `transform 0.36s ${ease}, opacity 0.36s ${ease}`,
+        }
+      : phase === "entering"
+        ? {
+            transform: "translate3d(0, 0.35em, 0)",
+            opacity: 0,
+            transition: "none",
+          }
+        : {
+            transform: "translate3d(0, 0, 0)",
+            opacity: 1,
+            transition: `transform 0.36s ${ease}, opacity 0.36s ${ease}`,
+          };
+
   return (
     <span className="plastic-index__type">
       <span className="plastic-index__sizer" aria-hidden="true">
@@ -277,18 +317,9 @@ function RotatingType({ isActive }: { isActive: boolean }) {
           type.length > longest.length ? type : longest,
         )}
       </span>
-      <AnimatePresence initial={false} mode="wait">
-        <motion.span
-          key={STUDIO_TYPES[index]}
-          className="plastic-index__word"
-          initial={{ y: "0.35em", opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: "-0.3em", opacity: 0 }}
-          transition={{ duration: 0.36, ease: EASE_OUT_EXPO }}
-        >
-          {STUDIO_TYPES[index]}
-        </motion.span>
-      </AnimatePresence>
+      <span className="plastic-index__word" style={wordStyle}>
+        {STUDIO_TYPES[index]}
+      </span>
     </span>
   );
 }

@@ -1,47 +1,49 @@
-import type { Variants } from "framer-motion";
-import { EASE_OUT_EXPO, motionDuration } from "@/lib/motion";
+import { motionDuration } from "../../lib/motion.ts";
+import { EASE_OUT_EXPO_CSS } from "../../lib/spring-motion.ts";
 
-export const listRowVariants: Variants = {
-  rest: {},
-  hover: {
-    transition: {
-      staggerChildren: 0.07,
-      delayChildren: 0.18,
-    },
-  },
-};
+export const LIST_ROW_TIMING = {
+  delayChildren: 0.18,
+  staggerChildren: 0.07,
+} as const;
 
-export const expandChildVariants: Variants = {
-  rest: {
-    opacity: 0,
-    y: 20,
-    filter: "blur(6px)",
-  },
-  hover: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: {
-      duration: motionDuration.slow,
-      ease: EASE_OUT_EXPO,
-    },
-  },
-};
+export interface ListMotionStyle {
+  opacity: number;
+  transform: string;
+  filter?: string;
+  transition: string;
+}
 
-export const previewVisualVariants: Variants = {
-  rest: { scale: 0.92, opacity: 0.85 },
-  hover: {
-    scale: 1,
-    opacity: 1,
-    transition: { duration: motionDuration.slow, ease: EASE_OUT_EXPO },
-  },
-};
+export function rowIndexStyle(expanded: boolean): ListMotionStyle {
+  const timing = `${motionDuration.base}s ${EASE_OUT_EXPO_CSS}`;
+  return {
+    opacity: expanded ? 0.7 : 0.35,
+    transform: expanded ? "scale(1.2)" : "scale(1)",
+    transition: `opacity ${timing}, transform ${timing}`,
+  };
+}
 
-export const indexVariants: Variants = {
-  rest: { scale: 1, opacity: 0.35 },
-  hover: {
-    scale: 1.2,
-    opacity: 0.7,
-    transition: { duration: motionDuration.base, ease: EASE_OUT_EXPO },
-  },
-};
+export function expandChildStyle(
+  expanded: boolean,
+  order: number,
+): ListMotionStyle {
+  const delay = expanded
+    ? LIST_ROW_TIMING.delayChildren + order * LIST_ROW_TIMING.staggerChildren
+    : 0;
+  const timing = `${motionDuration.slow}s ${EASE_OUT_EXPO_CSS} ${delay}s`;
+  return {
+    opacity: expanded ? 1 : 0,
+    transform: expanded ? "translate3d(0, 0, 0)" : "translate3d(0, 20px, 0)",
+    filter: expanded ? "blur(0px)" : "blur(6px)",
+    transition: `opacity ${timing}, transform ${timing}, filter ${timing}`,
+  };
+}
+
+export function previewVisualStyle(expanded: boolean): ListMotionStyle {
+  const delay = expanded ? LIST_ROW_TIMING.delayChildren : 0;
+  const timing = `${motionDuration.slow}s ${EASE_OUT_EXPO_CSS} ${delay}s`;
+  return {
+    opacity: expanded ? 1 : 0.85,
+    transform: expanded ? "scale(1)" : "scale(0.92)",
+    transition: `opacity ${timing}, transform ${timing}`,
+  };
+}

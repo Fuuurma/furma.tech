@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import {
+  LIST_ROW_TIMING,
+  expandChildStyle,
+  previewVisualStyle,
+  rowIndexStyle,
+} from "../src/components/portfolio/portfolio-list-motion.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CSS = readFileSync(join(ROOT, "src/app/globals.css"), "utf8").replace(
@@ -280,4 +286,44 @@ test("the opened detail reaches assistive technology with the row state", () => 
     2,
     "PortfolioListItem must hand expanded to both variants",
   );
+});
+
+test("portfolio row motion runs without framer-motion and preserves stagger timing", () => {
+  const motionSource = readFileSync(
+    join(ROOT, "src/components/portfolio/portfolio-list-motion.ts"),
+    "utf8",
+  );
+  assert.doesNotMatch(ITEM, /from\s+["']framer-motion["']/);
+  assert.doesNotMatch(motionSource, /from\s+["']framer-motion["']/);
+
+  assert.equal(LIST_ROW_TIMING.delayChildren, 0.18);
+  assert.equal(LIST_ROW_TIMING.staggerChildren, 0.07);
+
+  const indexRest = rowIndexStyle(false);
+  const indexOpen = rowIndexStyle(true);
+  assert.equal(indexRest.opacity, 0.35);
+  assert.equal(indexOpen.opacity, 0.7);
+  assert.equal(indexOpen.transform, "scale(1.2)");
+  assert.match(indexOpen.transition, /0\.45s cubic-bezier\(0\.16, 1, 0\.3, 1\)/);
+
+  const previewRest = expandChildStyle(false, 0);
+  const previewOpen = expandChildStyle(true, 0);
+  const detailOpen = expandChildStyle(true, 1);
+  assert.equal(previewRest.opacity, 0);
+  assert.equal(previewRest.filter, "blur(6px)");
+  assert.match(previewRest.transition, /0\.7s cubic-bezier\(0\.16, 1, 0\.3, 1\) 0s/);
+  assert.equal(previewOpen.opacity, 1);
+  assert.equal(previewOpen.filter, "blur(0px)");
+  assert.match(previewOpen.transition, /0\.7s cubic-bezier\(0\.16, 1, 0\.3, 1\) 0\.18s/);
+  assert.match(detailOpen.transition, /0\.7s cubic-bezier\(0\.16, 1, 0\.3, 1\) 0\.25s/);
+
+  const visualRest = previewVisualStyle(false);
+  const visualOpen = previewVisualStyle(true);
+  assert.equal(visualRest.opacity, 0.85);
+  assert.equal(visualRest.transform, "scale(0.92)");
+  assert.equal(visualOpen.opacity, 1);
+  assert.equal(visualOpen.transform, "scale(1)");
+
+  assert.match(ITEM, /<Link\b[\s\S]*?onPointerMove=\{open\}[\s\S]*?onMouseEnter=\{open\}[\s\S]*?onMouseLeave=\{close\}[\s\S]*?onFocus=\{open\}[\s\S]*?onBlur=\{close\}/);
+  assert.match(ITEM, /reduceMotion \? \(\s*<StaticRowContent/);
 });

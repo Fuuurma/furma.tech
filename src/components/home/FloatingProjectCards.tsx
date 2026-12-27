@@ -16,16 +16,10 @@
  * per 25px under a 1000px perspective.
  */
 
-import { useEffect, useRef, useState } from "react";
-import {
-  motion,
-  useMotionValue,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { HomeProject } from "@/lib/home-projects";
+import { clamp, stepSpring, type SpringState } from "@/lib/spring-motion";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 
 /** Offscreen, so a field with no pointer has every card at rest. */
@@ -68,10 +62,35 @@ const PLACEMENTS: readonly Placement[] = [
   { x: 60, y: 19, depth: -90, rotateX: -4, rotateY: -18, rotateZ: -3, lift: 9, breath: 16, delay: 1.1, reach: 480, answer: 0.7, compact: { x: 74, y: 78 } },
 ];
 
-const clamp = (value: number, min: number, max: number) =>
-  Math.max(min, Math.min(max, value));
-
 type Size = { width: number; height: number };
+
+type CardHandle = {
+  drift: HTMLDivElement | null;
+  button: HTMLButtonElement | null;
+  glow: HTMLSpanElement | null;
+  open: HTMLSpanElement | null;
+  nx: SpringState;
+  ny: SpringState;
+  near: SpringState;
+  focused: boolean;
+};
+
+function emptyCardHandle(): CardHandle {
+  return {
+    drift: null,
+    button: null,
+    glow: null,
+    open: null,
+    nx: { value: 0, velocity: 0 },
+    ny: { value: 0, velocity: 0 },
+    near: { value: 0, velocity: 0 },
+    focused: false,
+  };
+}
+
+function restingTransform(placement: Placement): string {
+  return `perspective(1000px) translate3d(0px, 0px, ${placement.depth}px) rotateX(${placement.rotateX}deg) rotateY(${placement.rotateY}deg) rotateZ(${placement.rotateZ}deg)`;
+}
 
 /** True on a phone-width stage, where cards take their compact seats. */
 function useCompact() {
@@ -90,128 +109,59 @@ function FloatCard({
   project,
   placement,
   index,
-  pointerX,
-  pointerY,
-  size,
   active,
   reduceMotion,
   compact,
   onOpen,
-  highlight,
+  register,
+  onFocusChange,
 }: {
   project: HomeProject;
   placement: Placement;
   index: number;
-  pointerX: MotionValue<number>;
-  pointerY: MotionValue<number>;
-  size: Size;
   active: boolean;
   reduceMotion: boolean;
   compact: boolean;
   onOpen: (index: number) => void;
-  highlight: MotionValue<number>;
+  register: (index: number, patch: Partial<CardHandle>) => void;
+  onFocusChange: (index: number, focused: boolean) => void;
 }) {
-  const [focused, setFocused] = useState(false);
   const spot = compact ? placement.compact : placement;
-  const still = reduceMotion || !active;
-  // Every card smooths the pointer with its own spring, so a quick sweep leaves
-  // them strung out behind one another instead of arriving together. The
-  // springs run on unit-space values (−1…1 across the card's reach, 0…1 near),
-  // never on raw pointer pixels: a spring over a coordinate that starts
-  // offscreen would spend a second travelling in from 10,000px.
-  const stiffness = 34 + index * 9;
-  const damping = 13 + index * 2.5;
-  const settle = { stiffness, damping, mass: 0.6 } as const;
-
-  const centreX = (size.width * spot.x) / 100;
-  const centreY = (size.height * spot.y) / 100;
-  const reach = placement.reach;
-  // The title owns the middle. A card whose home is close to it answers less,
-  // so a lift never grows into the word.
-  const fromTitle = Math.hypot(
-    centreX - size.width / 2,
-    centreY - size.height / 2,
-  );
-  const clearance = clamp((fromTitle - 180) / 260, 0.45, 1);
-  const answer = placement.answer * clearance;
-
-  const rawX = useTransform(pointerX, (px) => clamp((px - centreX) / reach, -1, 1));
-  const rawY = useTransform(pointerY, (py) => clamp((py - centreY) / reach, -1, 1));
-  const rawNear = useTransform([pointerX, pointerY], ([px, py]: number[]) => {
-    const distance = Math.hypot(px - centreX, py - centreY);
-    const falloff = clamp(1 - distance / reach, 0, 1);
-    // Cubed, not squared: the nearest card wins clearly and the others trail
-    // well behind it, so the field never has two of them shouting at once.
-    return falloff * falloff * falloff;
-  });
-
-  const nx = useSpring(rawX, settle);
-  const ny = useSpring(rawY, settle);
-  const near = useSpring(rawNear, settle);
-
-  // With no pointer (a touch screen, or a reader who has not moved yet) the
-  // field offers one window at a time, so the interaction is discoverable.
-  const offered = useTransform(highlight, (value): number => (value === index ? 0.72 : 0));
-  // A focused window comes forward exactly as a hovered one does, so the
-  // keyboard gets the same cue as the pointer.
-  const pull = useTransform([near, offered], ([n, o]: number[]) =>
-    Math.max(n, o, focused ? 0.8 : 0),
-  );
-
-  const rotateY = useTransform([nx, near], ([n, p]: number[]) => placement.rotateY + n * TILT * answer * p);
-  const rotateX = useTransform([ny, near], ([n, p]: number[]) => placement.rotateX - n * TILT * answer * p);
-  const z = useTransform(pull, [0, 1], [placement.depth, placement.depth + LIFT * answer]);
-  const nudgeX = useTransform([nx, near], ([n, p]: number[]) => n * MAGNET * answer * p);
-  const nudgeY = useTransform([ny, near], ([n, p]: number[]) => n * MAGNET * answer * p);
-  // The edge lights before the card moves: the approach is legible even when
-  // the pointer is only passing by.
-  const glow = useTransform(pull, (p) => clamp(p * 1.6, 0, 1));
-  // The invitation belongs to the card that has actually come forward: a card
-  // merely within reach keeps the lit edge and nothing else.
-  const invitation = useTransform(glow, [0.62, 0.92], [0, 1]);
 
   return (
-    <motion.div
+    <div
       className="plastic-float-slot"
-      style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: active ? 1 : 0 }}
-      transition={{ duration: reduceMotion ? 0 : 0.6, delay: reduceMotion ? 0 : index * 0.06 }}
+      style={{
+        left: `${spot.x}%`,
+        top: `${spot.y}%`,
+        opacity: active ? 1 : 0,
+        transition: reduceMotion ? "none" : `opacity 0.6s ease ${index * 0.06}s`,
+      }}
     >
-      <motion.div
+      <div
+        ref={(el) => register(index, { drift: el })}
         className="plastic-float-drift"
-        animate={still ? undefined : { y: [0, -placement.lift, 0] }}
-        transition={
-          still
-            ? undefined
-            : {
-                duration: placement.breath,
-                delay: placement.delay,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }
-        }
       >
-        <motion.button
+        <button
+          ref={(el) => register(index, { button: el })}
           type="button"
           className="plastic-float-card"
           onClick={() => onOpen(index)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={() => onFocusChange(index, true)}
+          onBlur={() => onFocusChange(index, false)}
           style={{
             // A window further back is printed lighter: the field reads as
             // depth at rest, before the pointer moves anything.
             opacity: 1 - Math.min(0.34, Math.abs(placement.depth) / 900),
-            transformPerspective: 1000,
-            x: nudgeX,
-            y: nudgeY,
-            z,
-            rotateX,
-            rotateY,
-            rotateZ: placement.rotateZ,
+            transform: restingTransform(placement),
           }}
         >
-          <motion.span className="plastic-float-glow" style={{ opacity: glow }} aria-hidden />
+          <span
+            ref={(el) => register(index, { glow: el })}
+            className="plastic-float-glow"
+            style={{ opacity: 0 }}
+            aria-hidden
+          />
           <span className="plastic-float-no" aria-hidden>
             {String(index + 1).padStart(2, "0")}
           </span>
@@ -220,12 +170,17 @@ function FloatCard({
             <span>{project.category}</span>
             <span>{project.status}</span>
           </span>
-          <motion.span className="plastic-float-open" style={{ opacity: invitation }} aria-hidden>
+          <span
+            ref={(el) => register(index, { open: el })}
+            className="plastic-float-open"
+            style={{ opacity: 0 }}
+            aria-hidden
+          >
             Open <span aria-hidden>→</span>
-          </motion.span>
-        </motion.button>
-      </motion.div>
-    </motion.div>
+          </span>
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -242,13 +197,27 @@ export function FloatingProjectCards({
   const reduceMotion = useStableReducedMotion();
   const stageRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
-  const pointerX = useMotionValue(NO_POINTER);
-  const pointerY = useMotionValue(NO_POINTER);
-  const highlight = useMotionValue(-1);
+  const pointerRef = useRef({ x: NO_POINTER, y: NO_POINTER });
+  const highlightRef = useRef(-1);
+  const cardsRef = useRef<CardHandle[]>(
+    PLACEMENTS.map(() => emptyCardHandle()),
+  );
   const compact = useCompact();
   const [wantsHelp, setWantsHelp] = useState(true);
 
   const still = reduceMotion || !isActive;
+
+  const register = useCallback((index: number, patch: Partial<CardHandle>) => {
+    const current = cardsRef.current[index];
+    if (!current) return;
+    Object.assign(current, patch);
+  }, []);
+
+  const onFocusChange = useCallback((index: number, focused: boolean) => {
+    const current = cardsRef.current[index];
+    if (!current) return;
+    current.focused = focused;
+  }, []);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -267,22 +236,22 @@ export function FloatingProjectCards({
   // who has not moved yet — one window at a time is offered, then another.
   useEffect(() => {
     if (!wantsHelp || still) {
-      highlight.set(-1);
+      highlightRef.current = -1;
       return;
     }
     let step = 0;
-    highlight.set(0);
+    highlightRef.current = 0;
     const id = window.setInterval(() => {
       step = (step + 1) % PLACEMENTS.length;
-      highlight.set(step);
+      highlightRef.current = step;
     }, 3600);
     return () => window.clearInterval(id);
-  }, [wantsHelp, still, highlight]);
+  }, [wantsHelp, still]);
 
   useEffect(() => {
     if (still) {
-      pointerX.set(NO_POINTER);
-      pointerY.set(NO_POINTER);
+      pointerRef.current.x = NO_POINTER;
+      pointerRef.current.y = NO_POINTER;
       return;
     }
     const onMove = (event: PointerEvent) => {
@@ -291,12 +260,12 @@ export function FloatingProjectCards({
       // Any real pointer takes over from the carousel of offers.
       setWantsHelp((help) => (help ? false : help));
       const rect = stage.getBoundingClientRect();
-      pointerX.set(event.clientX - rect.left);
-      pointerY.set(event.clientY - rect.top);
+      pointerRef.current.x = event.clientX - rect.left;
+      pointerRef.current.y = event.clientY - rect.top;
     };
     const onLeave = () => {
-      pointerX.set(NO_POINTER);
-      pointerY.set(NO_POINTER);
+      pointerRef.current.x = NO_POINTER;
+      pointerRef.current.y = NO_POINTER;
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -305,7 +274,119 @@ export function FloatingProjectCards({
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onLeave);
     };
-  }, [still, pointerX, pointerY]);
+  }, [still]);
+
+  useEffect(() => {
+    const count = Math.min(projects.length, PLACEMENTS.length);
+
+    if (still) {
+      for (let index = 0; index < count; index += 1) {
+        const handle = cardsRef.current[index];
+        const placement = PLACEMENTS[index];
+        if (!handle || !placement) continue;
+        handle.nx = { value: 0, velocity: 0 };
+        handle.ny = { value: 0, velocity: 0 };
+        handle.near = { value: 0, velocity: 0 };
+        if (handle.drift) handle.drift.style.transform = "";
+        if (handle.button) handle.button.style.transform = restingTransform(placement);
+        if (handle.glow) handle.glow.style.opacity = "0";
+        if (handle.open) handle.open.style.opacity = "0";
+      }
+      return;
+    }
+
+    let rafId = 0;
+    const startTime = performance.now();
+    let lastTime = startTime;
+
+    const frame = (now: number) => {
+      const dt = (now - lastTime) / 1000;
+      const elapsed = (now - startTime) / 1000;
+      lastTime = now;
+      const px = pointerRef.current.x;
+      const py = pointerRef.current.y;
+      const activeHighlight = highlightRef.current;
+
+      for (let index = 0; index < count; index += 1) {
+        const handle = cardsRef.current[index];
+        const placement = PLACEMENTS[index];
+        if (!handle || !placement) continue;
+
+        const spot = compact ? placement.compact : placement;
+        // Every card smooths the pointer with its own spring, so a quick sweep leaves
+        // them strung out behind one another instead of arriving together. The
+        // springs run on unit-space values (−1…1 across the card's reach, 0…1 near),
+        // never on raw pointer pixels: a spring over a coordinate that starts
+        // offscreen would spend a second travelling in from 10,000px.
+        const stiffness = 34 + index * 9;
+        const damping = 13 + index * 2.5;
+        const settle = { stiffness, damping, mass: 0.6 } as const;
+
+        const centreX = (size.width * spot.x) / 100;
+        const centreY = (size.height * spot.y) / 100;
+        const reach = placement.reach;
+        // The title owns the middle. A card whose home is close to it answers less,
+        // so a lift never grows into the word.
+        const fromTitle = Math.hypot(
+          centreX - size.width / 2,
+          centreY - size.height / 2,
+        );
+        const clearance = clamp((fromTitle - 180) / 260, 0.45, 1);
+        const answer = placement.answer * clearance;
+
+        const rawX = clamp((px - centreX) / reach, -1, 1);
+        const rawY = clamp((py - centreY) / reach, -1, 1);
+        const distance = Math.hypot(px - centreX, py - centreY);
+        const falloff = clamp(1 - distance / reach, 0, 1);
+        // Cubed, not squared: the nearest card wins clearly and the others trail
+        // well behind it, so the field never has two of them shouting at once.
+        const rawNear = falloff * falloff * falloff;
+
+        const nextNx = stepSpring(handle.nx, rawX, settle, dt).state;
+        const nextNy = stepSpring(handle.ny, rawY, settle, dt).state;
+        const nextNear = stepSpring(handle.near, rawNear, settle, dt).state;
+        handle.nx = nextNx;
+        handle.ny = nextNy;
+        handle.near = nextNear;
+
+        // With no pointer (a touch screen, or a reader who has not moved yet) the
+        // field offers one window at a time, so the interaction is discoverable.
+        const offered = activeHighlight === index ? 0.72 : 0;
+        // A focused window comes forward exactly as a hovered one does, so the
+        // keyboard gets the same cue as the pointer.
+        const pull = Math.max(nextNear.value, offered, handle.focused ? 0.8 : 0);
+
+        const rotateY = placement.rotateY + nextNx.value * TILT * answer * nextNear.value;
+        const rotateX = placement.rotateX - nextNy.value * TILT * answer * nextNear.value;
+        const z = placement.depth + LIFT * answer * pull;
+        const nudgeX = nextNx.value * MAGNET * answer * nextNear.value;
+        const nudgeY = nextNy.value * MAGNET * answer * nextNear.value;
+        // The edge lights before the card moves: the approach is legible even when
+        // the pointer is only passing by.
+        const glow = clamp(pull * 1.6, 0, 1);
+        // The invitation belongs to the card that has actually come forward: a card
+        // merely within reach keeps the lit edge and nothing else.
+        const invitation = clamp((glow - 0.62) / (0.92 - 0.62), 0, 1);
+
+        if (handle.drift) {
+          const cycle = elapsed - placement.delay;
+          const phase = cycle > 0 ? (cycle % placement.breath) / placement.breath : 0;
+          const driftY = -placement.lift * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
+          handle.drift.style.transform = `translate3d(0, ${driftY}px, 0)`;
+        }
+        if (handle.button) {
+          handle.button.style.transform = `perspective(1000px) translate3d(${nudgeX}px, ${nudgeY}px, ${z}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) rotateZ(${placement.rotateZ}deg)`;
+        }
+        if (handle.glow) handle.glow.style.opacity = String(glow);
+        if (handle.open) handle.open.style.opacity = String(invitation);
+      }
+
+      rafId = window.requestAnimationFrame(frame);
+    };
+
+    rafId = window.requestAnimationFrame(frame);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [still, compact, projects.length, size.width, size.height]);
 
   return (
     <div ref={stageRef} className="plastic-float-stage">
@@ -316,14 +397,12 @@ export function FloatingProjectCards({
             project={project}
             placement={PLACEMENTS[index]}
             index={index}
-            pointerX={pointerX}
-            pointerY={pointerY}
-            size={size}
             active={isActive}
             reduceMotion={reduceMotion}
             compact={compact}
             onOpen={onOpen}
-            highlight={highlight}
+            register={register}
+            onFocusChange={onFocusChange}
           />
         ))}
       </div>

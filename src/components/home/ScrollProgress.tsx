@@ -1,21 +1,61 @@
 "use client";
-import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 
-import { motion, useSpring } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { useStableReducedMotion } from "@/lib/use-reduced-motion";
+import { stepSpring, type SpringState } from "@/lib/spring-motion";
 
 interface ScrollProgressProps {
   activeIndex: number;
   total: number;
 }
 
+const PROGRESS_SPRING = {
+  stiffness: 90,
+  damping: 22,
+  mass: 1,
+  restDelta: 0.001,
+  restSpeed: 0.001,
+} as const;
+
 export function ScrollProgress({ activeIndex, total }: ScrollProgressProps) {
   const reduceMotion = useStableReducedMotion();
   const progress = total <= 1 ? 0 : activeIndex / (total - 1);
-  const height = useSpring(progress, {
-    stiffness: 90,
-    damping: 22,
-    restDelta: 0.001,
-  });
+  const barRef = useRef<HTMLDivElement>(null);
+  const springRef = useRef<SpringState>({ value: progress, velocity: 0 });
+  const targetRef = useRef(progress);
+
+  useEffect(() => {
+    targetRef.current = progress;
+    if (reduceMotion) return;
+    const bar = barRef.current;
+    if (!bar) return;
+
+    let rafId: number | null = null;
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+      const result = stepSpring(
+        springRef.current,
+        targetRef.current,
+        PROGRESS_SPRING,
+        dt,
+      );
+      springRef.current = result.state;
+      bar.style.transform = `scaleY(${result.state.value})`;
+      if (!result.settled) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = null;
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [progress, reduceMotion]);
 
   if (reduceMotion) {
     return (
@@ -36,9 +76,10 @@ export function ScrollProgress({ activeIndex, total }: ScrollProgressProps) {
       className="absolute right-0 top-0 bottom-0 z-40 w-px bg-foreground/10 pointer-events-none"
       aria-hidden
     >
-      <motion.div
+      <div
+        ref={barRef}
         className="absolute left-0 top-0 w-px bg-foreground origin-top"
-        style={{ scaleY: height, height: "100%" }}
+        style={{ transform: `scaleY(${progress})`, height: "100%" }}
       />
     </div>
   );

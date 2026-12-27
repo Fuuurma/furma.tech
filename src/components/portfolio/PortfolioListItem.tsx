@@ -3,15 +3,13 @@
 import type { CSSProperties, ComponentType } from "react";
 import { useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import type { HomeProject } from "@/lib/home-projects";
 import { portfolioExampleFor } from "@/lib/portfolio-examples";
 import { PROJECT_HERO_MAP } from "@/lib/project-heroes";
 import {
-  expandChildVariants,
-  indexVariants,
-  listRowVariants,
-  previewVisualVariants,
+  expandChildStyle,
+  previewVisualStyle,
+  rowIndexStyle,
 } from "@/components/portfolio/portfolio-list-motion";
 import { cn } from "@/lib/utils";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
@@ -135,13 +133,13 @@ function AnimatedRowContent({
   return (
     <>
       <div className="portfolio-list-page__row-main">
-        <motion.span
+        <span
           className="portfolio-list-page__index"
-          variants={indexVariants}
+          style={rowIndexStyle(expanded)}
           aria-hidden="true"
         >
           {indexLabel}
-        </motion.span>
+        </span>
         <span className="portfolio-list-page__name">{project.name}</span>
         <span className="portfolio-list-page__tags portfolio-list-page__tags--collapsed">
           {project.category}
@@ -172,21 +170,21 @@ function AnimatedRowContent({
 
       <div className="portfolio-list-page__expand" aria-hidden={!expanded}>
         <div className="portfolio-list-page__expand-inner">
-          <motion.div
+          <div
             className="portfolio-list-page__preview"
-            variants={expandChildVariants}
+            style={expandChildStyle(expanded, 0)}
           >
-            <motion.div
+            <div
               className="portfolio-list-page__preview-frame"
-              variants={previewVisualVariants}
+              style={previewVisualStyle(expanded)}
             >
               <PreviewVisual name={project.name} HeroVisual={HeroVisual} />
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
 
-          <motion.div
+          <div
             className="portfolio-list-page__detail"
-            variants={expandChildVariants}
+            style={expandChildStyle(expanded, 1)}
           >
             <div className="portfolio-list-page__detail-meta">
               <span className="plastic-label">{project.category}</span>
@@ -201,7 +199,7 @@ function AnimatedRowContent({
               View project
               <span>→</span>
             </span>
-          </motion.div>
+          </div>
         </div>
       </div>
     </>
@@ -251,19 +249,14 @@ export function PortfolioListItem({
             HeroVisual={HeroVisual}
           />
         ) : (
-          <motion.div
-            className="portfolio-list-page__row-body"
-            initial="rest"
-            animate={expanded ? "hover" : "rest"}
-            variants={listRowVariants}
-          >
+          <div className="portfolio-list-page__row-body">
             <AnimatedRowContent
               project={project}
               index={index}
               expanded={expanded}
               HeroVisual={HeroVisual}
             />
-          </motion.div>
+          </div>
         )}
       </Link>
       {example || project.live ? (

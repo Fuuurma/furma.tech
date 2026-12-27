@@ -183,3 +183,8 @@ test("editing, menu and activation ownership still guard the key path", () => {
   assert.match(keyHandler, /e\.key === "Home"/);
   assert.match(keyHandler, /e\.key === "End"/);
 });
+
+test("the scroll hook uses the stable local reduced-motion hook without framer-motion", () => {
+  assert.doesNotMatch(hook, /from\s+["']framer-motion["']/);
+  assert.match(hook, /useStableReducedMotion\(\)/);
+});
