@@ -23,6 +23,7 @@ import {
   type ContactSubmission,
 } from "./contact-provider";
 import { reportContactFailure } from "./contact-failure-signal";
+import { resolveCallerOrigin } from "./caller-origin";
 
 interface ServerActionResponse<T = unknown> {
   success: boolean;
@@ -58,16 +59,9 @@ function rateLimitIdentifier(formData: FormData): string {
   return email || "anonymous";
 }
 
-/**
- * The network-origin scope. Behind the reverse proxy the client IP arrives
- * in x-forwarded-for (first hop) or x-real-ip; anything else shares one
- * "anonymous" bucket, which still bounds rotation from unproxied callers.
- */
 async function callerScope(): Promise<string> {
   const h = await headers();
-  const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || h.get("x-real-ip")?.trim() || "";
-  return ip || "anonymous";
+  return resolveCallerOrigin(h);
 }
 
 /**
