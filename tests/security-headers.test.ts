@@ -11,8 +11,11 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import pathToRegexpModule from "next/dist/compiled/path-to-regexp/index.js";
 import nextConfig from "../next.config.ts";
 import { SECURITY_HEADERS } from "../src/lib/security-headers.ts";
+
+const { pathToRegexp } = pathToRegexpModule;
 
 const byKey = new Map(SECURITY_HEADERS.map((h) => [h.key, h.value]));
 
@@ -55,8 +58,8 @@ test("MIME sniffing is off and referrer leakage is bounded", () => {
 
 test("showcase media responses carry a bounded one-day cache and all security headers", async () => {
   const rules = await nextConfig.headers();
-  const showcase = rules.find((rule) => rule.source === "/showcase/:path*");
-  assert.ok(showcase, "missing /showcase/:path* header rule");
+  const showcase = rules.find((rule) => rule.source === "/showcase/:file.:ext(mp4|jpg)");
+  assert.ok(showcase, "missing /showcase media header rule");
 
   const showcaseHeaders = new Map(showcase.headers.map((header) => [header.key, header.value]));
   assert.equal(showcaseHeaders.get("Cache-Control"), "public, max-age=86400");
@@ -67,5 +70,27 @@ test("showcase media responses carry a bounded one-day cache and all security he
       value,
       `showcase media missing security header ${key}`,
     );
+  }
+});
+
+test("the showcase cache rule covers media files, never the /showcase page", async () => {
+  const rules = await nextConfig.headers();
+  const showcase = rules.find((rule) => rule.source.startsWith("/showcase"));
+  assert.ok(showcase, "missing /showcase header rule");
+
+  const match = pathToRegexp(showcase.source, [], {
+    delimiter: "/",
+    sensitive: false,
+    strict: true,
+  });
+
+  assert.equal(match.test("/showcase"), false, "the /showcase page must keep its default cache header");
+  assert.equal(match.test("/showcase/"), false);
+  assert.equal(match.test("/showcase/notes"), false);
+  assert.equal(match.test("/showcase/notes.html"), false);
+
+  for (const slug of ["tictactoe", "qart", "puta-renfe"]) {
+    assert.equal(match.test(`/showcase/${slug}.mp4`), true, `missing cache for ${slug}.mp4`);
+    assert.equal(match.test(`/showcase/${slug}.jpg`), true, `missing cache for ${slug}.jpg`);
   }
 });
