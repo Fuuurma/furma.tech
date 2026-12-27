@@ -339,5 +339,10 @@ test("the discard button shows only while a draft exists", () => {
 
 test("no new analytics event is added for the draft", () => {
   const calls = [...home.matchAll(/trackEvent\("([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(calls.sort(), ["contact_form_submit", "contact_letter_seeded"]);
+  assert.deepEqual(calls.sort(), [
+    "contact_form_submit",
+    "contact_letter_seeded",
+    "home_entry_action",
+    "home_entry_action",
+  ]);
 });

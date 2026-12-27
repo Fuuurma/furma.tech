@@ -408,8 +408,13 @@ test("the letter wires insert, clear, editable text and clear copy without stora
     [...homeSource.matchAll(/trackEvent\("([^"]+)"/g)]
       .map((match) => match[1] ?? "")
       .sort(),
-    ["contact_form_submit", "contact_letter_seeded"],
-    "the letter may report only its two contact events",
+    [
+      "contact_form_submit",
+      "contact_letter_seeded",
+      "home_entry_action",
+      "home_entry_action",
+    ],
+    "the letter may report only its two contact events and the entry actions",
   );
   assert.match(homeSource, /contactDraftMailto\(draft\)/);
   assert.match(homeSource, /<ContactCopyActions/);

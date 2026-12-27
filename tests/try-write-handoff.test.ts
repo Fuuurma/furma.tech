@@ -509,8 +509,13 @@ test("the handoff adds no delivery, persistence, analytics or autocomplete", () 
     [...home.matchAll(/trackEvent\("([^"]+)"/g)]
       .map((match) => match[1] ?? "")
       .sort(),
-    ["contact_form_submit", "contact_letter_seeded"],
-    "the letter may report only its two contact events",
+    [
+      "contact_form_submit",
+      "contact_letter_seeded",
+      "home_entry_action",
+      "home_entry_action",
+    ],
+    "the letter may report only its two contact events and the entry actions",
   );
   assert.doesNotMatch(examples, /trackEvent/);
   assert.doesNotMatch(home, /fetch\(|requestSubmit|\.submit\(/);

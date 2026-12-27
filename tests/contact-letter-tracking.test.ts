@@ -173,7 +173,12 @@ test("no event carries the letter's text, address or provider receipt", () => {
     calls
       .map((call) => call.match(/trackEvent\("([^"]+)"/)?.[1] ?? "")
       .sort(),
-    ["contact_form_submit", "contact_letter_seeded"],
+    [
+      "contact_form_submit",
+      "contact_letter_seeded",
+      "home_entry_action",
+      "home_entry_action",
+    ],
   );
   for (const call of calls) {
     assert.doesNotMatch(
