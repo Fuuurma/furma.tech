@@ -169,6 +169,16 @@ test("Home tour slide labels the artwork as a concept visual", () => {
   assert.match(projectSlide, /Concept visual/);
 });
 
+test("Home tour slide renders the real poster image when a showcase film exists", () => {
+  assert.match(projectSlide, /getShowcaseFilm/);
+  assert.match(projectSlide, /film\.poster/);
+  assert.match(projectSlide, /film\.summary/);
+  assert.match(projectSlide, /loading="lazy"/);
+  assert.match(projectSlide, /decoding="async"/);
+  assert.match(projectSlide, /object-cover/);
+  assert.match(projectSlide, /Product preview/);
+});
+
 test("Portfolio list preview labels the artwork as a concept visual", () => {
   assert.match(listItem, /Concept visual/);
 });
