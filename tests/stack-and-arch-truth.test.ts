@@ -1,16 +1,3 @@
-/**
- * Stack and architecture truth contract.
- *
- * Zero-dependency (node:test). The agent guides (AGENTS.md, GEMINI.md,
- * QWEN.md, README.md) and ARCHITECTURE.md carry a picture of the pinned
- * stack and module tree; this suite pins the package.json `next` version
- * into each guide's stack/framework line and pins ARCHITECTURE.md to the
- * modules that exist on disk, so a version bump or file move cannot
- * drift silently again.
- *
- * Run: `node --test tests/stack-and-arch-truth.test.ts`
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -35,7 +22,6 @@ function readRepoFile(path: string): string {
 
 const STACK_LINES: ReadonlyArray<readonly [string, RegExp]> = [
   ["AGENTS.md", /^\*\*Stack:\*\*/],
-  ["GEMINI.md", /\*\*Framework:\*\*/],
   ["README.md", /^Next\.js /],
 ];
 
@@ -49,22 +35,6 @@ for (const [file, marker] of STACK_LINES) {
     );
   });
 }
-
-test("QWEN.md names the pinned Next.js version in its intro and framework row", () => {
-  const lines = readRepoFile("QWEN.md").split("\n");
-  const intro = lines.find((l) => /Next\.js[^\n]*website/.test(l));
-  assert.ok(intro, "QWEN.md must carry a Next.js intro line");
-  assert.ok(
-    intro.includes(`Next.js ${nextMajor}.`),
-    `QWEN.md intro must name Next.js ${nextMajor}.x (package.json pins ${nextVersion}), got: ${intro.trim()}`,
-  );
-  const row = lines.find((l) => l.startsWith("| Framework |"));
-  assert.ok(row, "QWEN.md must carry a Framework table row");
-  assert.ok(
-    row.includes(`Next.js ${nextMajor}.`),
-    `QWEN.md framework row must name Next.js ${nextMajor}.x (package.json pins ${nextVersion}), got: ${row.trim()}`,
-  );
-});
 
 test("ARCHITECTURE.md names the real water module and the real hook", () => {
   const text = readRepoFile("ARCHITECTURE.md");

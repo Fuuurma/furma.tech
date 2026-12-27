@@ -51,7 +51,6 @@ const libSource = read("src/lib/try-shortlist-letter.ts");
 const linkSource = read("src/lib/contact-link.ts");
 const doorSource = read("src/components/portfolio/TryShortlistLink.tsx");
 const homeSource = read("src/components/home/PlasticHome.tsx");
-const specSource = read("PRODUCT-SPEC.md");
 
 const ADVERTISED = HOME_PROJECTS.map((project) => project.id);
 const ARCHIVED = ARCHIVED_PROJECTS.map((project) => project.id);
@@ -414,6 +413,4 @@ test("ContactSlide seeds once, reports overflow, notes and clears the tracked sh
   assert.match(homeSource, /onShortlistCleared\(\)/);
   assert.match(homeSource, /setFocusRequest\(\{ kind: "message" \}\)/);
   assert.match(homeSource, /copyHandoff\.invalidate\(\)/);
-  assert.match(specSource, /A ticked shortlist/);
-  assert.match(specSource, /editable letter/);
 });

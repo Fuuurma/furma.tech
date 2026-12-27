@@ -11,7 +11,7 @@
 
 ## Stack
 
-Next.js 16.4.6 (App Router) | React 19.2 | TypeScript (strict) | Tailwind CSS v4 | Zod | Base UI | Lucide
+Next.js 16.5 (App Router) | React 19.2 | TypeScript (strict) | Tailwind CSS v4 | Zod | Base UI | Lucide
 
 ---
 
@@ -33,7 +33,7 @@ Open [http://127.0.0.1:3080](http://127.0.0.1:3080)
 | `pnpm dev` | Start dev server (Turbopack enabled) |
 | `pnpm build` | Production build |
 | `pnpm start` | Start production server |
-| `pnpm lint` | ESLint check |
+| `pnpm lint` | Comment ratchet, then ESLint |
 | `pnpm test` | node:test contract suites in `tests/` |
 | `pnpm test:smoke` | Runtime smoke gate (needs `pnpm start` on :3080) |
 
@@ -127,38 +127,6 @@ get the rate-limit copy, not a submission.
 
 ---
 
-## Project Structure
-
-```
-src/
-├── app/                    # App Router pages
-│   ├── layout.tsx         # Root layout (fonts, theme, metadata)
-│   ├── globals.css         # Tailwind v4 config + CSS variables
-│   └── [route]/page.tsx   # Route pages
-├── components/
-│   ├── ui/                # Primitive UI components
-│   └── *.tsx              # Shared components
-├── lib/
-│   ├── utils.ts           # cn() utility
-│   ├── metadata.ts        # SEO metadata
-│   ├── schemas.ts         # Zod validation
-│   └── server-actions.ts # Server actions
-└── hooks/                # Custom React hooks
-```
-
----
-
-## Design System
-
-- **Colors**: Semantic CSS variables (`--color-primary`, `--color-secondary`, etc.) + grey scale (`--color-grey-50` through `--color-grey-900`)
-- **Fonts**: Instrument Sans (sans), Cormorant (serif), JetBrains Mono (mono)
-- **Animations**: `.animate-fade-up`, `.animate-ticker`, `.reveal` (scroll-triggered)
-- **Effects**: `.glass`, `.hover-lift`, `.card-hover`
-
-See `AGENTS.md` for full guidelines.
-
----
-
 ## Key Pages
 
 | Route | Description |
@@ -172,6 +140,15 @@ See `AGENTS.md` for full guidelines.
 | `/v2` | Alternate "Workshop" UI concept (noindex) |
 
 Contact lives on the home experience at `/#contact`.
+
+---
+
+## Documentation
+
+- [AGENTS.md](AGENTS.md): working in the code: map, commands, rules
+- [PRODUCT-SPEC.md](PRODUCT-SPEC.md): who the site is for and what it must prove
+- [DESIGN.md](DESIGN.md): the visual contract
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the parts fit
 
 ---
 

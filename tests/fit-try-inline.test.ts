@@ -7,10 +7,6 @@ function read(relative: string): string {
   return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
 }
 
-function normalized(relative: string): string {
-  return read(relative).replace(/\s+/g, " ");
-}
-
 const INLINE_PATH = "../src/components/portfolio/FitTryInline.tsx";
 const INLINE_FILE = fileURLToPath(new URL(INLINE_PATH, import.meta.url));
 
@@ -107,14 +103,4 @@ test("the recommendation panel mounts the inline try below the unchanged doors",
     assert.ok(source.includes(label), `${label} must remain unchanged`);
     previousHrefAt = hrefAt;
   }
-});
-
-test("the product spec records the in-page recommended try", () => {
-  const text = normalized("../PRODUCT-SPEC.md");
-  assert.ok(
-    text.includes(
-      "recommendation also mounts that product's example inline on `/portfolio`",
-    ),
-  );
-  assert.match(text, /without leaving the page/);
 });

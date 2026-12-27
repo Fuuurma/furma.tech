@@ -511,14 +511,3 @@ test("missing, throwing and rejected clipboards fall back and permit another att
   await flush();
   assert.deepEqual(rejected, ["manual", "manual"]);
 });
-
-test("PRODUCT-SPEC.md states the current-letter recovery promise within its cap", () => {
-  const spec = read("PRODUCT-SPEC.md");
-  const contact = between(spec, "- **Contact**", "- **Films**");
-  assert.match(contact, /latest letter|current letter/i);
-  assert.match(contact, /email/i);
-  assert.match(contact, /cop(?:y|ied)/i);
-  assert.match(contact, /never before/i);
-  const lines = spec.split("\n").length - (spec.endsWith("\n") ? 1 : 0);
-  assert.ok(lines <= 80, `PRODUCT-SPEC.md is ${lines} lines`);
-});

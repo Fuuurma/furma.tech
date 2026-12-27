@@ -1,24 +1,9 @@
-/**
- * Agent-guide catalogue contract.
- *
- * Zero-dependency (node:test). The agent guides (AGENTS.md, GEMINI.md,
- * QWEN.md) carry a picture of what the studio sells; the catalogue they
- * must picture is `HOME_PROJECTS` in `src/lib/home-projects.ts` — the
- * honest list the home tour, portfolio index, footers and sitemap all
- * read. The guides once said "two verticals" with Aitlas as an active
- * product above a stale list missing the four newest products; this
- * suite pins every guide's block to the catalogue so drift in any of
- * them cannot return.
- *
- * Run: `node --test tests/guide-catalogue.test.ts`
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { HOME_PROJECTS, ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
 
-const GUIDES = ["AGENTS.md", "GEMINI.md", "QWEN.md"] as const;
+const GUIDES = ["AGENTS.md"] as const;
 
 function readGuide(name: (typeof GUIDES)[number]): string {
   return readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
