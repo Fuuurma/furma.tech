@@ -226,7 +226,7 @@ export function TryPacket() {
               />
               <span className="min-w-0">
                 {project.name}
-                <span className="text-foreground/50">
+                <span className="text-foreground/60">
                   {" — "}
                   {project.status}
                 </span>

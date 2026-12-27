@@ -191,6 +191,31 @@ function headingPositions(markdown: string): number[] {
   );
 }
 
+const THEME_INK_FLOOR = 60;
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function themeInkShare(classAttr: string | undefined): number | null {
+  if (!classAttr) return null;
+  const tokens = classAttr.split(/\s+/);
+  let share: number | null = null;
+  for (const token of tokens) {
+    const colour = /^text-foreground(?:\/(\d+))?$/.exec(token);
+    if (colour) share = colour[1] === undefined ? 100 : Number(colour[1]);
+  }
+  if (share === null) return null;
+  for (const token of tokens) {
+    const fade = /^opacity-(\d+)$/.exec(token);
+    if (fade) {
+      share *= Number(fade[1]) / 100;
+      break;
+    }
+  }
+  return share;
+}
+
 const PACKET_ORIGIN = "https://packet.example.com";
 
 test("the builder emits every selected product in catalogue order with its doors", async () => {
@@ -366,6 +391,47 @@ test("the rendered picker lists six checkboxes and gates the download", async ()
   assert.ok(button, "the download button must render");
   assert.match(button[0], /disabled/, "nothing selected means disabled");
   assert.match(button[0], /type="button"/);
+});
+
+test("the status suffixes clear the contrast floor and stay subordinate to the names", async () => {
+  const { components } = await modules();
+  const markup = renderToStaticMarkup(createElement(components.TryPacket));
+  const rows = markup.split("<li").slice(1);
+  assert.equal(
+    rows.length,
+    HOME_PROJECTS.length,
+    "one row per advertised product",
+  );
+  const failures: string[] = [];
+  for (const project of HOME_PROJECTS) {
+    const row = rows.find(
+      (chunk) => chunk.includes(project.name) && chunk.includes(project.status),
+    );
+    assert.ok(row, `the picker renders a row for ${project.name}`);
+    const nameInk =
+      themeInkShare(/<label[^>]*class="([^"]*)"/.exec(row)?.[1]) ?? 100;
+    const suffixInk =
+      themeInkShare(
+        new RegExp(
+          `<span[^>]*class="([^"]*)"[^>]*>\\s*—\\s*${escapeRegExp(project.status)}\\s*</span>`,
+        ).exec(row)?.[1],
+      ) ?? nameInk;
+    if (suffixInk < THEME_INK_FLOOR) {
+      failures.push(
+        `${project.name} status paints at ${suffixInk}% of the foreground — the floor is ${THEME_INK_FLOOR}%`,
+      );
+    }
+    if (suffixInk >= nameInk) {
+      failures.push(
+        `${project.name} status paints at ${suffixInk}%, not quieter than the name at ${nameInk}%`,
+      );
+    }
+  }
+  assert.deepEqual(
+    failures,
+    [],
+    "status suffixes break the contrast contract:\n  " + failures.join("\n  "),
+  );
 });
 
 test("PortfolioListView mounts TryPacket below the catalogue list", () => {
