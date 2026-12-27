@@ -1,4 +1,3 @@
-import { EvaluationRoom } from "@/components/portfolio/EvaluationRoom";
 import { PortfolioListView } from "@/components/portfolio/PortfolioListView";
 import type { Metadata } from "next";
 import { getOgImageUrl } from "@/lib/metadata";
@@ -37,10 +36,5 @@ export const metadata: Metadata = {
 };
 
 export default function PortfolioPage() {
-  return (
-    <>
-      <EvaluationRoom />
-      <PortfolioListView />
-    </>
-  );
+  return <PortfolioListView />;
 }

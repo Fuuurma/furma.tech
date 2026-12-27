@@ -12,7 +12,7 @@ const PAGE_PATH = "../src/app/portfolio/page.tsx";
 const ROOM_FILE = fileURLToPath(new URL(ROOM_PATH, import.meta.url));
 const PAGE_FILE = fileURLToPath(new URL(PAGE_PATH, import.meta.url));
 
-test("the portfolio page mounts the client EvaluationRoom", () => {
+test("the portfolio page renders the portfolio list without the evaluation room", () => {
   assert.ok(existsSync(ROOM_FILE), "src/components/portfolio/EvaluationRoom.tsx must exist");
   assert.ok(existsSync(PAGE_FILE), "src/app/portfolio/page.tsx must exist");
   const room = read(ROOM_PATH);
@@ -20,9 +20,14 @@ test("the portfolio page mounts the client EvaluationRoom", () => {
   assert.match(room, /^"use client";/m);
   assert.match(
     page,
-    /import\s*\{\s*EvaluationRoom\s*\}\s*from\s*["']@\/components\/portfolio\/EvaluationRoom["']/,
+    /import\s*\{\s*PortfolioListView\s*\}\s*from\s*["']@\/components\/portfolio\/PortfolioListView["']/,
   );
-  assert.match(page, /<EvaluationRoom\s*\/>/);
+  assert.match(page, /<PortfolioListView\s*\/>/);
+  assert.doesNotMatch(
+    page,
+    /import\s*\{?\s*EvaluationRoom\s*\}?\s*from\s*["']@\/components\/portfolio\/EvaluationRoom["']/,
+  );
+  assert.doesNotMatch(page, /<EvaluationRoom\b/);
 });
 
 test("the room opens only through decodeEvaluationRoom on the location hash", () => {
