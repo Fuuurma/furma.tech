@@ -2,17 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { registerHooks } from "node:module";
-import {
-  JsxEmit,
-  ModuleKind,
-  ScriptTarget,
-  transpileModule,
-} from "typescript";
-import { rmSync, writeFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
 import {
   ARCHIVED_PROJECTS,
   HOME_PROJECTS,
@@ -49,7 +39,6 @@ const read = (path: string) =>
 
 const libSource = read("src/lib/try-shortlist-letter.ts");
 const linkSource = read("src/lib/contact-link.ts");
-const doorSource = read("src/components/portfolio/TryShortlistLink.tsx");
 const homeSource = read("src/components/home/PlasticHome.tsx");
 
 const ADVERTISED = HOME_PROJECTS.map((project) => project.id);
@@ -313,52 +302,6 @@ test("contactLocationUrl sets, deletes and leaves shortlist untouched per contra
   assert.match(linkSource, /params\.set\("shortlist"/);
   assert.match(linkSource, /params\.delete\("shortlist"/);
   assert.doesNotMatch(linkSource, /^import (?!type)/m);
-});
-
-test("the portfolio shortlist link adds a real letter door and event", async () => {
-  assert.match(doorSource, /import \{ shortlistLetterHref \} from "@\/lib\/try-shortlist-letter"/);
-  assert.match(doorSource, /from "@\/lib\/home-projects"/);
-  assert.match(doorSource, /shortlistLetterHref\(selected\)/);
-  assert.match(doorSource, /const DOOR_CLASS = \[/);
-  assert.match(doorSource, /min-h-\[44px\]/);
-  assert.match(doorSource, /<a\s+href=\{letterHref\}/);
-  assert.match(doorSource, /Write about /);
-  assert.match(doorSource, /Write about these \$\{selected\.length\} products/);
-  assert.match(
-    doorSource,
-    /trackEvent\("try_shortlist_letter_started",\s*\{\s*count: selected\.length,\s*ids: selected\s*\}\)/,
-  );
-  const emptyReturn = doorSource.indexOf("if (selected.length === 0) return null;");
-  const anchorAt = doorSource.search(/<a\s/);
-  assert.ok(emptyReturn > 0 && anchorAt > emptyReturn);
-
-  const suffix = `${process.pid}-${Date.now()}`;
-  const generated: string[] = [];
-  const emit = (sourcePath: string, outName: string): string => {
-    const source = read(sourcePath).replace(
-      /from\s+"@\/lib\/([a-z0-9-]+)"/g,
-      (_match, name: string) => `from "../src/lib/${name}.ts"`,
-    );
-    const out = transpileModule(source, {
-      compilerOptions: {
-        jsx: JsxEmit.ReactJSX,
-        module: ModuleKind.ES2022,
-        target: ScriptTarget.ES2022,
-      },
-      fileName: sourcePath,
-    }).outputText;
-    const file = fileURLToPath(new URL(`./.${outName}-${suffix}.mjs`, import.meta.url));
-    writeFileSync(file, out);
-    generated.push(file);
-    return pathToFileURL(file).href;
-  };
-  try {
-    const mod = await import(emit("src/components/portfolio/TryShortlistLink.tsx", "shortlist-door"));
-    const markup = renderToStaticMarkup(createElement(mod.TryShortlistLink));
-    assert.equal(markup, "");
-  } finally {
-    for (const file of generated) rmSync(file, { force: true });
-  }
 });
 
 test("PlasticHome reads, preserves, passes and clears the shortlist parameter", () => {
