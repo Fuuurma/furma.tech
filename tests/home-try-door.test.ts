@@ -63,6 +63,13 @@ export default function Link({ href, children, ...rest }) {
 }
 `;
 
+const IMAGE_STUB = `
+import { createElement } from "react";
+export default function Image(props) {
+  return createElement("img", props);
+}
+`;
+
 const MOTION_STUB = `
 import { createElement } from "react";
 export function ParallaxFrame({ children, className }) {
@@ -95,6 +102,7 @@ let loaded: Promise<{ slide: SlideModule; examples: ExamplesLib }> | undefined;
 function modules(): Promise<{ slide: SlideModule; examples: ExamplesLib }> {
   loaded ??= (async () => {
     const link = writeModule("link", LINK_STUB);
+    const image = writeModule("image", IMAGE_STUB);
     const motion = writeModule("motion", MOTION_STUB);
     const utils = writeModule("utils", UTILS_STUB);
     const examples = writeModule(
@@ -111,6 +119,7 @@ function modules(): Promise<{ slide: SlideModule; examples: ExamplesLib }> {
       "slide",
       transpile(
         read("../src/components/home/PlasticProjectSlide.tsx")
+          .replace(/from\s+"next\/image"/, `from "${image}"`)
           .replace(/from\s+"next\/link"/, `from "${link}"`)
           .replace(
             /from\s+"@\/components\/motion\/ParallaxFrame"/,
@@ -127,6 +136,10 @@ function modules(): Promise<{ slide: SlideModule; examples: ExamplesLib }> {
           .replace(
             /from\s+"@\/lib\/portfolio-examples"/,
             `from "${examples}"`,
+          )
+          .replace(
+            /from\s+"@\/lib\/showcase-films"/,
+            'from "../src/lib/showcase-films.ts"',
           )
           .replace(/from\s+"@\/lib\/utils"/, `from "${utils}"`),
         "PlasticProjectSlide.tsx",
