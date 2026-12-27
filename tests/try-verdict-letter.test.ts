@@ -35,17 +35,18 @@ registerHooks({
 });
 
 const {
+  insertVerdictIntoMessage,
   parseVerdictCode,
   verdictCodeFor,
   verdictCodeFromContactHash,
   verdictLetterHref,
   verdictParagraphFor,
 } = await import("../src/lib/try-verdict-letter.ts");
-const { CONTACT_MESSAGE_LIMIT, insertBriefIntoMessage } = await import(
+const { CONTACT_MESSAGE_LIMIT } = await import(
   "../src/lib/try-letter-brief.ts"
 );
 const { evaluateOwnArrival } = await import("../src/lib/renfe-own-times.ts");
-const { tryLetterBriefHref } = await import("../src/lib/try-takeaway.ts");
+const { briefFor, tryLetterBriefHref } = await import("../src/lib/try-takeaway.ts");
 const { TRACKED_EVENTS } = await import("../src/lib/track-event.ts");
 
 const EXPECTED_PARAGRAPHS = {
@@ -109,6 +110,9 @@ test("unknown, oversized, duplicate-shaped and free-text codes are rejected", ()
     "putarenfe",
     "putarenfe:",
     "putarenfe:delayed",
+    "putarenfe:constructor",
+    "putarenfe:__proto__",
+    "constructor:name",
     "putarenfe:late:again",
     "putarenfe:on_time",
     "putarenfe:ON-TIME",
@@ -152,27 +156,17 @@ test("the verdict paragraph inserts exactly once and overflow leaves the letter 
   const paragraph = verdictParagraphFor("putarenfe", "late");
   assert.ok(paragraph);
   const ownWords = "I want to ask about the measurement work.";
-  const inserted = insertBriefIntoMessage(ownWords, paragraph);
-  assert.equal(inserted.overflow, false);
+  const inserted = insertVerdictIntoMessage(ownWords, "putarenfe:late");
+  assert.equal(inserted.verdictOverflow, false);
   assert.equal(inserted.message, `${ownWords}\n\n${paragraph}`);
-  const reapplied = insertBriefIntoMessage(inserted.message, paragraph);
-  assert.equal(reapplied.message, inserted.message);
-  assert.equal(reapplied.overflow, false);
-  assert.equal(
-    reapplied.message.split(paragraph).length - 1,
-    1,
-    "reapplying the verdict must not duplicate its paragraph",
-  );
+  const reapplied = insertVerdictIntoMessage(inserted.message, "putarenfe:late");
+  assert.deepEqual(reapplied, inserted);
 
   const full = "x".repeat(CONTACT_MESSAGE_LIMIT);
-  const overflow = insertBriefIntoMessage(full, paragraph);
-  assert.deepEqual(overflow, {
-    message: full,
-    span: null,
-    overflow: true,
-  });
+  const overflow = insertVerdictIntoMessage(full, "putarenfe:late");
+  assert.equal(overflow.message, full);
+  assert.equal(overflow.verdictOverflow, true);
 });
-
 
 test("the contact fragment exposes exactly one valid verdict code and rejects malformed carriers", () => {
   assert.equal(
@@ -238,16 +232,18 @@ test("an invalid or absent verdict fragment leaves an existing letter byte-ident
     "putarenfe:late:extra",
     `putarenfe:late${"x".repeat(51)}`,
   ]) {
-    const parsed = parseVerdictCode(raw);
-    assert.equal(parsed, null, String(raw));
-    const paragraph = parsed
-      ? verdictParagraphFor(parsed.productId, parsed.kind)
-      : null;
-    const next = paragraph
-      ? insertBriefIntoMessage(message, paragraph).message
-      : message;
-    assert.equal(next, message);
+    assert.equal(insertVerdictIntoMessage(message, raw).message, message);
   }
+});
+
+test("a restored draft keeps the fitting Renfe brief and reports the rejected verdict", () => {
+  const draft = "x".repeat(1800);
+  const brief = briefFor("putarenfe");
+  assert.ok(brief);
+  const result = insertVerdictIntoMessage(draft, "putarenfe:late", brief);
+  assert.equal(result.message, `${draft}\n\n${brief}`);
+  assert.equal(result.briefOverflow, false);
+  assert.equal(result.verdictOverflow, true);
 });
 
 function read(relative: string): string {

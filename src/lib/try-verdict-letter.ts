@@ -1,3 +1,5 @@
+import { insertBriefIntoMessage } from "./try-letter-brief";
+
 const MAX_VERDICT_CODE_LENGTH = 64;
 const CONTACT_HREF = "/#contact";
 const CONTACT_ANCHOR = "#contact";
@@ -24,9 +26,10 @@ export function verdictParagraphFor(
   productId: string,
   kind: string,
 ): string | null {
+  if (!Object.hasOwn(VERDICT_PARAGRAPHS, productId)) return null;
   const product =
     VERDICT_PARAGRAPHS[productId as keyof typeof VERDICT_PARAGRAPHS];
-  if (!product) return null;
+  if (!Object.hasOwn(product, kind)) return null;
   return product[kind as keyof typeof product] ?? null;
 }
 
@@ -82,4 +85,20 @@ export function verdictLetterHref(
   }
   const separator = baseHref.includes("?") ? "&" : "?";
   return `${baseHref}${separator}verdict=${code}`;
+}
+
+export function insertVerdictIntoMessage(
+  message: string,
+  code: string | undefined,
+  brief?: string | null,
+) {
+  const parsed = parseVerdictCode(code);
+  const paragraph = parsed && verdictParagraphFor(parsed.productId, parsed.kind);
+  const first = insertBriefIntoMessage(message, brief ?? "");
+  const verdict = insertBriefIntoMessage(first.message, paragraph ?? "");
+  return {
+    message: verdict.message,
+    briefOverflow: first.overflow,
+    verdictOverflow: verdict.overflow,
+  };
 }

@@ -42,9 +42,8 @@ import {
   tryLetterBriefInsert,
 } from "@/lib/try-letter-brief";
 import {
-  parseVerdictCode,
+  insertVerdictIntoMessage,
   verdictCodeFromContactHash,
-  verdictParagraphFor,
 } from "@/lib/try-verdict-letter";
 import { encodeShortlistHash } from "@/lib/try-shortlist";
 import {
@@ -618,106 +617,73 @@ function ContactSlide({
     setCopyState({ kind: "idle" });
   }
 
+  const incomingShortlist = composeShortlistLetter(shortlist);
+  const shortlistKey = incomingShortlist ?? "";
+  let nextLetter = letter;
   if (draftReady && seenRestoredDraft !== restoredDraft) {
     setSeenRestoredDraft(restoredDraft);
     if (restoredDraft) {
-      setLetter((current) => ({
+      const current = letter;
+      nextLetter = {
         name: current.name ? current.name : restoredDraft.name,
         email: current.email ? current.email : restoredDraft.email,
         message: current.message ? current.message : restoredDraft.message,
-      }));
+      };
     }
     setDraftApplied(true);
   }
 
-  if (seenBriefId !== briefId) {
-    setSeenBriefId(briefId);
-    const id = briefId;
-    const insert = id ? tryLetterBriefInsert(id) : null;
-    if (!id || !insert) {
-      setBriefView(null);
-    } else {
-      const result = insertBriefIntoMessage(letter.message, insert);
-      setBriefView({ id, overflow: result.overflow });
-      if (result.message !== letter.message) {
-        setLetter((current) => {
-          const applied = insertBriefIntoMessage(current.message, insert);
-          return applied.message === current.message
-            ? current
-            : { ...current, message: applied.message };
-        });
-        setFieldErrors((current) => {
-          if (!current.message) return current;
-          const next = { ...current };
-          delete next.message;
-          return next;
-        });
-        copyHandoff.invalidate();
-        setCopyState({ kind: "idle" });
+  function applyInserts(letter: ContactLetter) {
+    let message = letter.message;
+    const briefChanged = seenBriefId !== briefId;
+    const insert = briefChanged && briefId ? tryLetterBriefInsert(briefId) : null;
+    if (seenVerdictCode !== verdictCode) {
+      setSeenVerdictCode(verdictCode);
+      const result = insertVerdictIntoMessage(message, verdictCode, insert);
+      message = result.message;
+      setVerdictOverflow(result.verdictOverflow);
+      if (briefChanged) {
+        setSeenBriefId(briefId);
+        setBriefView(briefId && insert ? { id: briefId, overflow: result.briefOverflow } : null);
+      }
+    } else if (seenBriefId !== briefId) {
+      setSeenBriefId(briefId);
+      if (briefId && insert) {
+        const result = insertBriefIntoMessage(letter.message, insert);
+        setBriefView({ id: briefId, overflow: result.overflow });
+        message = result.message;
+      } else {
+        setBriefView(null);
       }
     }
+    return message === letter.message ? letter : { ...letter, message };
   }
-  if (seenVerdictCode !== verdictCode) {
-    setSeenVerdictCode(verdictCode);
-    const parsed = verdictCode ? parseVerdictCode(verdictCode) : null;
-    const insert = parsed
-      ? verdictParagraphFor(parsed.productId, parsed.kind)
-      : null;
-    if (!verdictCode || !parsed || !insert) {
-      setVerdictOverflow(false);
-    } else {
-      const result = insertBriefIntoMessage(letter.message, insert);
-      setVerdictOverflow(result.overflow);
-      if (result.message !== letter.message) {
-        setLetter((current) => {
-          const applied = insertBriefIntoMessage(current.message, insert);
-          return applied.message === current.message
-            ? current
-            : { ...current, message: applied.message };
-        });
-        setFieldErrors((current) => {
-          if (!current.message) return current;
-          const next = { ...current };
-          delete next.message;
-          return next;
-        });
-        copyHandoff.invalidate();
-        setCopyState({ kind: "idle" });
+
+  function applyShortlist(letter: ContactLetter) {
+    if (seenShortlist !== shortlistKey) {
+      setSeenShortlist(shortlistKey);
+      if (!incomingShortlist) {
+        setShortlistView(null);
+      } else {
+        const result = insertBriefIntoMessage(letter.message, incomingShortlist);
+        setShortlistView({ insert: incomingShortlist, overflow: result.overflow });
+        if (result.message !== letter.message) return { ...letter, message: result.message };
       }
     }
+    return letter;
+  }
+
+  const seeded = applyShortlist(applyInserts(nextLetter));
+  if (seeded !== letter) setLetter(seeded);
+  if (seeded !== nextLetter) {
+    clearFieldError("message");
+    invalidateCopy();
   }
 
   const activeInsert = briefView ? tryLetterBriefInsert(briefView.id) : null;
   const briefSpan = activeInsert
     ? briefSpanInMessage(letter.message, activeInsert)
     : null;
-  const incomingShortlist = composeShortlistLetter(shortlist);
-  const shortlistKey = incomingShortlist ?? "";
-  if (seenShortlist !== shortlistKey) {
-    setSeenShortlist(shortlistKey);
-    if (!incomingShortlist) {
-      setShortlistView(null);
-    } else {
-      const result = insertBriefIntoMessage(letter.message, incomingShortlist);
-      setShortlistView({ insert: incomingShortlist, overflow: result.overflow });
-      if (result.message !== letter.message) {
-        setLetter((current) => {
-          const applied = insertBriefIntoMessage(current.message, incomingShortlist);
-          return applied.message === current.message
-            ? current
-            : { ...current, message: applied.message };
-        });
-        setFieldErrors((current) => {
-          if (!current.message) return current;
-          const next = { ...current };
-          delete next.message;
-          return next;
-        });
-        copyHandoff.invalidate();
-        setCopyState({ kind: "idle" });
-      }
-    }
-  }
   const activeShortlistInsert = shortlistView?.insert ?? null;
   const shortlistSpan = activeShortlistInsert
     ? briefSpanInMessage(letter.message, activeShortlistInsert)
@@ -749,6 +715,7 @@ function ContactSlide({
     setLetter({ name: "", email: "", message: "" });
     setFieldErrors({});
     setDraftDiscarded(true);
+    setVerdictOverflow(false);
     invalidateCopy();
   }
 
@@ -888,6 +855,7 @@ function ContactSlide({
     setLetter({ name: "", email: "", message: "" });
     setErrorMessage("");
     setFieldErrors({});
+    setVerdictOverflow(false);
     setFocusRequest({ kind: "restart" });
   }
 
@@ -1283,12 +1251,7 @@ export default function PlasticHome() {
       }
       if (next !== null) window.history.replaceState(null, "", next);
     },
-    [
-      contactBriefId,
-      contactInterest,
-      contactShortlist,
-      contactTryWrite,
-    ],
+    [contactBriefId, contactInterest, contactShortlist, contactTryWrite],
   );
 
   const navigateToContact = useCallback(() => {
