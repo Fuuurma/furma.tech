@@ -3,12 +3,35 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { STUDIO_WHO_WE_ARE } from "@/lib/metadata";
+import { getOgImageUrl, STUDIO_WHO_WE_ARE } from "@/lib/metadata";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
   title: "Privacy Policy — Furma.tech",
   description: "Privacy policy for Furma.tech - how we handle your data.",
+  openGraph: {
+    title: "Privacy Policy — Furma.tech",
+    description: "Privacy policy for Furma.tech - how we handle your data.",
+    images: [
+      getOgImageUrl({
+        title: "Privacy",
+        subtitle: "What this site collects.",
+        variant: "route",
+      }),
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Privacy Policy — Furma.tech",
+    description: "Privacy policy for Furma.tech - how we handle your data.",
+    images: [
+      getOgImageUrl({
+        title: "Privacy",
+        subtitle: "What this site collects.",
+        variant: "route",
+      }),
+    ],
+  },
 };
 
 function SectionHeading({ children }: { children: React.ReactNode }) {

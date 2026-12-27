@@ -166,3 +166,115 @@ test("every archived route is noindex and declares no canonical", () => {
     );
   }
 });
+
+test("portfolio, showcase and privacy declare route OG images and a matching twitter card", () => {
+  const cases = [
+    {
+      file: "src/app/portfolio/page.tsx",
+      title: "Portfolio",
+      subtitle: "The catalogue of products the studio builds.",
+      pageTitle: "Portfolio — Furma.tech",
+      description:
+        "Games, tools and civic software from a bootstrapped studio. Explore the Furma.tech portfolio.",
+    },
+    {
+      file: "src/app/showcase/page.tsx",
+      title: "Showcase",
+      subtitle: "Recorded product films.",
+      pageTitle: "Showcase — Furma.tech",
+      description:
+        "The current catalogue: a short film for each product that has one, and a door to the case page's tryable example for every product.",
+    },
+    {
+      file: "src/app/privacy/page.tsx",
+      title: "Privacy",
+      subtitle: "What this site collects.",
+      pageTitle: "Privacy Policy — Furma.tech",
+      description: "Privacy policy for Furma.tech - how we handle your data.",
+    },
+  ];
+
+  for (const entry of cases) {
+    const src = readFileSync(entry.file, "utf8");
+    assert.match(src, /import\s*\{[^}]*getOgImageUrl[^}]*\}\s*from\s*["']@\/lib\/metadata["']/, `${entry.file} must import getOgImageUrl`);
+
+    const ogTitle = new RegExp(`openGraph:\\s*\\{[\\s\\S]*?title:\\s*["']${entry.pageTitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`);
+    assert.match(src, ogTitle, `${entry.file} openGraph.title must match page metadata title`);
+    const ogDescription = new RegExp(`openGraph:\\s*\\{[\\s\\S]*?description:\\s*["']${entry.description.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`);
+    assert.match(src, ogDescription, `${entry.file} openGraph.description must match page metadata description`);
+    const ogImage = new RegExp(
+      `openGraph:\\s*\\{[\\s\\S]*?images:\\s*\\[\\s*getOgImageUrl\\(\\{[\\s\\S]*?title:\\s*["']${entry.title}["'][\\s\\S]*?subtitle:\\s*["']${entry.subtitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["'][\\s\\S]*?variant:\\s*["']route["'][\\s\\S]*?\\}\\),?\\s*\\]`,
+    );
+    assert.match(src, ogImage, `${entry.file} openGraph image must use getOgImageUrl with route variant and og-card strings`);
+
+    assert.match(src, /twitter:\s*\{/, `${entry.file} must declare twitter`);
+    assert.match(src, /twitter:\s*\{[\s\S]*?card:\s*["']summary_large_image["']/, `${entry.file} twitter.card must be summary_large_image`);
+    const twTitle = new RegExp(`twitter:\\s*\\{[\\s\\S]*?title:\\s*["']${entry.pageTitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`);
+    assert.match(src, twTitle, `${entry.file} twitter.title must mirror openGraph title`);
+    const twDescription = new RegExp(`twitter:\\s*\\{[\\s\\S]*?description:\\s*["']${entry.description.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`);
+    assert.match(src, twDescription, `${entry.file} twitter.description must mirror openGraph description`);
+    const twImage = new RegExp(
+      `twitter:\\s*\\{[\\s\\S]*?images:\\s*\\[\\s*getOgImageUrl\\(\\{[\\s\\S]*?title:\\s*["']${entry.title}["'][\\s\\S]*?subtitle:\\s*["']${entry.subtitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["'][\\s\\S]*?variant:\\s*["']route["'][\\s\\S]*?\\}\\),?\\s*\\]`,
+    );
+    assert.match(src, twImage, `${entry.file} twitter images must mirror openGraph image`);
+  }
+});
+
+function readMetadataBlock(src: string, key: "openGraph" | "twitter"): string {
+  const marker = `${key}:`;
+  const start = src.indexOf(marker);
+  assert.notEqual(start, -1, `missing ${key} block`);
+  let depth = 0;
+  let began = false;
+  for (let i = start; i < src.length; i += 1) {
+    const ch = src[i];
+    if (ch === "{") {
+      depth += 1;
+      began = true;
+    } else if (ch === "}") {
+      depth -= 1;
+      if (began && depth === 0) {
+        return src.slice(start, i + 1);
+      }
+    }
+  }
+  assert.fail(`unterminated ${key} block`);
+}
+
+test("advertised product pages declare twitter cards mirroring their openGraph", () => {
+  const files = [
+    "src/app/portfolio/tic-tac-toe-disappear/page.tsx",
+    "src/app/portfolio/gambit-deck/page.tsx",
+    "src/app/portfolio/pond/page.tsx",
+    "src/app/portfolio/qart/page.tsx",
+    "src/app/portfolio/bloxs/page.tsx",
+    "src/app/portfolio/putarenfe/page.tsx",
+  ];
+
+  for (const file of files) {
+    const src = readFileSync(file, "utf8");
+    const og = readMetadataBlock(src, "openGraph");
+    const tw = readMetadataBlock(src, "twitter");
+
+    const ogTitle = og.match(/title:\s*["']([^"']+)["']/)?.[1];
+    const ogDescription = og.match(/description:\s*["']([^"']+)["']/)?.[1];
+    const ogImage = og.match(/images:\s*\[\s*(getOgImageUrl\(\{[\s\S]*?\}\))\s*,?\s*\]/)?.[1];
+
+    assert.ok(ogTitle, `${file} openGraph title missing`);
+    assert.ok(ogDescription, `${file} openGraph description missing`);
+    assert.ok(ogImage, `${file} openGraph image missing`);
+
+    assert.match(tw, /card:\s*["']summary_large_image["']/, `${file} twitter.card must be summary_large_image`);
+    assert.equal(tw.match(/title:\s*["']([^"']+)["']/)?.[1], ogTitle, `${file} twitter.title must mirror openGraph`);
+    assert.equal(
+      tw.match(/description:\s*["']([^"']+)["']/)?.[1],
+      ogDescription,
+      `${file} twitter.description must mirror openGraph`,
+    );
+    assert.equal(
+      tw.match(/images:\s*\[\s*(getOgImageUrl\(\{[\s\S]*?\}\))\s*,?\s*\]/)?.[1],
+      ogImage,
+      `${file} twitter image must mirror openGraph`,
+    );
+  }
+});

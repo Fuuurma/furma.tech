@@ -29,6 +29,19 @@ export const metadata: Metadata = {
       }),
     ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Renfe",
+    description:
+      "In development: a Renfe reliability dashboard measured from the operator's own open-data feeds.",
+    images: [
+      getOgImageUrl({
+        title: "Renfe",
+        subtitle: "Measured, not complained about",
+        variant: "product",
+      }),
+    ],
+  },
 };
 
 export default function RenfePage() {
