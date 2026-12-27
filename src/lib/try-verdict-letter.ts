@@ -1,6 +1,7 @@
 import { insertBriefIntoMessage } from "./try-letter-brief";
+import { bloxsVerdictParagraphFromEncoded } from "./bloxs-verdict-travel";
 
-const MAX_VERDICT_CODE_LENGTH = 64;
+const MAX_VERDICT_CODE_LENGTH = 1600;
 const CONTACT_HREF = "/#contact";
 const CONTACT_ANCHOR = "#contact";
 
@@ -26,6 +27,9 @@ export function verdictParagraphFor(
   productId: string,
   kind: string,
 ): string | null {
+  if (productId === "bloxs") {
+    return bloxsVerdictParagraphFromEncoded(kind);
+  }
   if (!Object.hasOwn(VERDICT_PARAGRAPHS, productId)) return null;
   const product =
     VERDICT_PARAGRAPHS[productId as keyof typeof VERDICT_PARAGRAPHS];

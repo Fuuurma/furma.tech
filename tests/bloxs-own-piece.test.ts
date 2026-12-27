@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -13,6 +14,28 @@ import type {
   BloxsOwnPieceCheck,
   BloxsOwnPieceInput,
 } from "../src/lib/bloxs-own-piece.ts";
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith("@/")) {
+      return {
+        url: new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href,
+        shortCircuit: true,
+      };
+    }
+    if (
+      (specifier.startsWith("./") || specifier.startsWith("../")) &&
+      context.parentURL !== undefined &&
+      !/\.[a-zA-Z]+$/.test(specifier)
+    ) {
+      return {
+        url: new URL(`${specifier}.ts`, context.parentURL).href,
+        shortCircuit: true,
+      };
+    }
+    return nextResolve(specifier, context);
+  },
+});
 
 const LICENCE_GAP = "Licence must be named before anything is rebuilt";
 const FOOTER = "_Your Bloxs provenance record — Furma.tech_";
@@ -216,6 +239,7 @@ interface OwnPieceViewProps {
   input: BloxsOwnPieceInput;
   checked: BloxsOwnPieceCheck | null;
   copyState: CopyState;
+  letterHref: string | null;
   onEdit: (key: keyof BloxsOwnPieceInput, value: string) => void;
   onCheck: () => void;
   onCopy: () => void;
@@ -230,11 +254,11 @@ let moduleCounter = 0;
 
 async function loadOwnPieceModule(): Promise<OwnPieceModule> {
   const source = componentSource
-    .replace(
-      /from\s+"@\/lib\/bloxs-own-piece"/,
-      'from "../src/lib/bloxs-own-piece.ts"',
-    )
-    .replace(/from\s+"@\/lib\/track-event"/, 'from "../src/lib/track-event.ts"');
+    .replace(/from\s+"@\/lib\/bloxs-own-piece"/g, 'from "../src/lib/bloxs-own-piece.ts"')
+    .replace(/from\s+"@\/lib\/bloxs-verdict-travel"/g, 'from "../src/lib/bloxs-verdict-travel.ts"')
+    .replace(/from\s+"@\/lib\/try-verdict-letter"/g, 'from "../src/lib/try-verdict-letter.ts"')
+    .replace(/from\s+"@\/lib\/try-takeaway"/g, 'from "../src/lib/try-takeaway.ts"')
+    .replace(/from\s+"@\/lib\/track-event"/g, 'from "../src/lib/track-event.ts"');
   const transpiled = transpileModule(source, {
     compilerOptions: {
       jsx: JsxEmit.ReactJSX,
@@ -267,6 +291,7 @@ function renderView(
       input: COMPLETE,
       checked: null,
       copyState: "idle" as CopyState,
+      letterHref: null,
       onEdit: () => {},
       onCheck: () => {},
       onCopy: () => {},
@@ -290,6 +315,8 @@ test("the server render offers five labelled fields, a check and a disabled copy
   assert.match(markup, /disabled=""/);
   assert.doesNotMatch(markup, /style="/);
   assert.doesNotMatch(markup, /Record copied\.|Copy failed\./);
+  assert.doesNotMatch(markup, /Add verdict to my letter/);
+  assert.doesNotMatch(markup, /Copy room link/);
 });
 
 test("a ready verdict enables the copy and claims nothing about the licence", async () => {
@@ -323,4 +350,30 @@ test("the copy outcomes render as acknowledged success or a plain error line", a
   const failed = renderView(BloxsOwnPieceView, { checked, copyState: "error" });
   assert.match(failed, /Copy failed\./);
   assert.doesNotMatch(failed, /Record copied\./);
+});
+
+test("a checked verdict renders one letter door with the verdict href and no room link", async () => {
+  const { BloxsOwnPieceView } = await loadOwnPieceModule();
+  const markup = renderView(BloxsOwnPieceView, {
+    checked: checkBloxsOwnPiece(COMPLETE),
+    letterHref:
+      "/#contact?interest=bloxs&tried=bloxs&brief=bloxs&verdict=bloxs:abc",
+  });
+  assert.equal(markup.match(/Add verdict to my letter/g)?.length, 1);
+  assert.match(
+    markup,
+    /href="\/#contact\?interest=bloxs&amp;tried=bloxs&amp;brief=bloxs&amp;verdict=bloxs:abc"/,
+  );
+  assert.doesNotMatch(markup, /Copy room link/);
+  assert.doesNotMatch(markup, /window\.location/);
+});
+
+test("no letter door renders when there is no verdict href", async () => {
+  const { BloxsOwnPieceView } = await loadOwnPieceModule();
+  const markup = renderView(BloxsOwnPieceView, {
+    checked: checkBloxsOwnPiece(COMPLETE),
+    letterHref: null,
+  });
+  assert.doesNotMatch(markup, /Add verdict to my letter/);
+  assert.doesNotMatch(markup, /Copy room link/);
 });

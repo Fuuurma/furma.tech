@@ -26,11 +26,14 @@ registerHooks({
   },
 });
 
-const { buildBloxsEvaluationRoomHref, composeBloxsVerdictParagraph } =
-  await import("../src/lib/bloxs-verdict-travel.ts");
+const {
+  buildBloxsEvaluationRoomHref,
+  composeBloxsVerdictParagraph,
+  encodeBloxsVerdict,
+  bloxsVerdictParagraphFromEncoded,
+} = await import("../src/lib/bloxs-verdict-travel.ts");
 const { decodeEvaluationRoom } = await import("../src/lib/evaluation-room.ts");
 const { checkBloxsOwnPiece } = await import("../src/lib/bloxs-own-piece.ts");
-const { TRACKED_EVENTS } = await import("../src/lib/track-event.ts");
 
 function read(relative: string): string {
   return readFileSync(
@@ -171,24 +174,68 @@ test("the paragraph is null without a check or a named piece", () => {
   );
 });
 
-test("BloxsOwnPiece mounts exactly the two travel doors after a check", () => {
+test("BloxsOwnPiece mounts a single verdict letter door and no room link", () => {
   assert.match(componentSource, /bloxs-verdict-travel/);
-  assert.match(componentSource, /buildBloxsEvaluationRoomHref/);
-  assert.match(componentSource, /composeBloxsVerdictParagraph/);
+  assert.match(componentSource, /encodeBloxsVerdict/);
+  assert.match(componentSource, /verdictLetterHref/);
   assert.match(componentSource, /tryLetterBriefHref/);
-  assert.match(componentSource, /Copy room link/);
   assert.match(componentSource, /Add verdict to my letter/);
-  assert.match(componentSource, /navigator\.clipboard/);
-  assert.match(componentSource, /writeText\(/);
-  assert.match(componentSource, /evaluation_room_copy/);
+  assert.doesNotMatch(componentSource, /Copy room link/);
+  assert.doesNotMatch(componentSource, /buildBloxsEvaluationRoomHref/);
+  assert.doesNotMatch(componentSource, /evaluation_room_copy/);
+  assert.doesNotMatch(componentSource, /roomCopy|roomLink|letterCopy|letterParagraph|onAddToLetter|onCopyRoomLink|window\.location\.assign/);
   const events = [...componentSource.matchAll(/trackEvent\("([^"]+)"/g)].map(
     (match) => match[1],
   );
-  assert.deepEqual(events.sort(), [
-    "byo_piece_checked",
-    "evaluation_room_copy",
-  ]);
-  assert.ok(TRACKED_EVENTS.evaluation_room_copy !== undefined);
+  assert.deepEqual(events, ["byo_piece_checked"]);
+});
+
+test("encodeBloxsVerdict round-trips the same paragraph source for ready and gaps", () => {
+  const readyCheck = checkBloxsOwnPiece(COMPLETE);
+  const readyCode = encodeBloxsVerdict(COMPLETE, readyCheck);
+  assertNotNull(readyCode);
+  assert.equal(
+    bloxsVerdictParagraphFromEncoded(readyCode),
+    composeBloxsVerdictParagraph(COMPLETE, readyCheck),
+  );
+
+  const gapsCheck = checkBloxsOwnPiece(GAPPED);
+  const gapsCode = encodeBloxsVerdict(GAPPED, gapsCheck);
+  assertNotNull(gapsCode);
+  assert.equal(
+    bloxsVerdictParagraphFromEncoded(gapsCode),
+    composeBloxsVerdictParagraph(GAPPED, gapsCheck),
+  );
+});
+
+test("encodeBloxsVerdict rejects when the paragraph would exceed the message limit", () => {
+  const huge = {
+    piece: "P".repeat(500),
+    source: "S".repeat(500),
+    licence: "MIT",
+    mechanics: "M",
+    notTaken: "N",
+  };
+  const check = {
+    verdict: "gaps" as const,
+    gaps: Array.from({ length: 40 }, (_, i) => `Gap number ${i + 1} is missing and needs detail`),
+  };
+  const paragraph = composeBloxsVerdictParagraph(huge, check);
+  assertNotNull(paragraph);
+  assert.ok(paragraph.length > 2000);
+  assert.equal(encodeBloxsVerdict(huge, check), null);
+});
+
+test("encodeBloxsVerdict rejects missing check and malformed or tampered payloads", () => {
+  assert.equal(encodeBloxsVerdict(COMPLETE, null), null);
+  assert.equal(bloxsVerdictParagraphFromEncoded(""), null);
+  assert.equal(bloxsVerdictParagraphFromEncoded("not-base64"), null);
+  assert.equal(bloxsVerdictParagraphFromEncoded("%%%"), null);
+
+  const code = encodeBloxsVerdict(COMPLETE, checkBloxsOwnPiece(COMPLETE));
+  assertNotNull(code);
+  const tampered = code.slice(0, -1) + (code.endsWith("A") ? "B" : "A");
+  assert.equal(bloxsVerdictParagraphFromEncoded(tampered), null);
 });
 
 test("the travel lib uses the landed codec and stays pure", () => {

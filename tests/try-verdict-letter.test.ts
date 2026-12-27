@@ -48,6 +48,10 @@ const { CONTACT_MESSAGE_LIMIT, insertBriefIntoMessage } = await import(
 const { evaluateOwnArrival } = await import("../src/lib/renfe-own-times.ts");
 const { briefFor, tryLetterBriefHref } = await import("../src/lib/try-takeaway.ts");
 const { TRACKED_EVENTS } = await import("../src/lib/track-event.ts");
+const { encodeBloxsVerdict, composeBloxsVerdictParagraph } = await import(
+  "../src/lib/bloxs-verdict-travel.ts"
+);
+const { checkBloxsOwnPiece } = await import("../src/lib/bloxs-own-piece.ts");
 
 const EXPECTED_PARAGRAPHS = {
   "on-time":
@@ -241,6 +245,123 @@ test("an invalid or absent verdict fragment leaves an existing letter byte-ident
   ]) {
     assert.equal(insertVerdictIntoMessage(message, raw).message, message);
   }
+});
+
+test("a bloxs verdict code round-trips and the paragraph names the piece, source and verdict", () => {
+  const input = {
+    piece: "Popover",
+    source: "Radix Primitives",
+    licence: "MIT",
+    mechanics: "Anchoring a panel to its trigger.",
+    notTaken: "The positioning engine.",
+  };
+  const check = checkBloxsOwnPiece(input);
+  const kind = encodeBloxsVerdict(input, check);
+  assert.ok(kind);
+  const code = verdictCodeFor("bloxs", kind);
+  assert.equal(code, `bloxs:${kind}`);
+  assert.ok((code ?? "").length <= 1600);
+  assert.deepEqual(parseVerdictCode(code), { productId: "bloxs", kind });
+  const paragraph = verdictParagraphFor("bloxs", kind);
+  assert.equal(paragraph, composeBloxsVerdictParagraph(input, check));
+  assert.ok(paragraph?.includes("Popover"));
+  assert.ok(paragraph?.includes("Radix Primitives"));
+  assert.ok(paragraph?.includes("ready"));
+});
+
+test("a bloxs gaps verdict code round-trips every gap", () => {
+  const input = {
+    piece: "Popover",
+    source: "",
+    licence: "unknown",
+    mechanics: "",
+    notTaken: "",
+  };
+  const check = checkBloxsOwnPiece(input);
+  const kind = encodeBloxsVerdict(input, check);
+  assert.ok(kind);
+  const code = verdictCodeFor("bloxs", kind);
+  assert.ok(code);
+  assert.deepEqual(parseVerdictCode(code), { productId: "bloxs", kind });
+  const paragraph = verdictParagraphFor("bloxs", kind);
+  assert.ok(paragraph?.includes("Named source is missing"));
+  assert.ok(paragraph?.includes("Mechanics studied are missing"));
+  assert.ok(paragraph?.includes("Deliberately not taken is missing"));
+  assert.ok(!/ready — every field/i.test(paragraph ?? ""));
+});
+
+test("bloxs verdict codes reject malformed, oversized and tampered payloads", () => {
+  const input = {
+    piece: "Popover",
+    source: "Radix Primitives",
+    licence: "MIT",
+    mechanics: "Anchoring a panel to its trigger.",
+    notTaken: "The positioning engine.",
+  };
+  const kind = encodeBloxsVerdict(input, checkBloxsOwnPiece(input));
+  assert.ok(kind);
+  const tampered = kind.slice(0, -1) + (kind.endsWith("A") ? "B" : "A");
+  const rejected = [
+    "bloxs:",
+    "bloxs:not-base64",
+    "bloxs:%%%",
+    `bloxs:${tampered}`,
+    `bloxs:${"A".repeat(2000)}`,
+    "bloxs:ready",
+    "bloxs:gaps",
+  ];
+  for (const raw of rejected) {
+    assert.equal(parseVerdictCode(raw), null, raw);
+  }
+  assert.equal(verdictCodeFor("bloxs", "not-base64"), null);
+  assert.equal(verdictParagraphFor("bloxs", "not-base64"), null);
+});
+
+test("a bloxs verdict letter href carries the verdict carrier and inserts once", () => {
+  const input = {
+    piece: "Popover",
+    source: "Radix Primitives",
+    licence: "MIT",
+    mechanics: "Anchoring a panel to its trigger.",
+    notTaken: "The positioning engine.",
+  };
+  const check = checkBloxsOwnPiece(input);
+  const kind = encodeBloxsVerdict(input, check);
+  assert.ok(kind);
+  const base = tryLetterBriefHref("bloxs");
+  assert.equal(base, "/#contact?interest=bloxs&tried=bloxs&brief=bloxs");
+  const href = verdictLetterHref(base, "bloxs", kind);
+  assert.equal(href, `${base}&verdict=bloxs:${kind}`);
+  assert.equal(
+    verdictCodeFromContactHash(`#contact?interest=bloxs&tried=bloxs&brief=bloxs&verdict=bloxs:${kind}`),
+    `bloxs:${kind}`,
+  );
+  const paragraph = verdictParagraphFor("bloxs", kind);
+  assert.ok(paragraph);
+  const inserted = insertVerdictIntoMessage("I need help with this piece.", `bloxs:${kind}`);
+  assert.equal(inserted.overflow, false);
+  assert.ok(inserted.message.includes(paragraph));
+  const reapplied = insertVerdictIntoMessage(inserted.message, `bloxs:${kind}`);
+  assert.deepEqual(reapplied, inserted);
+});
+
+test("an oversized bloxs paragraph is not inserted into a full letter", () => {
+  const input = {
+    piece: "Popover",
+    source: "Radix Primitives",
+    licence: "MIT",
+    mechanics: "Anchoring a panel to its trigger.",
+    notTaken: "The positioning engine.",
+  };
+  const check = checkBloxsOwnPiece(input);
+  const kind = encodeBloxsVerdict(input, check);
+  assert.ok(kind);
+  const code = verdictCodeFor("bloxs", kind);
+  assert.ok(code);
+  const full = "x".repeat(CONTACT_MESSAGE_LIMIT);
+  const overflow = insertVerdictIntoMessage(full, code);
+  assert.equal(overflow.message, full);
+  assert.equal(overflow.overflow, true);
 });
 
 test("a restored draft keeps the fitting Renfe brief and reports the rejected verdict", () => {
