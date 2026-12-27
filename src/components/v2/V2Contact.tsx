@@ -54,6 +54,7 @@ export function V2Contact() {
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
   const errorAlertRef = useRef<HTMLParagraphElement>(null);
+  const submittingRef = useRef(false);
   const draft = contactLetterDraft(letter);
 
   useEffect(() => () => copyHandoff.invalidate(), [copyHandoff]);
@@ -77,6 +78,10 @@ export function V2Contact() {
     }
   }, [state]);
 
+  useEffect(() => {
+    submittingRef.current = false;
+  }, [state]);
+
   function invalidateCopy() {
     copyHandoff.invalidate();
     setCopyState({ kind: "idle" });
@@ -85,6 +90,14 @@ export function V2Contact() {
   function handleFieldChange(field: keyof ContactLetter, value: string) {
     setLetter((current) => updateContactLetter(current, field, value));
     invalidateCopy();
+  }
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    if (submittingRef.current) {
+      e.preventDefault();
+      return;
+    }
+    submittingRef.current = true;
   }
 
   function handleCopyLetter() {
@@ -152,7 +165,7 @@ export function V2Contact() {
               </p>
             </div>
           ) : (
-            <form action={action} ref={formRef} className="flex flex-col gap-8" noValidate>
+            <form action={action} ref={formRef} className="flex flex-col gap-8" noValidate onSubmit={handleSubmit}>
               <div>
                 <label htmlFor="v2-name" className="v2-label v2-label--cream">
                   Your name *

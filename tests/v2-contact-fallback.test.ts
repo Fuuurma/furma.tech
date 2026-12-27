@@ -211,3 +211,46 @@ test("the recovery draft follows edits made after a failed submit", () => {
   ).searchParams;
   assert.equal(params.get("body"), contactMailto.contactDraftBody(latestDraft));
 });
+
+test("a second submit in the same tick is ignored while one is in flight", () => {
+  const component = between(
+    v2Contact,
+    "export function V2Contact()",
+    "function handleCopyLetter() {",
+  );
+  assert.match(
+    component,
+    /const submittingRef = useRef\(false\)/,
+    "V2Contact must track in-flight submission with a ref",
+  );
+
+  const submitHandler = between(
+    v2Contact,
+    "function handleSubmit(e: React.FormEvent<HTMLFormElement>) {",
+    "function handleCopyLetter() {",
+  );
+  const guard = submitHandler.indexOf("if (submittingRef.current)");
+  const prevent = submitHandler.indexOf("e.preventDefault()");
+  const arm = submitHandler.indexOf("submittingRef.current = true");
+  assert.ok(guard >= 0, "handleSubmit must check the in-flight ref");
+  assert.ok(
+    prevent > guard,
+    "duplicate submit must be prevented before dispatch",
+  );
+  assert.ok(arm > prevent, "ref must be armed before the action runs");
+
+  assert.match(v2Contact, /onSubmit=\{handleSubmit\}/);
+
+  const reset = v2Contact.indexOf("submittingRef.current = false");
+  assert.ok(reset >= 0, "submittingRef must reset when the submission settles");
+  const resetEffect = between(
+    v2Contact,
+    "submittingRef.current = false",
+    "function invalidateCopy()",
+  );
+  assert.match(
+    resetEffect,
+    /\}, \[state\]\)/,
+    "submittingRef reset must run when the submission settles",
+  );
+});
