@@ -192,16 +192,8 @@ test("CommissionBrief component wires tracking, preview edit lock and start over
   assert.doesNotMatch(source, /localStorage|sessionStorage|fetch\(/);
 });
 
-test("PlasticHome renders the brief above the form only when not sent and wires onUseBrief", () => {
+test("PlasticHome does not import or render the commission brief", () => {
   const source = read("../src/components/home/PlasticHome.tsx");
-  assert.match(source, /<CommissionBrief onUseBrief=\{handleUseBrief\} \/>/);
-  const sentIndex = source.indexOf('status === "sent"');
-  const briefIndex = source.indexOf("<CommissionBrief onUseBrief={handleUseBrief} />");
-  const formIndex = source.indexOf("<form", briefIndex);
-  assert.ok(sentIndex >= 0 && briefIndex > sentIndex, "brief must sit in the non-sent branch");
-  assert.ok(formIndex > briefIndex, "brief must render directly above the contact form");
-  assert.match(source, /placeCommissionBrief\(letter\.message, text, placedBriefText\.current\)/);
-  assert.match(source, /onInterestChange\(briefInterest\)/);
-  assert.match(source, /clearFieldError\("message"\)/);
-  assert.match(source, /contact-message/);
+  assert.doesNotMatch(source, /CommissionBrief/);
+  assert.doesNotMatch(source, /handleUseBrief|placedBriefText/);
 });

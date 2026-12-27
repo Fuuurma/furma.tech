@@ -142,45 +142,12 @@ test("blank brief text leaves the original message unchanged", () => {
   }
 });
 
-test("PlasticHome computes one placement outside the state updater and remembers it", () => {
+test("PlasticHome carries no commission brief wiring", () => {
   const source = read("../src/components/home/PlasticHome.tsx");
-  assert.match(
-    source,
-    /import \{ placeCommissionBrief \} from "@\/lib\/commission-brief-placement"/,
-  );
-  assert.match(source, /const placedBriefText = useRef<string \| null>\(null\)/);
-
-  const handleUse = between(
-    source,
-    "function handleUseBrief",
-    "function handleClearBrief",
-  );
-  const placement = handleUse.indexOf("placeCommissionBrief(");
-  const update = handleUse.indexOf("setLetter(");
-  assert.ok(placement >= 0, "the placement must be computed in handleUseBrief");
-  assert.ok(update > placement, "the placement must be computed before state updates");
   assert.doesNotMatch(
-    handleUse.slice(update),
-    /placeCommissionBrief\(/,
-    "Strict Mode must not be able to place the brief twice inside an updater",
+    source,
+    /CommissionBrief|placeCommissionBrief|placedBriefText|handleUseBrief/,
   );
-  assert.match(handleUse, /placeCommissionBrief\(letter\.message, text, placedBriefText\.current\)/);
-  assert.match(handleUse, /if \(placement\.outcome === "overflow"\) return placement\.outcome;/);
-  assert.match(handleUse, /placedBriefText\.current = text;/);
-  assert.match(handleUse, /onInterestChange\(briefInterest\)/);
-  assert.match(handleUse, /clearFieldError\("message"\)/);
-  assert.match(handleUse, /invalidateCopy\(\)/);
-  assert.match(handleUse, /setFocusRequest\(\{ kind: "message" \}\)/);
-  assert.match(handleUse, /return placement\.outcome;/);
-
-  const overflow = handleUse.indexOf(
-    'if (placement.outcome === "overflow") return placement.outcome;',
-  );
-  const topic = handleUse.indexOf("onInterestChange(briefInterest)");
-  assert.ok(overflow >= 0 && topic > overflow, "overflow must return before changing the topic");
-
-  const writeAnother = between(source, "function writeAnother", "useEffect");
-  assert.match(writeAnother, /placedBriefText\.current = null;/);
 });
 
 test("CommissionBrief uses the returned outcome for tracking and blank previews do nothing", () => {
@@ -231,12 +198,10 @@ test("CommissionBrief reports each placement outcome and start over clears it", 
   assert.match(startOver, /setUseResult\(null\)/);
 });
 
-test("the page keeps the existing brief mount point", () => {
+test("the contact letter still renders in the non-sent branch without a brief", () => {
   const source = read("../src/components/home/PlasticHome.tsx");
-  assert.match(source, /<CommissionBrief onUseBrief=\{handleUseBrief\} \/>/);
+  assert.doesNotMatch(source, /<CommissionBrief/);
   const sentIndex = source.indexOf('status === "sent"');
-  const briefIndex = source.indexOf("<CommissionBrief onUseBrief={handleUseBrief} />");
-  const formIndex = source.indexOf("<form", briefIndex);
-  assert.ok(sentIndex >= 0 && briefIndex > sentIndex, "brief must sit in the non-sent branch");
-  assert.ok(formIndex > briefIndex, "brief must render directly above the contact form");
+  const formIndex = source.indexOf("<form", sentIndex);
+  assert.ok(sentIndex >= 0 && formIndex > sentIndex, "the contact form must sit in the non-sent branch");
 });

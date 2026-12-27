@@ -318,7 +318,7 @@ test("a confirmed submission clears the stored draft", () => {
 });
 
 test("the discard control clears the draft and confirms politely", () => {
-  const discard = between(home, "function handleDiscardDraft", "function handleUseBrief");
+  const discard = between(home, "function handleDiscardDraft", "function handleClearBrief");
   assert.match(discard, /clearContactDraft\(\)/);
   assert.match(discard, /setLetter\(\{ name: "", email: "", message: "" \}\)/);
   assert.match(discard, /setDraftDiscarded\(true\)/);

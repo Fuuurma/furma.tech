@@ -28,7 +28,6 @@ import {
   type ContactInterest,
   type ContactLocation,
 } from "@/lib/contact-link";
-import { placeCommissionBrief } from "@/lib/commission-brief-placement";
 import {
   clearContactDraft,
   readContactDraft,
@@ -65,7 +64,6 @@ import { StudioChrome } from "@/components/studio/StudioChrome";
 import ThemeToggle from "@/components/ThemeToggle";
 import { StudioWaterFooter } from "@/components/studio/StudioWaterFooter";
 import { ScrollProgress } from "@/components/home/ScrollProgress";
-import { CommissionBrief } from "@/components/home/CommissionBrief";
 import { ContactTopic } from "@/components/home/ContactTopic";
 import {
   contactLocationWithTried,
@@ -638,7 +636,6 @@ function ContactSlide({
   const handledFocusRequest = useRef<ContactFocusRequest | null>(null);
   const seededTriedRef = useRef<Set<string>>(new Set());
   const [briefView, setBriefView] = useState<BriefView | null>(null);
-  const placedBriefText = useRef<string | null>(null);
   const [draftApplied, setDraftApplied] = useState(false);
   const [draftDiscarded, setDraftDiscarded] = useState(false);
   const [seenRestoredDraft, setSeenRestoredDraft] =
@@ -768,20 +765,6 @@ function ContactSlide({
     invalidateCopy();
   }
 
-  function handleUseBrief(text: string, briefInterest: ContactInterest) {
-    const placement = placeCommissionBrief(letter.message, text, placedBriefText.current);
-    if (placement.outcome === "overflow") return placement.outcome;
-    placedBriefText.current = text;
-    if (placement.message !== letter.message) {
-      setLetter((current) => ({ ...current, message: placement.message }));
-    }
-    onInterestChange(briefInterest);
-    clearFieldError("message");
-    invalidateCopy();
-    setFocusRequest({ kind: "message" });
-    return placement.outcome;
-  }
-
   function handleClearBrief() {
     if (!activeInsert || !briefSpan) return;
     const insert = activeInsert;
@@ -896,7 +879,6 @@ function ContactSlide({
 
   function writeAnother() {
     setStatus("idle");
-    placedBriefText.current = null;
     setSentTo("");
     setReceipt("");
     setCanRecover(false);
@@ -1009,8 +991,6 @@ function ContactSlide({
                 onWriteAnother={writeAnother}
               />
             ) : (
-              <>
-                <CommissionBrief onUseBrief={handleUseBrief} />
               <form
                 ref={formRef}
                 onSubmit={handleSubmit}
@@ -1166,7 +1146,6 @@ function ContactSlide({
                   </a>
                 </p>
               </form>
-              </>
             )}
           </SlideReveal>
         </div>

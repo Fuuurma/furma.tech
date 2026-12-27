@@ -399,6 +399,6 @@ test("only the existing letter action hands the brief over", () => {
   assert.match(brief, /onUseBrief\(previewText, composed\.interest\)/);
   assert.match(brief, /Use this in my letter/);
   assert.match(brief, /disabled=\{!composed\}/);
-  assert.match(home, /<CommissionBrief onUseBrief=\{handleUseBrief\} \/>/);
+  assert.doesNotMatch(home, /CommissionBrief/);
   assert.doesNotMatch(excerpts, /onUseBrief|trackEvent/);
 });
