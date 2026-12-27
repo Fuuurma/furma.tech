@@ -152,6 +152,45 @@ test("a touch screen opens the menu on the first tap and follows the link on the
   );
 });
 
+test("Escape's return to the trigger does not reopen the menu", () => {
+  assert.match(
+    source,
+    /const refocusGuard = useRef\(false\);/,
+    "the component must carry a refocus guard ref",
+  );
+
+  const openBody = source.slice(
+    source.indexOf("const handleOpen"),
+    source.indexOf("const handlePanelKeyDown"),
+  );
+  assert.match(
+    openBody,
+    /if \(refocusGuard\.current\) return;/,
+    "handleOpen must return early while the refocus guard is set",
+  );
+  const guardAt = openBody.indexOf("refocusGuard.current");
+  const setOpenAt = openBody.indexOf("setOpen(true)");
+  assert.ok(
+    guardAt !== -1 && setOpenAt !== -1 && guardAt < setOpenAt,
+    "the refocus guard must run before the menu opens",
+  );
+
+  const focusAt = source.indexOf("triggerRef.current?.focus()");
+  assert.notEqual(focusAt, -1, "Escape must return focus to the trigger");
+  const beforeFocus = source.slice(0, focusAt);
+  const closeAt = beforeFocus.lastIndexOf("closeMenuEvent();");
+  const raiseAt = beforeFocus.lastIndexOf("refocusGuard.current = true;");
+  assert.ok(
+    closeAt !== -1 && raiseAt > closeAt,
+    "the Escape handler must raise the refocus guard between closing and refocusing",
+  );
+  assert.match(
+    source.slice(focusAt),
+    /^triggerRef\.current\?\.focus\(\);\s*\n\s*refocusGuard\.current = false;/,
+    "the Escape handler must lower the refocus guard on the line after focus()",
+  );
+});
+
 test("hover and focus still open the menu and leaving still closes it", () => {
   assert.match(source, /onMouseEnter=\{handleOpen\}/, "hover must open the menu");
   assert.match(source, /onFocus=\{handleOpen\}/, "focus must open the menu");

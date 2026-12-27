@@ -92,6 +92,7 @@ export function PortfolioNavDropdown() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLAnchorElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refocusGuard = useRef(false);
 
   const syncPanelPosition = useCallback(() => {
     const chrome = wrapRef.current?.closest(".studio-chrome");
@@ -120,6 +121,7 @@ export function PortfolioNavDropdown() {
   }, [clearCloseTimer]);
 
   const handleOpen = useCallback(() => {
+    if (refocusGuard.current) return;
     clearCloseTimer();
     syncPanelPosition();
     setOpen(true);
@@ -153,7 +155,9 @@ export function PortfolioNavDropdown() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       closeMenuEvent();
+      refocusGuard.current = true;
       triggerRef.current?.focus();
+      refocusGuard.current = false;
     };
     const onPointerDown = (e: PointerEvent) => {
       if (!isInsidePortfolioMenu(e.target as Node)) closeMenuEvent();
