@@ -36,6 +36,19 @@ export const metadata: Metadata = {
       }),
     ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Gambit Deck",
+    description:
+      "Chess meets cards. Draw a card, play it, move by its effect. Play a hand without an account.",
+    images: [
+      getOgImageUrl({
+        title: "Gambit Deck",
+        subtitle: "Chess, with cards",
+        variant: "product",
+      }),
+    ],
+  },
 };
 
 const features = [

@@ -7,6 +7,7 @@ import { SplitReveal } from "@/components/motion/SplitReveal";
 import { PROJECT_HERO_MAP } from "@/lib/project-heroes";
 import { HOME_PROJECTS } from "@/lib/home-projects";
 import { portfolioExampleFor } from "@/lib/portfolio-examples";
+import { getOgImageUrl } from "@/lib/metadata";
 import {
   CURRENT_SHOWCASE,
   buildShowcaseItems,
@@ -20,6 +21,31 @@ export const metadata: Metadata = {
   title: "Showcase — Furma.tech",
   description:
     "The current catalogue: a short film for each product that has one, and a door to the case page's tryable example for every product.",
+  openGraph: {
+    title: "Showcase — Furma.tech",
+    description:
+      "The current catalogue: a short film for each product that has one, and a door to the case page's tryable example for every product.",
+    images: [
+      getOgImageUrl({
+        title: "Showcase",
+        subtitle: "Recorded product films.",
+        variant: "route" as "product",
+      }),
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Showcase — Furma.tech",
+    description:
+      "The current catalogue: a short film for each product that has one, and a door to the case page's tryable example for every product.",
+    images: [
+      getOgImageUrl({
+        title: "Showcase",
+        subtitle: "Recorded product films.",
+        variant: "route" as "product",
+      }),
+    ],
+  },
 };
 
 export default function ShowcasePage() {

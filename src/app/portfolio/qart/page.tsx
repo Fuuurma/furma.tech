@@ -31,6 +31,19 @@ export const metadata: Metadata = {
       }),
     ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "QArt — AI QR Code Generator",
+    description:
+      "A QR code stays scannable while its look is generated and art-directed.",
+    images: [
+      getOgImageUrl({
+        title: "QArt",
+        subtitle: "AI QR Code Generator",
+        variant: "product",
+      }),
+    ],
+  },
 };
 
 const features = [

@@ -32,6 +32,19 @@ export const metadata: Metadata = {
       }),
     ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Bloxs",
+    description:
+      "Components studied from a named source, rebuilt from scratch, shipped with provenance.",
+    images: [
+      getOgImageUrl({
+        title: "Bloxs",
+        subtitle: "A studied component library",
+        variant: "product",
+      }),
+    ],
+  },
 };
 
 const features = [

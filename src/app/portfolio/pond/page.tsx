@@ -31,6 +31,19 @@ export const metadata: Metadata = {
       }),
     ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pond",
+    description:
+      "A capture-first library and planner. Saved things become scheduled work.",
+    images: [
+      getOgImageUrl({
+        title: "Pond",
+        subtitle: "Capture, then plan",
+        variant: "product",
+      }),
+    ],
+  },
 };
 
 

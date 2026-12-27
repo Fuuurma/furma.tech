@@ -35,6 +35,19 @@ export const metadata: Metadata = {
       }),
     ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Tic-Tac-Toe Disappear",
+    description:
+      "Three pieces each, the oldest vanishes on your fourth. Quick match, private rooms, local play and three AI levels.",
+    images: [
+      getOgImageUrl({
+        title: "Tic-Tac-Toe",
+        subtitle: "Disappear",
+        variant: "product",
+      }),
+    ],
+  },
 };
 
 const modes = [
