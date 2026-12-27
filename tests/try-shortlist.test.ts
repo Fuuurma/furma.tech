@@ -356,19 +356,10 @@ test("the copied link is the absolute /portfolio fragment", () => {
   assert.match(linkSource, /selected\.length === 0\) return null/);
 });
 
-test("PortfolioListView mounts the link after the packet inside the list", () => {
-  assert.match(
+test("PortfolioListView does not import or render TryShortlistLink", () => {
+  assert.doesNotMatch(
     viewSource,
     /import \{ TryShortlistLink \} from "@\/components\/portfolio\/TryShortlistLink";/,
   );
-  const ulClose = viewSource.indexOf("</ul>");
-  const packetAt = viewSource.indexOf("<TryPacket />");
-  const linkAt = viewSource.indexOf("<TryShortlistLink />");
-  const sectionClose = viewSource.indexOf("</section>", ulClose);
-  assert.ok(ulClose >= 0 && packetAt > ulClose, "the packet stays below the list");
-  assert.ok(linkAt > packetAt, "the shortlist link follows the packet");
-  assert.ok(
-    sectionClose === -1 || linkAt < sectionClose,
-    "the shortlist link stays inside the list section",
-  );
+  assert.doesNotMatch(viewSource, /<TryShortlistLink\b/);
 });

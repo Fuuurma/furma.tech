@@ -225,8 +225,6 @@ export {
   NullComponent as PortfolioHero,
   NullComponent as ProductCompare,
   NullComponent as StudioWaterFooter,
-  NullComponent as TryPacket,
-  NullComponent as TryShortlistLink,
 };
 `,
   );
@@ -264,8 +262,6 @@ export default function Link({ href, children, ...props }) {
     "@/components/portfolio/PortfolioHero",
     "@/components/portfolio/PortfolioListItem",
     "@/components/portfolio/ProductCompare",
-    "@/components/portfolio/TryPacket",
-    "@/components/portfolio/TryShortlistLink",
     "@/components/motion/FilmGrain",
     "@/components/motion/SplitReveal",
     "@/components/ui/ScrollReveal",

@@ -434,19 +434,11 @@ test("the status suffixes clear the contrast floor and stay subordinate to the n
   );
 });
 
-test("PortfolioListView mounts TryPacket below the catalogue list", () => {
+test("PortfolioListView does not import or render TryPacket", () => {
   const view = read("../src/components/portfolio/PortfolioListView.tsx");
-  assert.match(
+  assert.doesNotMatch(
     view,
     /import \{ TryPacket \} from "@\/components\/portfolio\/TryPacket";/,
   );
-  const ulClose = view.indexOf("</ul>");
-  const mount = view.indexOf("<TryPacket />");
-  const sectionClose = view.indexOf("</section>", ulClose);
-  assert.ok(ulClose >= 0, "the catalogue list must render its rows");
-  assert.ok(mount > ulClose, "the packet picker sits below the list");
-  assert.ok(
-    sectionClose === -1 || mount < sectionClose,
-    "the packet picker stays inside the list section",
-  );
+  assert.doesNotMatch(view, /<TryPacket\b/);
 });
