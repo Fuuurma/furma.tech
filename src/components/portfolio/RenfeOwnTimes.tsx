@@ -16,6 +16,8 @@ import {
   type OwnArrivalInput,
 } from "@/lib/renfe-own-times";
 import { trackEvent } from "@/lib/track-event";
+import { verdictLetterHref } from "@/lib/try-verdict-letter";
+import { tryLetterBriefHref } from "@/lib/try-takeaway";
 
 export type RenfeOwnTimesState = OwnArrivalInput;
 
@@ -32,6 +34,7 @@ interface RenfeOwnTimesViewProps {
   onSource: (source: ObservationSource) => void;
   onSubmit: FormEventHandler<HTMLFormElement>;
   onCopyNote: () => void;
+  onAddVerdictToLetter: () => void;
 }
 
 const BUTTON_CLASS = [
@@ -72,9 +75,18 @@ export function RenfeOwnTimesView({
   onSource,
   onSubmit,
   onCopyNote,
+  onAddVerdictToLetter,
 }: RenfeOwnTimesViewProps) {
   const observationOff = state.source !== "available";
   const note = result === null ? null : composeOwnArrivalNote(result);
+  const letterHref =
+    result === null
+      ? null
+      : verdictLetterHref(
+          tryLetterBriefHref("putarenfe"),
+          "putarenfe",
+          result.kind,
+        );
 
   return (
     <div className="mt-10 border border-foreground/10">
@@ -193,6 +205,15 @@ export function RenfeOwnTimesView({
             <button type="button" onClick={onCopyNote} className={BUTTON_CLASS}>
               Copy note
             </button>
+            {letterHref !== null ? (
+              <a
+                href={letterHref}
+                onClick={onAddVerdictToLetter}
+                className={BUTTON_CLASS}
+              >
+                Add this verdict to my letter
+              </a>
+            ) : null}
             <span
               role="status"
               aria-live="polite"
@@ -256,6 +277,14 @@ export function RenfeOwnTimes() {
     });
   };
 
+  const handleAddVerdictToLetter = () => {
+    if (result === null) return;
+    trackEvent("try_verdict_letter_open", {
+      product: "putarenfe",
+      kind: result.kind,
+    });
+  };
+
   return (
     <RenfeOwnTimesView
       state={state}
@@ -268,6 +297,7 @@ export function RenfeOwnTimes() {
       onSource={(source) => edit({ source })}
       onSubmit={handleSubmit}
       onCopyNote={handleCopyNote}
+      onAddVerdictToLetter={handleAddVerdictToLetter}
     />
   );
 }

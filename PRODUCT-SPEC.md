@@ -25,9 +25,11 @@ thing.
    and contact.
 2. **Try something.** From `/portfolio` or a case page, use one small, honest
    example in under a minute, then open the live product if there is one.
+   Tic-Tac-Toe also has a full pass-and-play game on its page.
 3. **Find the fit.** Say what they need and get pointed to the closest proof.
 4. **Write.** `/#contact` is a letter, already started from what they tried or
-   picked. It claims delivery only on a receipt, and never loses their words.
+   picked. A verdict on their own Renfe times can be carried into it. It claims
+   delivery only on a receipt, and never loses their words.
 5. **Pass it on.** Send a colleague one link with their picks and findings.
 
 ## 4. UX bar

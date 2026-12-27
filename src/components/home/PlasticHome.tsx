@@ -44,6 +44,10 @@ import {
   tryLetterBriefIdFromHash,
   tryLetterBriefInsert,
 } from "@/lib/try-letter-brief";
+import {
+  insertVerdictIntoMessage,
+  verdictCodeFromContactHash,
+} from "@/lib/try-verdict-letter";
 import { encodeShortlistHash } from "@/lib/try-shortlist";
 import {
   composeShortlistLetter,
@@ -560,6 +564,7 @@ function ContactSlide({
   interest,
   tryWrite,
   briefId,
+  verdictCode,
   shortlist,
   restoredDraft,
   draftReady,
@@ -571,6 +576,7 @@ function ContactSlide({
   interest: ContactInterest;
   tryWrite?: TryWrite;
   briefId?: string;
+  verdictCode?: string;
   shortlist: readonly string[];
   restoredDraft: StoredContactDraft | null;
   draftReady: boolean;
@@ -607,6 +613,10 @@ function ContactSlide({
   const [seenRestoredDraft, setSeenRestoredDraft] =
     useState<StoredContactDraft | null | undefined>(undefined);
   const [seenBriefId, setSeenBriefId] = useState<string | undefined>(briefId);
+  const [seenVerdictCode, setSeenVerdictCode] = useState<string | undefined>(
+    verdictCode,
+  );
+  const [verdictOverflow, setVerdictOverflow] = useState(false);
   const [shortlistView, setShortlistView] = useState<ShortlistView | null>(null);
   const [seenShortlist, setSeenShortlist] = useState("");
   const fieldsLocked = status === "sending";
@@ -620,76 +630,78 @@ function ContactSlide({
     setCopyState({ kind: "idle" });
   }
 
+  const incomingShortlist = composeShortlistLetter(shortlist);
+  const shortlistKey = incomingShortlist ?? "";
+  let restoredLetter = letter;
   if (draftReady && seenRestoredDraft !== restoredDraft) {
     setSeenRestoredDraft(restoredDraft);
     if (restoredDraft) {
-      setLetter((current) => ({
+      const current = letter;
+      restoredLetter = {
         name: current.name ? current.name : restoredDraft.name,
         email: current.email ? current.email : restoredDraft.email,
         message: current.message ? current.message : restoredDraft.message,
-      }));
+      };
     }
     setDraftApplied(true);
   }
 
-  if (seenBriefId !== briefId) {
-    setSeenBriefId(briefId);
-    const id = briefId;
-    const insert = id ? tryLetterBriefInsert(id) : null;
-    if (!id || !insert) {
-      setBriefView(null);
-    } else {
-      const result = insertBriefIntoMessage(letter.message, insert);
-      setBriefView({ id, overflow: result.overflow });
-      if (result.message !== letter.message) {
-        setLetter((current) => {
-          const applied = insertBriefIntoMessage(current.message, insert);
-          return applied.message === current.message
-            ? current
-            : { ...current, message: applied.message };
-        });
-        setFieldErrors((current) => {
-          if (!current.message) return current;
-          const next = { ...current };
-          delete next.message;
-          return next;
-        });
-        copyHandoff.invalidate();
-        setCopyState({ kind: "idle" });
+  function seedBrief(letter: ContactLetter): ContactLetter {
+    if (seenBriefId !== briefId) {
+      setSeenBriefId(briefId);
+      const insert = briefId ? tryLetterBriefInsert(briefId) : null;
+      if (!briefId || !insert) {
+        setBriefView(null);
+      } else {
+        const result = insertBriefIntoMessage(letter.message, insert);
+        setBriefView({ id: briefId, overflow: result.overflow });
+        if (result.message !== letter.message) {
+          return { ...letter, message: result.message };
+        }
       }
     }
+    return letter;
   }
+
+  function seedVerdict(letter: ContactLetter): ContactLetter {
+    if (seenVerdictCode !== verdictCode) {
+      setSeenVerdictCode(verdictCode);
+      const result = insertVerdictIntoMessage(letter.message, verdictCode);
+      setVerdictOverflow(result.overflow);
+      if (result.message !== letter.message) {
+        return { ...letter, message: result.message };
+      }
+    }
+    return letter;
+  }
+
+  function seedShortlist(letter: ContactLetter): ContactLetter {
+    if (seenShortlist !== shortlistKey) {
+      setSeenShortlist(shortlistKey);
+      if (!incomingShortlist) {
+        setShortlistView(null);
+      } else {
+        const result = insertBriefIntoMessage(letter.message, incomingShortlist);
+        setShortlistView({ insert: incomingShortlist, overflow: result.overflow });
+        if (result.message !== letter.message) {
+          return { ...letter, message: result.message };
+        }
+      }
+    }
+    return letter;
+  }
+
+  const seededLetter = seedShortlist(seedVerdict(seedBrief(restoredLetter)));
+  if (seededLetter !== letter) setLetter(seededLetter);
+  if (seededLetter !== restoredLetter) {
+    clearFieldError("message");
+    invalidateCopy();
+  }
+
   const activeInsert = briefView ? tryLetterBriefInsert(briefView.id) : null;
   const briefSpan = activeInsert
     ? briefSpanInMessage(letter.message, activeInsert)
     : null;
-  const incomingShortlist = composeShortlistLetter(shortlist);
-  const shortlistKey = incomingShortlist ?? "";
-  if (seenShortlist !== shortlistKey) {
-    setSeenShortlist(shortlistKey);
-    if (!incomingShortlist) {
-      setShortlistView(null);
-    } else {
-      const result = insertBriefIntoMessage(letter.message, incomingShortlist);
-      setShortlistView({ insert: incomingShortlist, overflow: result.overflow });
-      if (result.message !== letter.message) {
-        setLetter((current) => {
-          const applied = insertBriefIntoMessage(current.message, incomingShortlist);
-          return applied.message === current.message
-            ? current
-            : { ...current, message: applied.message };
-        });
-        setFieldErrors((current) => {
-          if (!current.message) return current;
-          const next = { ...current };
-          delete next.message;
-          return next;
-        });
-        copyHandoff.invalidate();
-        setCopyState({ kind: "idle" });
-      }
-    }
-  }
   const activeShortlistInsert = shortlistView?.insert ?? null;
   const shortlistSpan = activeShortlistInsert
     ? briefSpanInMessage(letter.message, activeShortlistInsert)
@@ -721,6 +733,7 @@ function ContactSlide({
     setLetter({ name: "", email: "", message: "" });
     setFieldErrors({});
     setDraftDiscarded(true);
+    setVerdictOverflow(false);
     invalidateCopy();
   }
 
@@ -860,6 +873,7 @@ function ContactSlide({
     setLetter({ name: "", email: "", message: "" });
     setErrorMessage("");
     setFieldErrors({});
+    setVerdictOverflow(false);
     setFocusRequest({ kind: "restart" });
   }
 
@@ -1035,6 +1049,12 @@ function ContactSlide({
                     letter. Make space, then add it again.
                   </p>
                 ) : null}
+                {verdictOverflow ? (
+                  <p role="status" className="plastic-field-error mt-3">
+                    There isn&apos;t room for the verdict in a 2000-character
+                    letter. Make space, then add it again.
+                  </p>
+                ) : null}
                 {shortlistSpan ? (
                   <div className="mt-3 flex flex-wrap items-start justify-between gap-3 border-t border-foreground/10 pt-3">
                     <p className="m-0 max-w-[52ch] font-mono text-meta leading-relaxed text-foreground/70">
@@ -1192,6 +1212,9 @@ export default function PlasticHome() {
     TryWrite | undefined
   >();
   const [contactBriefId, setContactBriefId] = useState<string | undefined>();
+  const [contactVerdictCode, setContactVerdictCode] = useState<
+    string | undefined
+  >();
   const [contactShortlist, setContactShortlist] = useState<string[]>([]);
   const [restoredContactDraft, setRestoredContactDraft] =
     useState<StoredContactDraft | null>(null);
@@ -1220,6 +1243,7 @@ export default function PlasticHome() {
         queueMicrotask(() => {
           setContactInterest("all");
           setContactTryWrite(undefined);
+          setContactVerdictCode(undefined);
           setContactShortlist([]);
         });
       }
@@ -1253,6 +1277,7 @@ export default function PlasticHome() {
     setContactInterest("all");
     setContactTryWrite(undefined);
     setContactBriefId(undefined);
+    setContactVerdictCode(undefined);
     setContactShortlist([]);
     navigate(CONTACT_SECTION, { force: true, focus: true });
   }, [navigate]);
@@ -1362,6 +1387,7 @@ export default function PlasticHome() {
         setContactInterest("all");
         setContactTryWrite(undefined);
         setContactBriefId(undefined);
+        setContactVerdictCode(undefined);
         setContactShortlist([]);
         return;
       }
@@ -1371,6 +1397,9 @@ export default function PlasticHome() {
       setContactInterest(location.interest);
       setContactTryWrite(write);
       setContactBriefId(tryLetterBriefIdFromHash(window.location.hash));
+      setContactVerdictCode(
+        verdictCodeFromContactHash(window.location.hash) ?? undefined,
+      );
       setContactShortlist(shortlistIdsFromContactHash(window.location.hash));
       const search = new URLSearchParams(window.location.search);
       search.delete("interest");
@@ -1380,6 +1409,7 @@ export default function PlasticHome() {
         location.interest,
         tried ?? "",
         tryLetterBriefIdFromHash(window.location.hash) ?? "",
+        verdictCodeFromContactHash(window.location.hash) ?? "",
         shortlistIdsFromContactHash(window.location.hash),
       ]);
       if (!seededContactLocations.current.has(seededAt)) {
@@ -1556,6 +1586,7 @@ export default function PlasticHome() {
                     interest={contactInterest}
                     tryWrite={contactTryWrite}
                     briefId={contactBriefId}
+                    verdictCode={contactVerdictCode}
                     shortlist={contactShortlist}
                     restoredDraft={restoredContactDraft}
                     draftReady={contactDraftReady}
