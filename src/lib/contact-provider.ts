@@ -96,6 +96,8 @@ export function resolveContactProvider(
 
 export const CONTACT_PROVIDER_TIMEOUT_MS = 8_000;
 
+const MAX_PROVIDER_RESPONSE_BYTES = 16_384;
+
 /**
  * Submit a validated payload to the resolved provider. Returns a truthful result
  * in every case: never throws, never fabricates a reference, and never reports
@@ -147,9 +149,29 @@ export async function submitToProvider(
     // A 2xx is NOT durable success on its own: the provider must return the
     // documented acknowledgment schema (see file header) or the send is
     // rejected, so a misconfigured webhook can't fake a recorded contact.
+    const contentLength = response.headers?.get?.("content-length") ?? null;
+    if (contentLength !== null) {
+      const declared = Number(contentLength);
+      if (Number.isFinite(declared) && declared > MAX_PROVIDER_RESPONSE_BYTES) {
+        void response.body?.cancel?.();
+        return { ok: false, message: "provider-acknowledgment-missing" };
+      }
+    }
+
     let parsed: unknown = null;
     try {
-      parsed = JSON.parse(await response.text());
+      const bodyResult = await readProviderResponseText(
+        response,
+        signal,
+        MAX_PROVIDER_RESPONSE_BYTES,
+      );
+      if (bodyResult === "timeout") {
+        return { ok: false, message: "provider-timeout" };
+      }
+      if (bodyResult === "too-large") {
+        return { ok: false, message: "provider-acknowledgment-missing" };
+      }
+      parsed = JSON.parse(bodyResult);
     } catch {
       if (signal.aborted) {
         return { ok: false, message: "provider-timeout" };
@@ -200,6 +222,60 @@ interface ProviderAcknowledgment {
  * legacy `ok: true` alias, and either a `reference` or an `id` field. See
  * the file header for the full contract.
  */
+async function readProviderResponseText(
+  response: Response,
+  signal: AbortSignal,
+  maxBytes: number,
+): Promise<string | "too-large" | "timeout"> {
+  if (signal.aborted) return "timeout";
+  const reader = response.body?.getReader?.();
+  if (!reader) {
+    try {
+      const text = await response.text();
+      if (signal.aborted) return "timeout";
+      if (new TextEncoder().encode(text).byteLength > maxBytes) {
+        return "too-large";
+      }
+      return text;
+    } catch (error) {
+      if (signal.aborted) return "timeout";
+      throw error;
+    }
+  }
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      if (signal.aborted) {
+        void reader.cancel();
+        return "timeout";
+      }
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        void reader.cancel();
+        return "too-large";
+      }
+      chunks.push(value);
+    }
+  } catch (error) {
+    if (signal.aborted) {
+      void reader.cancel();
+      return "timeout";
+    }
+    throw error;
+  }
+  if (signal.aborted) return "timeout";
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
 function parseProviderAcknowledgment(
   body: unknown,
 ): ProviderAcknowledgment {

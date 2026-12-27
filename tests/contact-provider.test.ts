@@ -362,6 +362,64 @@ test("README documents the env vars that enable the durable provider", () => {
   assert.ok(readme.includes("CONTACT_PROVIDER_TOKEN"));
 });
 
+test("submitToProvider: 2xx with oversized content-length is not durable success and no reference is fabricated", async () => {
+  const stub = stubFetch(
+    () =>
+      new Response(JSON.stringify({ acknowledged: true, reference: "rec_big" }), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "content-length": "20000",
+        },
+      }),
+  );
+  try {
+    const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
+    assert.equal(result.ok, false);
+    assert.equal(result.message, "provider-acknowledgment-missing");
+    assert.equal(result.reference, undefined);
+  } finally {
+    stub.restore();
+  }
+});
+
+test("submitToProvider: 2xx streamed body over the byte limit without content-length is not durable success", async () => {
+  const chunk = new Uint8Array(10_000);
+  let reads = 0;
+  const stub = stubFetch(() => {
+    const response = {
+      ok: true,
+      status: 200,
+      headers: new Headers({ "content-type": "application/json" }),
+      body: {
+        getReader() {
+          return {
+            read() {
+              reads += 1;
+              if (reads <= 2) {
+                return Promise.resolve({ done: false, value: chunk });
+              }
+              return Promise.resolve({ done: true, value: undefined });
+            },
+            cancel() {
+              return Promise.resolve();
+            },
+          };
+        },
+      },
+    };
+    return response as unknown as Response;
+  });
+  try {
+    const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
+    assert.equal(result.ok, false);
+    assert.equal(result.message, "provider-acknowledgment-missing");
+    assert.equal(result.reference, undefined);
+  } finally {
+    stub.restore();
+  }
+});
+
 test("README documents the acknowledgment contract and fail-closed copy", () => {
   assert.ok(readme.includes("acknowledged"));
   assert.ok(readme.includes("provider-acknowledgment-missing"));
