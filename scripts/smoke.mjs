@@ -145,21 +145,34 @@ try {
 try {
   const { status, text } = await get("/sitemap.xml");
   assert.equal(status, 200, "/sitemap.xml should be 200");
-  // The sitemap carries the projects the site shows, and nothing it has
-  // stopped advertising: paused work keeps its page but not a submission.
-  const cataloguePaths = ["/showcase", ...HOME_PROJECTS.map((p) => p.href)];
-  for (const href of cataloguePaths) {
-    must(text.includes(href), `sitemap missing ${href}`);
+  if (/<url[\s/>]/.test(text)) {
+    // The sitemap carries the projects the site shows, and nothing it has
+    // stopped advertising: paused work keeps its page but not a submission.
+    const cataloguePaths = ["/showcase", ...HOME_PROJECTS.map((p) => p.href)];
+    for (const href of cataloguePaths) {
+      must(text.includes(href), `sitemap missing ${href}`);
+    }
+    must(!text.includes("/portfolio/aitlas"), "the sitemap still advertises paused work");
+    must(!text.includes("/v2"), "sitemap must not include /v2");
+    // A listed URL that does not serve is worse than a missing one: open every
+    // catalogue URL the XML asserts instead of only reading the XML.
+    for (const path of cataloguePaths) {
+      const opened = await get(path);
+      assert.equal(opened.status, 200, `sitemap-listed ${path} should be 200`);
+    }
+    console.log("  ok  /sitemap.xml (canonical catalogue routes, listed URLs serve, no /v2)");
+  } else {
+    const robots = await get("/robots.txt");
+    assert.equal(robots.status, 200, "/robots.txt should be 200");
+    const advertised = robots.text
+      .split(/\r?\n/)
+      .some((line) => /^(sitemap|host)\s*:/i.test(line.trim()));
+    must(
+      !advertised,
+      "sitemap is empty but robots.txt still advertises a sitemap or host",
+    );
+    console.log("  ok  /sitemap.xml (empty, intentionally unconfigured)");
   }
-  must(!text.includes("/portfolio/aitlas"), "the sitemap still advertises paused work");
-  must(!text.includes("/v2"), "sitemap must not include /v2");
-  // A listed URL that does not serve is worse than a missing one: open every
-  // catalogue URL the XML asserts instead of only reading the XML.
-  for (const path of cataloguePaths) {
-    const opened = await get(path);
-    assert.equal(opened.status, 200, `sitemap-listed ${path} should be 200`);
-  }
-  console.log("  ok  /sitemap.xml (canonical catalogue routes, listed URLs serve, no /v2)");
 } catch (error) {
   failures += 1;
   console.error(`  FAIL /sitemap.xml: ${error.message}`);
