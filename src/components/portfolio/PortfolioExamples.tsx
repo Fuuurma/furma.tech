@@ -4,7 +4,6 @@ import {
   type PortfolioExampleId,
 } from "@/lib/portfolio-examples";
 import { TryLink } from "@/components/portfolio/TryLink";
-import { TryTakeaway } from "@/components/portfolio/TryTakeaway";
 
 export interface TryWrite {
   readonly interest: PortfolioExampleId;
@@ -130,17 +129,6 @@ export function PortfolioExamplesNav() {
                 →
               </span>
             </a>
-            <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-1">
-              <TryLink
-                projectId={example.projectId}
-                projectName={example.projectName}
-                noteEditable={false}
-              />
-              <TryTakeaway
-                projectId={example.projectId}
-                projectName={example.projectName}
-              />
-            </div>
           </li>
         ))}
       </ul>

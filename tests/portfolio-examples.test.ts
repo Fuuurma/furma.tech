@@ -56,17 +56,9 @@ async function loadExamplesModules(): Promise<{
 }> {
   const suffix = `${process.pid}-${++moduleCounter}`;
   const libName = `.portfolio-examples-lib-${suffix}.mjs`;
-  const takeawayLibName = `.try-takeaway-lib-${suffix}.mjs`;
-  const takeawayName = `.try-takeaway-view-${suffix}.mjs`;
   const tryLinkName = `.try-link-stub-${suffix}.mjs`;
   const viewName = `.portfolio-examples-view-${suffix}.mjs`;
   const libFile = fileURLToPath(new URL(`./${libName}`, import.meta.url));
-  const takeawayLibFile = fileURLToPath(
-    new URL(`./${takeawayLibName}`, import.meta.url),
-  );
-  const takeawayFile = fileURLToPath(
-    new URL(`./${takeawayName}`, import.meta.url),
-  );
   const tryLinkFile = fileURLToPath(
     new URL(`./${tryLinkName}`, import.meta.url),
   );
@@ -84,39 +76,6 @@ async function loadExamplesModules(): Promise<{
     fileName: "portfolio-examples.ts",
   }).outputText;
   writeFileSync(libFile, libTranspiled);
-  const takeawayLibSource = read("../src/lib/try-takeaway.ts")
-    .replace(
-      /from\s+"\.\/home-projects"/,
-      'from "../src/lib/home-projects.ts"',
-    )
-    .replace(
-      /from\s+"\.\/portfolio-examples"/,
-      `from "./${libName}"`,
-    );
-  const takeawayLibTranspiled = transpileModule(takeawayLibSource, {
-    compilerOptions: {
-      jsx: JsxEmit.ReactJSX,
-      module: ModuleKind.ES2022,
-      target: ScriptTarget.ES2022,
-    },
-    fileName: "try-takeaway.ts",
-  }).outputText;
-  writeFileSync(takeawayLibFile, takeawayLibTranspiled);
-  const takeawaySource = read(
-    "../src/components/portfolio/TryTakeaway.tsx",
-  ).replace(
-    /from\s+"@\/lib\/try-takeaway"/,
-    `from "./${takeawayLibName}"`,
-  );
-  const takeawayTranspiled = transpileModule(takeawaySource, {
-    compilerOptions: {
-      jsx: JsxEmit.ReactJSX,
-      module: ModuleKind.ES2022,
-      target: ScriptTarget.ES2022,
-    },
-    fileName: "TryTakeaway.tsx",
-  }).outputText;
-  writeFileSync(takeawayFile, takeawayTranspiled);
   writeFileSync(
     tryLinkFile,
     "export function TryLink() { return null; }\n",
@@ -131,10 +90,6 @@ async function loadExamplesModules(): Promise<{
     .replace(
       /from\s+"@\/components\/portfolio\/TryLink"/,
       `from "./${tryLinkName}"`,
-    )
-    .replace(
-      /from\s+"@\/components\/portfolio\/TryTakeaway"/,
-      `from "./${takeawayName}"`,
     );
   const componentTranspiled = transpileModule(componentSource, {
     compilerOptions: {
@@ -153,8 +108,6 @@ async function loadExamplesModules(): Promise<{
     return { lib, components };
   } finally {
     rmSync(libFile, { force: true });
-    rmSync(takeawayLibFile, { force: true });
-    rmSync(takeawayFile, { force: true });
     rmSync(tryLinkFile, { force: true });
     rmSync(viewFile, { force: true });
   }
@@ -413,23 +366,17 @@ test("the rendered index navigation names and links the six examples in order", 
     /id="portfolio-examples-title"[^>]*>Try an example</,
   );
   assert.match(markup, /Local examples, not live products\./);
-  assert.equal(
-    markup.match(/<a\b/g)?.length,
-    12,
-    "six example links plus six letter doors",
-  );
-  assert.equal(
-    markup.match(/<button\b/g)?.length,
-    6,
-    "each example row carries one copy-brief control",
-  );
-  assert.equal(markup.match(/Copy brief/g)?.length, 6);
+  assert.equal(markup.match(/<a\b/g)?.length, 6);
+  assert.equal(markup.match(/<button\b/g), null);
+  assert.doesNotMatch(markup, /Copy link/);
+  assert.doesNotMatch(markup, /Copy brief/);
+  assert.doesNotMatch(markup, /Add to my letter/);
   assert.doesNotMatch(markup, /<a\b[^>]*<a\b/);
   const anchors = [
     ...markup.matchAll(
       /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
     ),
-  ].filter((anchor) => (anchor[1] ?? "").startsWith("/portfolio/"));
+  ];
   assert.equal(anchors.length, 6);
   for (const [index, expected] of ORDER.entries()) {
     const anchor = anchors[index];
