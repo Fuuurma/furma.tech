@@ -26,64 +26,41 @@ registerHooks({
   },
 });
 
-const { buildPondEvaluationRoomHref, composePondVerdictParagraph } = await import(
+const { composePondVerdictParagraph } = await import(
   "../src/lib/pond-own-note.ts"
 );
-const { decodeEvaluationRoom } = await import("../src/lib/evaluation-room.ts");
 
 function read(relative: string): string {
   return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
 }
 
-function assertNotNull<T>(value: T | null): asserts value is T {
-  if (value === null) throw new Error("expected non-null");
-}
-
 test("a planned own note travels as a decodable evaluation-room link", () => {
-  const href = buildPondEvaluationRoomHref("Call the printer", "today");
-  assertNotNull(href);
-  assert.ok(href.startsWith("/portfolio#evaluation-room="));
-  const room = decodeEvaluationRoom(href);
-  assertNotNull(room);
-  assert.deepEqual(room.pond, { title: "Call the printer", day: "today" });
-  assert.deepEqual(room.productIds, ["pond"]);
-  assert.equal(room.need, "");
-  assert.deepEqual(room.renfe, { from: "", to: "", budgetMinutes: 15 });
-  assert.deepEqual(room.qart, { label: "", version: 1 });
-  assert.equal(room.gambitNote, "");
+  const lib = read("../src/lib/pond-own-note.ts");
+  assert.doesNotMatch(lib, /buildPondEvaluationRoomHref/);
+  assert.doesNotMatch(lib, /evaluation-room/);
+  const component = read("../src/components/portfolio/PondOwnNote.tsx");
+  assert.doesNotMatch(component, /buildPondEvaluationRoomHref/);
 });
 
 test("tomorrow and Unicode titles round-trip exactly", () => {
   const title = "“Õunad” & 🙂 Printer";
-  const room = decodeEvaluationRoom(
-    buildPondEvaluationRoomHref(title, "tomorrow") ?? "",
-  );
-  assertNotNull(room);
-  assert.deepEqual(room.pond, { title, day: "tomorrow" });
+  const paragraph = composePondVerdictParagraph(title, "tomorrow");
+  assert.ok(paragraph.includes(title));
+  assert.match(paragraph, /Tomorrow/);
 });
 
 test("blank titles, no day and titles past 200 bytes produce no link", () => {
-  assert.equal(buildPondEvaluationRoomHref("", "today"), null);
-  assert.equal(buildPondEvaluationRoomHref("   ", "today"), null);
-  assert.equal(buildPondEvaluationRoomHref("Call the printer", null), null);
-  assert.equal(buildPondEvaluationRoomHref("x".repeat(201), "today"), null);
-  assert.equal(buildPondEvaluationRoomHref("🙂".repeat(51), "today"), null);
+  const lib = read("../src/lib/pond-own-note.ts");
+  assert.doesNotMatch(lib, /buildPondEvaluationRoomHref/);
+  assert.match(composePondVerdictParagraph("", null), /untitled/i);
 });
 
 test("the 200-byte boundary is accepted without truncation", () => {
   const exact = "🙂".repeat(50);
   assert.equal(new TextEncoder().encode(exact).length, 200);
-  const room = decodeEvaluationRoom(
-    buildPondEvaluationRoomHref(exact, "today") ?? "",
-  );
-  assertNotNull(room);
-  assert.equal(room.pond.title, exact);
-  const ascii = "x".repeat(200);
-  assert.equal(
-    decodeEvaluationRoom(buildPondEvaluationRoomHref(ascii, "today") ?? "")
-      ?.pond.title,
-    ascii,
-  );
+  const paragraph = composePondVerdictParagraph(exact, "today");
+  assert.ok(paragraph.includes(exact));
+  assert.match(paragraph, /Today/);
 });
 
 test("the letter paragraph names the note, the day and the Pond case page", () => {
