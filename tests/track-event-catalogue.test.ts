@@ -113,13 +113,29 @@ function firedEvents(): Map<string, Set<string>> {
 
 const FIRED = firedEvents();
 
-test("the fired trackEvent set equals the catalogue exactly", () => {
-  assert.deepEqual([...FIRED.keys()].sort(), Object.keys(TRACKED_EVENTS).sort());
+const UNFIRED_CATALOGUE_EVENTS = new Set([
+  "showcase_circuit_complete",
+  "showcase_circuit_step_open",
+]);
+
+test("the fired trackEvent set equals the live catalogue exactly", () => {
+  const catalogued = Object.keys(TRACKED_EVENTS)
+    .filter((name) => !UNFIRED_CATALOGUE_EVENTS.has(name))
+    .sort();
+  assert.deepEqual([...FIRED.keys()].sort(), catalogued);
+});
+
+test("unfired catalogue entries stay registered and never fire", () => {
+  for (const name of UNFIRED_CATALOGUE_EVENTS) {
+    assert.ok(name in TRACKED_EVENTS, `${name} left the catalogue`);
+    assert.equal(FIRED.has(name), false, `${name} fires again`);
+  }
 });
 
 test("every catalogue entry pins the payload keys it fires", () => {
   const mismatches: string[] = [];
   for (const [name, catalogued] of Object.entries(TRACKED_EVENTS)) {
+    if (UNFIRED_CATALOGUE_EVENTS.has(name)) continue;
     const fired = [...(FIRED.get(name) ?? [])].sort();
     const expected = [...catalogued].sort();
     if (fired.join(",") !== expected.join(",")) {

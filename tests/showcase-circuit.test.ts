@@ -1,12 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { registerHooks } from "node:module";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { JsxEmit, ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
+import { TRACKED_EVENTS } from "../src/lib/track-event.ts";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -33,273 +32,130 @@ registerHooks({
   },
 });
 
-const circuit = await import("../src/lib/showcase-circuit.ts");
 const { buildShowcaseItems } = await import("../src/lib/showcase-films.ts");
-const { portfolioExampleFor } = await import("../src/lib/portfolio-examples.ts");
+const { portfolioExampleFor } = await import(
+  "../src/lib/portfolio-examples.ts"
+);
 
-interface CircuitStep {
-  readonly id: string;
-  readonly name: string;
-  readonly action: string;
-  readonly href: string;
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+function exists(relative: string): boolean {
+  return existsSync(join(ROOT, relative));
 }
 
-const STEPS: readonly CircuitStep[] = circuit.SHOWCASE_CIRCUIT_STEPS;
-const STEP_IDS = STEPS.map((step) => step.id);
+function read(relative: string): string {
+  return readFileSync(join(ROOT, relative), "utf8");
+}
 
-const read = (path: string): string =>
-  readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
+function sourceFiles(dir: string): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...sourceFiles(path));
+    } else if (/\.(ts|tsx)$/.test(entry.name)) {
+      files.push(path);
+    }
+  }
+  return files;
+}
 
-const componentSource = read("src/components/showcase/ShowcaseCircuit.tsx");
+const SRC_FILES = sourceFiles(join(ROOT, "src"));
 const pageSource = read("src/app/showcase/page.tsx");
-const libSource = read("src/lib/showcase-circuit.ts");
 
-test("the circuit follows HOME_PROJECTS order through the same example mapping as the showcase", () => {
-  const items = buildShowcaseItems(HOME_PROJECTS, portfolioExampleFor);
-  assert.equal(STEPS.length, HOME_PROJECTS.length);
-  assert.equal(STEPS.length, 6);
-  assert.deepEqual(STEP_IDS, HOME_PROJECTS.map((project) => project.id));
-  for (const [index, step] of STEPS.entries()) {
-    const project = HOME_PROJECTS[index];
-    assert.ok(project);
-    assert.equal(step.name, project.name);
-    const example = portfolioExampleFor(project.id);
-    assert.ok(example, `${project.id} must have a portfolio example`);
-    assert.equal(step.action, example.action);
-    assert.equal(step.href, example.href);
-    assert.ok(step.href.endsWith("#example"));
-    const item = items.find((entry) => entry.id === project.id);
-    assert.ok(item, `no showcase item for ${project.id}`);
-    assert.equal(step.href, item.tryHref ?? item.example?.href);
-  }
+function srcOffenders(pattern: RegExp): string[] {
+  return SRC_FILES.filter((file) => pattern.test(readFileSync(file, "utf8"))).map(
+    (file) => file.slice(ROOT.length),
+  );
+}
+
+test("the circuit component file is deleted", () => {
+  assert.equal(exists("src/components/showcase/ShowcaseCircuit.tsx"), false);
 });
 
-test("only products with an example become steps", () => {
-  assert.deepEqual(circuit.buildShowcaseCircuitSteps(HOME_PROJECTS, () => undefined), []);
-  const pondOnly = circuit.buildShowcaseCircuitSteps(HOME_PROJECTS, (id: string) =>
-    id === "pond" ? portfolioExampleFor("pond") : undefined,
-  );
-  assert.deepEqual(pondOnly.map((step: CircuitStep) => step.id), ["pond"]);
-  assert.equal(pondOnly[0].href, portfolioExampleFor("pond")?.href);
+test("the circuit lib file is deleted", () => {
+  assert.equal(exists("src/lib/showcase-circuit.ts"), false);
 });
 
-test("normalizeCircuitProgress keeps known ids in catalogue order and collapses duplicates", () => {
-  assert.deepEqual(circuit.normalizeCircuitProgress([...STEP_IDS].reverse()), STEP_IDS);
-  assert.deepEqual(
-    circuit.normalizeCircuitProgress(["pond", "tic-tac-toe", "pond"]),
-    ["tic-tac-toe", "pond"],
-  );
-  assert.deepEqual(circuit.normalizeCircuitProgress([]), []);
-  assert.deepEqual(
-    circuit.normalizeCircuitProgress(["bogus", "aitlas", 42, null, undefined, ["pond"]]),
-    [],
-  );
+test("the showcase page does not import the circuit component", () => {
+  assert.doesNotMatch(pageSource, /ShowcaseCircuit/);
 });
 
-test("parseCircuitProgress reads stored JSON and refuses malformed values", () => {
-  assert.deepEqual(circuit.parseCircuitProgress('["pond","tic-tac-toe"]'), [
-    "tic-tac-toe",
-    "pond",
+test("the showcase page does not mount the circuit", () => {
+  assert.doesNotMatch(pageSource, /<ShowcaseCircuit\b/);
+});
+
+test("the showcase page source has no circuit reference", () => {
+  assert.doesNotMatch(pageSource, /showcase-circuit/);
+  assert.doesNotMatch(pageSource, /showcase_circuit_/);
+});
+
+test("no source file references the circuit component", () => {
+  assert.deepEqual(srcOffenders(/ShowcaseCircuit/), []);
+});
+
+test("no source file imports the circuit lib", () => {
+  assert.deepEqual(srcOffenders(/showcase-circuit/), []);
+});
+
+test("no source file fires a showcase_circuit event", () => {
+  assert.deepEqual(srcOffenders(/trackEvent\(\s*['"]showcase_circuit_/), []);
+});
+
+test("the only showcase_circuit strings left in src are the retired catalogue entries", () => {
+  assert.deepEqual(srcOffenders(/showcase_circuit_/), [
+    "src/lib/track-event.ts",
   ]);
-  assert.deepEqual(circuit.parseCircuitProgress('["aitlas","bogus","pond","pond"]'), ["pond"]);
-  assert.deepEqual(circuit.parseCircuitProgress("[]"), []);
-  for (const raw of [
-    "not json",
-    "",
-    "42",
-    "null",
-    '{"pond":true}',
-    '["pond",42]',
-    '[["pond"]]',
-    "[null]",
-  ]) {
-    assert.deepEqual(circuit.parseCircuitProgress(raw), [], `expected [] for ${raw}`);
-  }
-  assert.deepEqual(circuit.parseCircuitProgress(null), []);
-  assert.deepEqual(circuit.parseCircuitProgress(undefined), []);
-  assert.deepEqual(circuit.parseCircuitProgress(42), []);
 });
 
-test("serializeCircuitProgress writes normalized JSON that round-trips", () => {
-  assert.equal(
-    circuit.serializeCircuitProgress(["pond", "tic-tac-toe", "bogus"]),
-    '["tic-tac-toe","pond"]',
+test("the tracked events catalogue retains exactly the two retired circuit entries", () => {
+  assert.deepEqual(
+    Object.keys(TRACKED_EVENTS)
+      .filter((name) => name.startsWith("showcase_circuit_"))
+      .sort(),
+    ["showcase_circuit_complete", "showcase_circuit_step_open"],
   );
-  assert.equal(circuit.serializeCircuitProgress([]), "[]");
-  assert.equal(circuit.serializeCircuitProgress(["aitlas"]), "[]");
-  const stored = circuit.serializeCircuitProgress([...STEP_IDS].reverse());
-  assert.deepEqual(circuit.parseCircuitProgress(stored), STEP_IDS);
 });
 
-test("completion is detected at exactly six distinct steps", () => {
-  assert.equal(STEP_IDS.length, 6);
-  assert.equal(circuit.isCircuitComplete([]), false);
-  for (let count = 1; count < STEP_IDS.length; count++) {
-    assert.equal(
-      circuit.isCircuitComplete(STEP_IDS.slice(0, count)),
-      false,
-      `${count} steps must not complete the circuit`,
+test("the showcase page still renders project films", () => {
+  assert.match(pageSource, /<ProjectFilm\b/);
+});
+
+test("the showcase page still links case studies", () => {
+  assert.match(pageSource, /Case study/);
+});
+
+test("the showcase page still links try doors", () => {
+  assert.match(pageSource, /Try the example/);
+});
+
+test("the showcase intro still leads into the products list", () => {
+  const titleAt = pageSource.indexOf("Current work, in motion");
+  const productsAt = pageSource.indexOf('<section aria-label="Products">');
+  assert.ok(titleAt >= 0, "the intro heading must remain");
+  assert.ok(productsAt > titleAt, "the products list follows the intro");
+});
+
+test("the film list still covers every advertised product", () => {
+  const items = buildShowcaseItems(HOME_PROJECTS, portfolioExampleFor);
+  assert.equal(items.length, HOME_PROJECTS.length);
+  assert.deepEqual(
+    items.map((item) => item.id),
+    HOME_PROJECTS.map((project) => project.id),
+  );
+});
+
+test("every showcase item still offers a try door or example", () => {
+  const items = buildShowcaseItems(HOME_PROJECTS, portfolioExampleFor);
+  for (const item of items) {
+    assert.ok(
+      item.tryHref ?? item.example?.href,
+      `${item.id} must keep a door to its example`,
     );
   }
-  assert.equal(circuit.isCircuitComplete(STEP_IDS), true);
-  assert.equal(circuit.isCircuitComplete([...STEP_IDS, ...STEP_IDS]), true);
-  assert.equal(circuit.isCircuitComplete([...STEP_IDS.slice(1), "bogus"]), false);
-  assert.equal(circuit.isCircuitComplete(["bogus"]), false);
 });
 
-test("the next step is the first unopened one", () => {
-  assert.equal(circuit.nextCircuitStepId([]), STEP_IDS[0]);
-  assert.equal(
-    circuit.nextCircuitStepId([STEP_IDS[0], STEP_IDS[2]]),
-    STEP_IDS[1],
-  );
-  assert.equal(circuit.nextCircuitStepId(STEP_IDS), null);
-});
-
-test("progress lives under one namespaced storage key", () => {
-  assert.equal(circuit.SHOWCASE_CIRCUIT_STORAGE_KEY, "furma-showcase-circuit");
-  assert.match(circuit.SHOWCASE_CIRCUIT_STORAGE_KEY, /^furma-/);
-});
-
-test("the circuit lib stays pure: no DOM, window or storage", () => {
-  assert.match(libSource, /HOME_PROJECTS/);
-  assert.match(libSource, /portfolioExampleFor/);
-  assert.match(libSource, /JSON\.parse/);
-  assert.match(libSource, /JSON\.stringify/);
-  assert.doesNotMatch(
-    libSource,
-    /window|document|localStorage|sessionStorage|console\./,
-  );
-});
-
-interface CircuitComponents {
-  ShowcaseCircuit: () => React.ReactNode;
-}
-
-let renderedMarkup: Promise<string> | undefined;
-
-function renderCircuit(): Promise<string> {
-  renderedMarkup ??= (async () => {
-    const suffix = `${process.pid}-${Date.now()}`;
-    const generated: string[] = [];
-    const emit = (sourcePath: string, outName: string): string => {
-      const source = read(sourcePath).replace(
-        /from\s+"@\/lib\/([a-z0-9-]+)"/g,
-        (_match, name: string) => `from "../src/lib/${name}.ts"`,
-      );
-      const out = transpileModule(source, {
-        compilerOptions: {
-          jsx: JsxEmit.ReactJSX,
-          module: ModuleKind.ES2022,
-          target: ScriptTarget.ES2022,
-        },
-        fileName: sourcePath,
-      }).outputText;
-      const file = fileURLToPath(new URL(`./${outName}`, import.meta.url));
-      writeFileSync(file, out);
-      generated.push(outName);
-      return pathToFileURL(file).href;
-    };
-    try {
-      const mod = (await import(
-        emit(
-          "src/components/showcase/ShowcaseCircuit.tsx",
-          `.showcase-circuit-${suffix}.mjs`,
-        )
-      )) as CircuitComponents;
-      return renderToStaticMarkup(createElement(mod.ShowcaseCircuit));
-    } finally {
-      for (const name of generated) {
-        rmSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), { force: true });
-      }
-    }
-  })();
-  return renderedMarkup;
-}
-
-test("the first render is SSR-safe and lists six steps in catalogue order with one next door", async () => {
-  const markup = await renderCircuit();
-  assert.equal(markup.match(/data-state="/g)?.length, STEP_IDS.length);
-  assert.equal(markup.match(/data-state="current"/g)?.length, 1);
-  assert.equal(markup.match(/data-state="unvisited"/g)?.length, STEP_IDS.length - 1);
-  assert.equal(markup.match(/data-state="done"/g), null);
-  assert.equal(markup.match(/aria-current="step"/g)?.length, 1);
-  assert.ok(markup.includes("Open next"));
-  assert.ok(markup.includes("No doors opened yet."));
-  assert.doesNotMatch(markup, /proofs opened/);
-  let lastAt = -1;
-  for (const step of STEPS) {
-    const at = markup.indexOf(`href="${step.href}"`);
-    assert.ok(at > lastAt, `${step.id} must render in catalogue order`);
-    lastAt = at;
-    assert.ok(markup.includes(step.name));
-    assert.ok(markup.includes(step.action));
-  }
-});
-
-test("the component restores from the namespaced key and persists each opened step", () => {
-  assert.match(componentSource, /^"use client";/);
-  assert.match(componentSource, /useSyncExternalStore\(/);
-  assert.match(
-    componentSource,
-    /parseCircuitProgress\(\s*window\.localStorage\.getItem\(SHOWCASE_CIRCUIT_STORAGE_KEY\)/,
-  );
-  assert.match(
-    componentSource,
-    /window\.localStorage\.setItem\(\s*SHOWCASE_CIRCUIT_STORAGE_KEY,\s*serializeCircuitProgress\(/,
-  );
-  assert.match(componentSource, /import \{ trackEvent \} from "@\/lib\/track-event";/);
-});
-
-test("opening a step fires one event, re-opening fires none, completion fires once", () => {
-  assert.match(componentSource, /if \(current\.includes\(id\)\) return;/);
-  const stepTrackAt = componentSource.indexOf(
-    'trackEvent("showcase_circuit_step_open"',
-  );
-  const completeGuardAt = componentSource.indexOf("isCircuitComplete(next)");
-  const completeTrackAt = componentSource.indexOf(
-    'trackEvent("showcase_circuit_complete"',
-  );
-  assert.ok(stepTrackAt > 0, "the step-open event must fire");
-  assert.ok(completeGuardAt > stepTrackAt, "completion is checked after recording the step");
-  assert.ok(completeTrackAt > completeGuardAt, "the completion event fires behind the guard");
-  assert.match(
-    componentSource,
-    /trackEvent\("showcase_circuit_step_open", \{ product: id \}\)/,
-  );
-  assert.match(
-    componentSource,
-    /trackEvent\("showcase_circuit_complete", \{ product: id \}\)/,
-  );
-});
-
-test("the completion line names the six proofs and links onward to the shortlist", () => {
-  assert.match(componentSource, /All \{SHOWCASE_CIRCUIT_STEPS\.length\} proofs opened\./);
-  assert.match(componentSource, /href="\/portfolio"/);
-  assert.match(componentSource, /See the shortlist/);
-  assert.doesNotMatch(componentSource, /score|badge|streak|share/i);
-});
-
-test("the circuit keeps the completion onward link and stays free of the room door", () => {
-  assert.match(componentSource, /All \{SHOWCASE_CIRCUIT_STEPS\.length\} proofs opened\./);
-  assert.match(componentSource, /href="\/portfolio"/);
-  assert.match(componentSource, /See the shortlist/);
-  assert.doesNotMatch(componentSource, /ShowcaseRoomDoor/);
-  assert.doesNotMatch(componentSource, /openedIds/);
-  assert.doesNotMatch(componentSource, /Copy room link/);
-});
-
-test("the showcase page mounts the circuit above the film list without changing its doors", () => {
-  assert.match(
-    pageSource,
-    /import \{ ShowcaseCircuit \} from "@\/components\/showcase\/ShowcaseCircuit";/,
-  );
-  assert.equal(pageSource.match(/<ShowcaseCircuit \/>/g)?.length, 1);
-  const circuitAt = pageSource.indexOf("<ShowcaseCircuit />");
-  const productsAt = pageSource.indexOf('<section aria-label="Products">');
-  assert.ok(circuitAt >= 0, "the circuit must be mounted");
-  assert.ok(productsAt > circuitAt, "the circuit sits above the film list");
-  assert.match(pageSource, /<ProjectFilm\b/);
-  assert.match(pageSource, /Try the example/);
-  assert.match(pageSource, /Case study/);
+test("the showcase page still renders the film list items", () => {
+  assert.match(pageSource, /SHOWCASE_ITEMS\.map\(/);
+  assert.match(pageSource, /showcaseFilmSummaryId/);
 });

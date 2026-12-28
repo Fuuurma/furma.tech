@@ -1,14 +1,32 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-
-function read(relative: string): string {
-  return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
-}
 
 function exists(relative: string): boolean {
   return existsSync(fileURLToPath(new URL(relative, import.meta.url)));
+}
+
+function sourceFiles(dir: string): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...sourceFiles(path));
+    } else if (/\.(ts|tsx)$/.test(entry.name)) {
+      files.push(path);
+    }
+  }
+  return files;
+}
+
+const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
+
+function srcOffenders(pattern: RegExp): string[] {
+  return sourceFiles(SRC_DIR).filter((file) =>
+    pattern.test(readFileSync(file, "utf8")),
+  );
 }
 
 test("showcase-room-bridge module is deleted", () => {
@@ -20,20 +38,16 @@ test("evaluation-room module is deleted", () => {
 });
 
 test("no source file imports the deleted showcase-room-bridge", () => {
-  const src = read("../src/lib/showcase-circuit.ts");
-  assert.doesNotMatch(src, /showcase-room-bridge/);
+  assert.deepEqual(srcOffenders(/showcase-room-bridge/), []);
 });
 
-test("showcase circuit still exports completion helpers used by live surfaces without room symbols", () => {
-  const src = read("../src/lib/showcase-circuit.ts");
-  assert.match(src, /export function isCircuitComplete/);
-  assert.match(src, /export function normalizeCircuitProgress/);
-  assert.doesNotMatch(src, /evaluation_room/);
-  assert.doesNotMatch(src, /EvaluationRoom/);
+test("the showcase circuit lib is deleted with its completion helpers", () => {
+  assert.equal(exists("../src/lib/showcase-circuit.ts"), false);
+  assert.deepEqual(srcOffenders(/isCircuitComplete|normalizeCircuitProgress/), []);
 });
 
-test("the room door is absent from the showcase circuit module", () => {
-  const src = read("../src/lib/showcase-circuit.ts");
-  assert.doesNotMatch(src, /buildShowcaseRoomLink/);
-  assert.doesNotMatch(src, /evaluation-room/);
+test("the room door is absent with the deleted showcase circuit", () => {
+  assert.equal(exists("../src/components/showcase/ShowcaseCircuit.tsx"), false);
+  assert.deepEqual(srcOffenders(/buildShowcaseRoomLink/), []);
+  assert.deepEqual(srcOffenders(/evaluation-room/), []);
 });
