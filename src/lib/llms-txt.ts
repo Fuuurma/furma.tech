@@ -1,4 +1,5 @@
 import { STUDIO_DESCRIPTION } from "./metadata.ts";
+import { CONTACT_EMAIL } from "./contact-mailto.ts";
 import type { HomeProject } from "./home-projects.ts";
 import type { PortfolioExample } from "./portfolio-examples.ts";
 
@@ -24,6 +25,7 @@ export function buildLlmsTxt(
     "## Core routes",
     "",
     ...CORE_ROUTES.map((route) => `- ${baseUrl}${route}`),
+    `- Contact email: ${CONTACT_EMAIL}`,
     "",
     "## Advertised products",
   ];

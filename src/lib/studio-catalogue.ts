@@ -2,6 +2,7 @@ import { HOME_PROJECTS } from "./home-projects.ts";
 import { portfolioExampleFor } from "./portfolio-examples.ts";
 import { STUDIO_DESCRIPTION } from "./metadata.ts";
 import { siteOrigin } from "./site-origin.ts";
+import { CONTACT_EMAIL } from "./contact-mailto.ts";
 
 export const CATALOGUE_SCHEMA_VERSION = 1;
 
@@ -30,6 +31,7 @@ export interface StudioCatalogue {
     name: string;
     url: string;
     contactUrl: string;
+    contactEmail: string;
     legalEntity: string;
     description: string;
   };
@@ -50,6 +52,7 @@ export function buildStudioCatalogue(
       name: STUDIO_NAME,
       url: base,
       contactUrl: `${base}/#contact`,
+      contactEmail: CONTACT_EMAIL,
       legalEntity: STUDIO_LEGAL_ENTITY,
       description: STUDIO_DESCRIPTION,
     },
@@ -84,6 +87,7 @@ export function renderStudioCatalogueMarkdown(
     `- Legal entity: ${catalogue.studio.legalEntity}`,
     `- JSON catalogue: ${catalogue.studio.url}/catalogue.json`,
     `- Contact: ${catalogue.studio.contactUrl}`,
+    `- Contact email: ${catalogue.studio.contactEmail}`,
     "",
     "## Products",
   ];

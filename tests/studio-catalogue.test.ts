@@ -48,6 +48,7 @@ const { portfolioExampleFor } = await import(
   "../src/lib/portfolio-examples.ts"
 );
 const { STUDIO_DESCRIPTION } = await import("../src/lib/metadata.ts");
+const { CONTACT_EMAIL } = await import("../src/lib/contact-mailto.ts");
 
 const CACHE_CONTROL =
   "public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600";
@@ -72,6 +73,10 @@ function withSiteOrigin<T>(origin: string | undefined, run: () => T): T {
   }
 }
 
+function withoutContactEmail(text: string): string {
+  return text.split(CONTACT_EMAIL).join("");
+}
+
 test("buildStudioCatalogue pins schema version and studio identity", () => {
   const catalogue = buildStudioCatalogue(TEST_ORIGIN);
 
@@ -80,6 +85,7 @@ test("buildStudioCatalogue pins schema version and studio identity", () => {
   assert.equal(catalogue.studio.name, "Furma.tech");
   assert.equal(catalogue.studio.url, TEST_ORIGIN);
   assert.equal(catalogue.studio.contactUrl, `${TEST_ORIGIN}/#contact`);
+  assert.equal(catalogue.studio.contactEmail, CONTACT_EMAIL);
   assert.equal(catalogue.studio.legalEntity, "Furma.tech OÜ");
   assert.equal(catalogue.studio.description, STUDIO_DESCRIPTION);
 });
@@ -177,22 +183,30 @@ test("the default origin follows NEXT_PUBLIC_SITE_ORIGIN", () => {
     );
     const markdown = renderStudioCatalogueMarkdown();
     assert.ok(markdown.includes("https://env.example.com"));
-    assert.ok(!markdown.includes("furma.tech"));
+    assert.ok(
+      !withoutContactEmail(markdown).includes("furma.tech"),
+      "the studio email is the only permitted furma.tech string",
+    );
   });
 });
 
-test("no configured origin emits relative URLs and never furma.tech", () => {
+test("no configured origin emits relative URLs and never a furma.tech origin", () => {
   withSiteOrigin(undefined, () => {
     const catalogue = buildStudioCatalogue();
     assert.equal(catalogue.studio.url, "");
     assert.equal(catalogue.studio.contactUrl, "/#contact");
+    assert.equal(catalogue.studio.contactEmail, CONTACT_EMAIL);
     for (const product of catalogue.products) {
       assert.ok(product.caseUrl.startsWith("/"), product.caseUrl);
       assert.ok(!product.caseUrl.includes("furma.tech"), product.caseUrl);
     }
-    assert.ok(!JSON.stringify(catalogue).includes("furma.tech"));
+    assert.ok(!withoutContactEmail(JSON.stringify(catalogue)).includes("furma.tech"));
     const markdown = renderStudioCatalogueMarkdown();
-    assert.ok(!markdown.includes("furma.tech"), markdown);
+    assert.ok(markdown.includes(`- Contact email: ${CONTACT_EMAIL}`), markdown);
+    assert.ok(
+      !withoutContactEmail(markdown).includes("furma.tech"),
+      "the studio email is the only permitted furma.tech string",
+    );
   });
 });
 
@@ -202,7 +216,12 @@ test("renderStudioCatalogueMarkdown renders studio header and every product", ()
   assert.ok(markdown.includes("# Furma.tech"));
   assert.ok(markdown.includes(STUDIO_DESCRIPTION));
   assert.ok(markdown.includes(TEST_ORIGIN));
-  assert.ok(markdown.includes(`- Contact: ${TEST_ORIGIN}/#contact`));
+  assert.ok(
+    markdown.includes(
+      `- Contact: ${TEST_ORIGIN}/#contact\n- Contact email: ${CONTACT_EMAIL}`,
+    ),
+    "the direct studio address sits beside the contact door",
+  );
   assert.ok(
     markdown.indexOf("- Contact:") < markdown.indexOf("## Products"),
     "the contact door belongs to the studio header, before the product list",
@@ -253,12 +272,16 @@ test("GET /catalogue.json returns JSON with honest cache headers", async () => {
   const body = await response.json();
   assert.equal(body.schemaVersion, CATALOGUE_SCHEMA_VERSION);
   assert.equal(body.studio.contactUrl, `${body.studio.url}/#contact`);
+  assert.equal(body.studio.contactEmail, CONTACT_EMAIL);
   assert.equal(body.products.length, HOME_PROJECTS.length);
   assert.deepEqual(
     body.products.map((product: { id: string }) => product.id),
     HOME_PROJECTS.map((project) => project.id),
   );
-  assert.ok(!JSON.stringify(body).includes("furma.tech"));
+  assert.ok(
+    !withoutContactEmail(JSON.stringify(body)).includes("furma.tech"),
+    "the studio email is the only permitted furma.tech string",
+  );
 });
 
 test("catalogue routes emit NEXT_PUBLIC_SITE_ORIGIN", async () => {
@@ -268,11 +291,15 @@ test("catalogue routes emit NEXT_PUBLIC_SITE_ORIGIN", async () => {
   const json = await jsonResponse.json();
   assert.equal(json.studio.url, "https://env.example.com");
   assert.equal(json.studio.contactUrl, "https://env.example.com/#contact");
+  assert.equal(json.studio.contactEmail, CONTACT_EMAIL);
   assert.equal(
     json.products[0].caseUrl,
     `https://env.example.com${HOME_PROJECTS[0].href}`,
   );
-  assert.ok(!JSON.stringify(json).includes("furma.tech"));
+  assert.ok(
+    !withoutContactEmail(JSON.stringify(json)).includes("furma.tech"),
+    "the studio email is the only permitted furma.tech string",
+  );
 
   const mdResponse = withSiteOrigin("https://env.example.com", () =>
     getCatalogueMarkdown(),
@@ -280,7 +307,11 @@ test("catalogue routes emit NEXT_PUBLIC_SITE_ORIGIN", async () => {
   const md = await mdResponse.text();
   assert.ok(md.includes("https://env.example.com"), md);
   assert.ok(md.includes("- Contact: https://env.example.com/#contact"), md);
-  assert.ok(!md.includes("furma.tech"), md);
+  assert.ok(md.includes(`- Contact email: ${CONTACT_EMAIL}`), md);
+  assert.ok(
+    !withoutContactEmail(md).includes("furma.tech"),
+    "the studio email is the only permitted furma.tech string",
+  );
 });
 
 test("GET /catalogue.md returns markdown with honest cache headers", async () => {
@@ -297,11 +328,15 @@ test("GET /catalogue.md returns markdown with honest cache headers", async () =>
   assert.ok(body.includes("# Furma.tech"));
   assert.ok(body.includes(STUDIO_DESCRIPTION));
   assert.match(body, /- Contact: \S*\/#contact/);
+  assert.ok(body.includes(`- Contact email: ${CONTACT_EMAIL}`), body);
   for (const project of HOME_PROJECTS) {
     assert.ok(body.includes(project.name), `${project.name} missing`);
   }
   for (const project of ARCHIVED_PROJECTS) {
     assert.ok(!body.includes(project.name), `${project.name} leaked`);
   }
-  assert.ok(!body.includes("furma.tech"), "no door claims furma.tech");
+  assert.ok(
+    !withoutContactEmail(body).includes("furma.tech"),
+    "the studio email is the only permitted furma.tech string",
+  );
 });

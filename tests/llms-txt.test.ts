@@ -35,10 +35,15 @@ const { buildLlmsTxt } = await import("../src/lib/llms-txt.ts");
 const { GET } = await import("../src/app/llms.txt/route.ts");
 const { HOME_PROJECTS, ARCHIVED_PROJECTS } = await import("../src/lib/home-projects.ts");
 const { portfolioExampleFor } = await import("../src/lib/portfolio-examples.ts");
+const { CONTACT_EMAIL } = await import("../src/lib/contact-mailto.ts");
 
 const BASE = "https://furma.tech";
 
 const ORIGINAL_SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_ORIGIN;
+
+function withoutContactEmail(text: string): string {
+  return text.split(CONTACT_EMAIL).join("");
+}
 
 async function getLlmsTxtWithOrigin(
   origin: string | undefined,
@@ -110,6 +115,27 @@ test("buildLlmsTxt names the contact door exactly once", () => {
   );
 });
 
+test("buildLlmsTxt names the direct studio address inside the core routes", () => {
+  const label = `- Contact email: ${CONTACT_EMAIL}`;
+  for (const output of [
+    buildLlmsTxt(BASE, HOME_PROJECTS, portfolioExampleFor),
+    buildLlmsTxt("", HOME_PROJECTS, portfolioExampleFor),
+  ]) {
+    assert.equal(
+      output.split(label).length - 1,
+      1,
+      "the direct address should appear exactly once",
+    );
+    const routesAt = output.indexOf("## Core routes");
+    const emailAt = output.indexOf(label);
+    const productsAt = output.indexOf("## Advertised products");
+    assert.ok(
+      routesAt !== -1 && emailAt > routesAt && emailAt < productsAt,
+      "the direct address belongs to the core-routes area",
+    );
+  }
+});
+
 test("GET /llms.txt returns plain text with cache headers", async () => {
   const response = await GET();
   assert.equal(response.status, 200);
@@ -130,26 +156,34 @@ test("GET /llms.txt returns plain text with cache headers", async () => {
   }
 });
 
-test("GET /llms.txt emits NEXT_PUBLIC_SITE_ORIGIN and never furma.tech", async () => {
+test("GET /llms.txt emits NEXT_PUBLIC_SITE_ORIGIN and never a furma.tech origin", async () => {
   const body = await getLlmsTxtWithOrigin("https://origin.example.com");
   assert.ok(body.includes("https://origin.example.com/portfolio"), body);
   assert.ok(body.includes("https://origin.example.com/#contact"), body);
+  assert.ok(body.includes(`- Contact email: ${CONTACT_EMAIL}`), body);
   assert.ok(
     body.includes(`https://origin.example.com${HOME_PROJECTS[0].href}`),
     "product case URLs carry the configured origin",
   );
-  assert.ok(!body.includes("furma.tech"), body);
+  assert.ok(
+    !withoutContactEmail(body).includes("furma.tech"),
+    "the studio email is the only permitted furma.tech string",
+  );
 });
 
-test("GET /llms.txt emits relative doors and never furma.tech when no origin is configured", async () => {
+test("GET /llms.txt emits relative doors and never a furma.tech origin when no origin is configured", async () => {
   const body = await getLlmsTxtWithOrigin(undefined);
   assert.ok(body.includes("\n- /portfolio\n"), body);
   assert.ok(body.includes("\n- /#contact\n"), body);
+  assert.ok(body.includes(`- Contact email: ${CONTACT_EMAIL}`), body);
   assert.ok(
     body.includes(`- Canonical case URL: ${HOME_PROJECTS[0].href}`),
     "case URLs stay relative without a configured origin",
   );
-  assert.ok(!body.includes("furma.tech"), body);
+  assert.ok(
+    !withoutContactEmail(body).includes("furma.tech"),
+    "the studio email is the only permitted furma.tech string",
+  );
 });
 
 test("the smoke gate requests /llms.txt", () => {
