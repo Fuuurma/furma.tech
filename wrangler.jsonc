@@ -5,6 +5,12 @@
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "furma.tech",
+      "zone_name": "furma.tech"
+    }
+  ],
   "ratelimits": [
     {
       "name": "CONTACT_EMAIL_RATE_LIMITER",

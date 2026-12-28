@@ -123,8 +123,9 @@ test("the Worker deployment contract is the furma-tech workers.dev service", () 
   assert.equal(wrangler.name, "furma-tech");
   assert.equal(wrangler.main, "./src/worker.mjs");
   assert.equal(wrangler.workers_dev, true);
-  assert.equal(wrangler.route, undefined);
-  assert.equal(wrangler.routes, undefined);
+  assert.deepEqual(wrangler.routes, [
+    { pattern: "furma.tech", zone_name: "furma.tech" },
+  ]);
   assert.deepEqual(wrangler.assets, {
     directory: ".open-next/assets",
     binding: "ASSETS",
