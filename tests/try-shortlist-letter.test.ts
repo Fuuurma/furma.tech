@@ -1,18 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { registerHooks } from "node:module";
-import {
-  JsxEmit,
-  ModuleKind,
-  ScriptTarget,
-  transpileModule,
-} from "typescript";
-import { rmSync, writeFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
 import {
   ARCHIVED_PROJECTS,
   HOME_PROJECTS,
@@ -22,6 +13,7 @@ import {
   contactLocationUrl,
   parseContactLocation,
 } from "../src/lib/contact-link.ts";
+import { TRACKED_EVENTS } from "../src/lib/track-event.ts";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -47,15 +39,38 @@ const { portfolioExampleFor } = await import(
 const read = (path: string) =>
   readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
 
+const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
+
 const libSource = read("src/lib/try-shortlist-letter.ts");
 const linkSource = read("src/lib/contact-link.ts");
-const doorSource = read("src/components/portfolio/TryShortlistLink.tsx");
 const homeSource = read("src/components/home/PlasticHome.tsx");
 
 const ADVERTISED = HOME_PROJECTS.map((project) => project.id);
 const ARCHIVED = ARCHIVED_PROJECTS.map((project) => project.id);
 const interestField = contactFormSchema.shape.interest;
 const at = (hash: string) => ({ pathname: "/", search: "", hash });
+
+function collectSources(): [string, string][] {
+  const sources: [string, string][] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(path);
+      } else if (/\.(ts|tsx)$/.test(entry.name)) {
+        sources.push([relative(SRC_DIR, path), readFileSync(path, "utf8")]);
+      }
+    }
+  };
+  walk(SRC_DIR);
+  return sources;
+}
+
+let sources: [string, string][] | undefined;
+function srcFiles(): [string, string][] {
+  sources ??= collectSources();
+  return sources;
+}
 
 test("the shortlist-letter lib stays pure and catalogue-driven", () => {
   assert.match(libSource, /from "\.\/try-shortlist"/);
@@ -315,57 +330,44 @@ test("contactLocationUrl sets, deletes and leaves shortlist untouched per contra
   assert.doesNotMatch(linkSource, /^import (?!type)/m);
 });
 
-test("the portfolio shortlist link adds a real letter door and event", async () => {
-  assert.match(doorSource, /import \{ shortlistLetterHref \} from "@\/lib\/try-shortlist-letter"/);
-  assert.match(doorSource, /from "@\/lib\/home-projects"/);
-  assert.match(doorSource, /shortlistLetterHref\(selected\)/);
-  assert.match(doorSource, /const DOOR_CLASS = \[/);
-  assert.match(doorSource, /min-h-\[44px\]/);
-  assert.match(doorSource, /<a\s+href=\{letterHref\}/);
-  assert.match(doorSource, /Write about /);
-  assert.match(doorSource, /Write about these \$\{selected\.length\} products/);
-  assert.match(
-    doorSource,
-    /trackEvent\("try_shortlist_letter_started",\s*\{\s*count: selected\.length,\s*ids: selected\s*\}\)/,
+test("the TryShortlistLink door component is deleted", () => {
+  assert.equal(
+    existsSync(
+      fileURLToPath(
+        new URL(
+          "../src/components/portfolio/TryShortlistLink.tsx",
+          import.meta.url,
+        ),
+      ),
+    ),
+    false,
   );
-  const emptyReturn = doorSource.indexOf("if (selected.length === 0) return null;");
-  const anchorAt = doorSource.search(/<a\s/);
-  assert.ok(emptyReturn > 0 && anchorAt > emptyReturn);
+});
 
-  const suffix = `${process.pid}-${Date.now()}`;
-  const generated: string[] = [];
-  const emit = (sourcePath: string, outName: string): string => {
-    const source = read(sourcePath).replace(
-      /from\s+"@\/lib\/([a-z0-9-]+)"/g,
-      (_match, name: string) => `from "../src/lib/${name}.ts"`,
-    );
-    const out = transpileModule(source, {
-      compilerOptions: {
-        jsx: JsxEmit.ReactJSX,
-        module: ModuleKind.ES2022,
-        target: ScriptTarget.ES2022,
-      },
-      fileName: sourcePath,
-    }).outputText;
-    const file = fileURLToPath(new URL(`./.${outName}-${suffix}.mjs`, import.meta.url));
-    writeFileSync(file, out);
-    generated.push(file);
-    return pathToFileURL(file).href;
-  };
-  try {
-    const mod = await import(emit("src/components/portfolio/TryShortlistLink.tsx", "shortlist-door"));
-    const markup = renderToStaticMarkup(createElement(mod.TryShortlistLink));
-    assert.equal(markup, "");
-  } finally {
-    for (const file of generated) rmSync(file, { force: true });
-  }
+test("no source file imports or renders TryShortlistLink", () => {
+  const hits = srcFiles()
+    .filter(([, source]) => /\bTryShortlistLink\b/.test(source))
+    .map(([path]) => path);
+  assert.deepEqual(hits, []);
+});
+
+test("the retired shortlist events left the analytics catalogue and source", () => {
+  assert.equal("try_shortlist_letter_started" in TRACKED_EVENTS, false);
+  assert.equal("try_shortlist_link_copy" in TRACKED_EVENTS, false);
+  const hits = srcFiles()
+    .filter(([, source]) =>
+      source.includes("try_shortlist_letter_started") ||
+      source.includes("try_shortlist_link_copy"),
+    )
+    .map(([path]) => path);
+  assert.deepEqual(hits, []);
 });
 
 test("PlasticHome reads, preserves, passes and clears the shortlist parameter", () => {
   assert.match(homeSource, /from "@\/lib\/try-shortlist-letter"/);
   assert.match(homeSource, /composeShortlistLetter/);
   assert.match(homeSource, /shortlistIdsFromContactHash\(window\.location\.hash\)/);
-  assert.match(homeSource, /const \[contactShortlist, setContactShortlist\] = useState<string\[]>\(\[\]\)/);
+  assert.match(homeSource, /const \[contactShortlist, setContactShortlist\] = useState<string\[\]>\(\[\]\)/);
   assert.match(homeSource, /setContactShortlist\(shortlistIdsFromContactHash\(window\.location\.hash\)\)/);
   assert.match(homeSource, /setContactShortlist\(\[\]\)/);
   assert.match(homeSource, /<ContactSlide[\s\S]*?shortlist=\{contactShortlist\}/);
