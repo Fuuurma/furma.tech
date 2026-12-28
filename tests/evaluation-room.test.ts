@@ -56,6 +56,7 @@ const { composeBloxsVerdictParagraph, encodeBloxsVerdict, bloxsVerdictParagraphF
 const { composeQArtVerdictParagraph } = await import("../src/lib/qart-verdict-travel.ts");
 const { composePondVerdictParagraph } = await import("../src/lib/pond-own-note.ts");
 const { buildRenfeRouteBrief } = await import("../src/lib/renfe-route-brief.ts");
+const { verdictCodeFromContactHash, verdictLetterHref, insertVerdictIntoMessage } = await import("../src/lib/try-verdict-letter.ts");
 
 test("EvaluationRoom component is deleted", () => {
   assert.equal(existsSync(fileURLToPath(new URL("../src/components/portfolio/EvaluationRoom.tsx", import.meta.url))), false);
@@ -118,12 +119,24 @@ test("bloxs verdict paragraph composes the gaps letter", () => {
   assert.match(paragraph, /Mechanics studied are missing/);
 });
 
-test("bloxs verdict encodes and decodes to the same letter paragraph", () => {
+test("bloxs verdict encodes, decodes and seeds the letter end to end", () => {
   const input = { piece: "Popover", source: "Radix Primitives", licence: "MIT", mechanics: "panel", notTaken: "engine" };
   const check = { verdict: "ready" as const, gaps: [] as string[] };
   const encoded = encodeBloxsVerdict(input, check);
   assert.ok(encoded !== null);
-  assert.equal(bloxsVerdictParagraphFromEncoded(encoded), composeBloxsVerdictParagraph(input, check));
+  const paragraph = composeBloxsVerdictParagraph(input, check);
+  assert.ok(paragraph !== null);
+  assert.equal(bloxsVerdictParagraphFromEncoded(encoded), paragraph);
+
+  const href = verdictLetterHref("/#contact", "bloxs", encoded);
+  assert.ok(href !== null);
+  const code = verdictCodeFromContactHash(href.slice(href.indexOf("#")));
+  assert.equal(code, `bloxs:${encoded}`);
+
+  const draft = "I run a small studio and want to talk component work.";
+  const seeded = insertVerdictIntoMessage(draft, code);
+  assert.equal(seeded.overflow, false);
+  assert.equal(seeded.message, `${draft}\n\n${paragraph}`);
 });
 
 test("qart verdict paragraph still composes for the letter", () => {
