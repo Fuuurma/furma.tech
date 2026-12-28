@@ -10,9 +10,13 @@
  *    base-uri, and form-action.
  */
 
-const CSP = [
+export function contentSecurityPolicy(development: boolean): string {
+  const scripts = development
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+    : "script-src 'self' 'unsafe-inline'";
+  return [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  scripts,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
@@ -22,6 +26,9 @@ const CSP = [
   "form-action 'self'",
   "object-src 'none'",
 ].join("; ");
+}
+
+const CSP = contentSecurityPolicy(process.env.NODE_ENV === "development");
 
 export const SECURITY_HEADERS: readonly { key: string; value: string }[] = [
   { key: "Content-Security-Policy", value: CSP },

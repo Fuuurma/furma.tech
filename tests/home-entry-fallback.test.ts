@@ -185,8 +185,8 @@ test("the mounted tour owns a single hydration handoff", () => {
   );
   assert.match(
     home,
-    /\.remove\(\)/,
-    "the handoff must take the fallback out of the document",
+    /fallback\.hidden = true/,
+    "the handoff must hide the fallback",
   );
   assert.match(
     home,
@@ -208,6 +208,10 @@ test("the mounted tour owns a single hydration handoff", () => {
     /removeAttribute\("aria-hidden"\)/,
     "the handoff must restore the tour to the accessibility tree",
   );
+});
+
+test("the handoff leaves the React-owned fallback in the document", () => {
+  assert.doesNotMatch(home, /fallback\.remove\(\)/);
 });
 
 test("a reader focused on the fallback keeps a reachable place", () => {

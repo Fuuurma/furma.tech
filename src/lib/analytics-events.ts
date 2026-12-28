@@ -8,7 +8,6 @@ export const TRACKED_EVENTS: Record<string, readonly string[]> = {
   byo_times_checked: ["product", "kind", "verdict"],
   contact_form_submit: ["interest", "hasTried", "hasBrief", "hasShortlist"],
   contact_letter_seeded: ["interest", "hasTried", "hasBrief", "hasShortlist"],
-  fit_try_inline_open: ["product"],
   gambit_own_position_move: ["card"],
   gambit_rulesheet_download: ["product"],
   home_entry_action: ["action"],

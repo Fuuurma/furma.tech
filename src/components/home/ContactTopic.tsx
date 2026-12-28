@@ -80,7 +80,7 @@ export function ContactTopic({
 
   return (
     <div
-      className="mb-4 max-w-full"
+      className="max-w-full"
       onKeyDown={(event) => {
         if (open && event.key === "Escape") {
           event.preventDefault();
@@ -97,11 +97,11 @@ export function ContactTopic({
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((current) => !current)}
         className={cn(
-          "plastic-facts__link inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 bg-transparent p-0 pb-1 text-left font-mono text-small text-foreground/75 transition-colors",
-          "hover:text-foreground focus-visible:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-60",
+          "plastic-letter__topic-trigger",
+          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-60",
         )}
       >
-        {prefix ? <span>{prefix}</span> : null}
+        {prefix ? <span className="plastic-letter__label">{prefix}</span> : null}
         <span className="text-foreground">{current.label}</span>
         <span aria-hidden className="text-foreground/60">
           {open ? "−" : "+"}
@@ -113,7 +113,7 @@ export function ContactTopic({
           id={panelId}
           role="group"
           aria-label="Choose what this letter is about"
-          className="mt-1 max-h-56 max-w-md overflow-y-auto border-y border-foreground/15"
+          className="max-h-56 overflow-y-auto border border-t-0 border-foreground/15 px-4"
         >
           {choices.map((choice) => (
             <button
@@ -131,7 +131,7 @@ export function ContactTopic({
                 })
               }
               className={cn(
-                "flex min-h-11 w-full cursor-pointer items-center justify-between gap-5 border-b border-foreground/10 px-0 py-2 text-left font-mono text-small text-foreground/70 transition-colors last:border-b-0",
+                "flex min-h-11 w-full cursor-pointer items-center justify-between gap-5 border-b border-foreground/10 px-0 py-2 text-left text-body text-foreground/70 transition-colors last:border-b-0",
                 "hover:text-foreground focus-visible:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-60",
                 choice.current && "text-foreground",
               )}

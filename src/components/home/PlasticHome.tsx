@@ -462,14 +462,13 @@ function ContactFields({
     <>
       <div className="plastic-letter__field">
         <label htmlFor="contact-name" className="plastic-letter__label">
-          Who is writing
+          Name
         </label>
         <input
           id="contact-name"
           name="name"
           type="text"
           autoComplete="name"
-          placeholder="Your name"
           required
           className={cn(
             "plastic-letter__input",
@@ -490,7 +489,7 @@ function ContactFields({
 
       <div className="plastic-letter__field">
         <label htmlFor="contact-email" className="plastic-letter__label">
-          Where to write back
+          Email
         </label>
         <input
           id="contact-email"
@@ -498,7 +497,7 @@ function ContactFields({
           type="email"
           autoComplete="email"
           inputMode="email"
-          placeholder="you@company.com"
+          placeholder="you@example.com"
           required
           className={cn(
             "plastic-letter__input",
@@ -519,13 +518,12 @@ function ContactFields({
 
       <div className="plastic-letter__field">
         <label htmlFor="contact-message" className="plastic-letter__label">
-          What are we making
+          Message
         </label>
         <textarea
           id="contact-message"
           name="message"
-          rows={3}
-          placeholder="A paragraph is plenty. A link is welcome."
+          rows={5}
           required
           className={cn(
             "plastic-letter__input plastic-letter__input--area",
@@ -547,12 +545,10 @@ function ContactFields({
           </p>
         )}
         <p id="contact-message-hint" className="plastic-letter__hint">
-          All three fields are required. Only used to reply — no list,
-          no sharing. The{" "}
+          Used only to reply to you.{" "}
           <Link href="/privacy" className="plastic-facts__link">
-            privacy notice
-          </Link>{" "}
-          lists exactly what is sent.
+            Read the privacy notice
+          </Link>
         </p>
       </div>
     </>
@@ -987,21 +983,34 @@ function ContactSlide({
       data-section-scroll
     >
       <div className="min-h-full flex items-center">
-        <div className="w-full max-w-[880px] mx-auto px-6 md:px-12 py-14">
+        <div className="plastic-contact w-full max-w-[1180px] mx-auto px-6 md:px-12 py-14">
           <SlideReveal isActive={isActive}>
             <p className="plastic-label">Contact</p>
             <SplitReveal
               as="h2"
-              text="Write to us."
+              text="Say hello."
               className="plastic-letter__title block"
               delay={60}
               trigger={isActive}
             />
             <p className="plastic-letter__lede">
-              One person reads this. Products, a collaboration, or a second
-              opinion on something you&apos;re shipping — say what you are
-              making and why it matters.
+              Ask about a product, report a bug, or say what you think. One
+              person reads every message.
             </p>
+            <div className="plastic-contact__direct">
+              <a href={`mailto:${CONTACT_EMAIL}`} className="plastic-facts__link">
+                {CONTACT_EMAIL}
+              </a>
+              <a
+                href="https://github.com/Fuuurma"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="github.com/Fuuurma (opens in a new tab)"
+                className="plastic-facts__link"
+              >
+                github.com/Fuuurma
+              </a>
+            </div>
           </SlideReveal>
 
           <SlideReveal isActive={isActive} delay={0.12}>
@@ -1022,13 +1031,13 @@ function ContactSlide({
               >
                 <input type="hidden" name="subject" value="general" />
                 <input type="hidden" name="interest" value={interest} />
-                <div className="plastic-letter__hint">
+                <div className="plastic-letter__topic">
                   <ContactTopic
                     interest={interest}
                     locked={fieldsLocked}
                     interestField={CONTACT_INTEREST_FIELD}
                     onInterestChange={onInterestChange}
-                    prefix={<>You&apos;re writing about</>}
+                    prefix="About"
                   />
                 </div>
 
@@ -1152,22 +1161,6 @@ function ContactSlide({
                   </span>
                 </button>
 
-                <p className="plastic-letter__elsewhere">
-                  Or write to{" "}
-                  <a href={`mailto:${CONTACT_EMAIL}`} className="plastic-facts__link">
-                    {CONTACT_EMAIL}
-                  </a>
-                  <span aria-hidden> · </span>
-                  <a
-                    href="https://github.com/Fuuurma"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="github.com/Fuuurma (opens in a new tab)"
-                    className="plastic-facts__link"
-                  >
-                    github.com/Fuuurma
-                  </a>
-                </p>
               </form>
             )}
           </SlideReveal>
@@ -1365,7 +1358,7 @@ export default function PlasticHome() {
     const hadFocus = fallback.contains(active);
     const action =
       active instanceof HTMLElement ? active.dataset.entryAction : undefined;
-    fallback.remove();
+    fallback.hidden = true;
     if (hadFocus) {
       const match =
         action === "projects" || action === "contact"

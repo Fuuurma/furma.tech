@@ -88,7 +88,7 @@ test("the existing letter exposes the topic action before the chooser module is 
     plasticHome,
     /<input type="hidden" name="interest" value=\{interest\} \/>/,
   );
-  assert.match(plasticHome, /writing about/);
+  assert.match(plasticHome, /prefix="About"/);
 });
 
 test("the closed chooser is a quiet disclosed action naming the current topic", async () => {
@@ -100,11 +100,11 @@ test("the closed chooser is a quiet disclosed action naming the current topic", 
       locked: false,
       interestField,
       onInterestChange: (interest) => chosen.push(interest),
-      prefix: "You're writing about",
+      prefix: "About",
     }),
   );
 
-  assert.match(html, /writing about/);
+  assert.match(html, /About/);
   assert.match(html, /Burned/);
   assert.match(html, /aria-expanded="false"/);
   assert.match(html, /type="button"/);

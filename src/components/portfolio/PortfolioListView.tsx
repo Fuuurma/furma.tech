@@ -8,7 +8,6 @@ import {
   type HomeProject,
   type ProjectLatestChange,
 } from "@/lib/home-projects";
-import { FitCheck } from "@/components/portfolio/FitCheck";
 import { PortfolioExamplesNav } from "@/components/portfolio/PortfolioExamples";
 import { PortfolioHero } from "@/components/portfolio/PortfolioHero";
 import { PortfolioListItem } from "@/components/portfolio/PortfolioListItem";
@@ -99,7 +98,6 @@ export function PortfolioListView() {
             );
           })}
         </ul>
-        <FitCheck />
         <PortfolioExamplesNav />
       </section>
 

@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import pathToRegexpModule from "next/dist/compiled/path-to-regexp/index.js";
 import nextConfig from "../next.config.ts";
-import { SECURITY_HEADERS } from "../src/lib/security-headers.ts";
+import { SECURITY_HEADERS, contentSecurityPolicy } from "../src/lib/security-headers.ts";
 
 const { pathToRegexp } = pathToRegexpModule;
 
@@ -49,6 +49,12 @@ test("the CSP forbids the escalation paths the audit targets", () => {
   assert.match(csp, /object-src 'none'/);
   assert.match(csp, /base-uri 'self'/);
   assert.match(csp, /form-action 'self'/);
+});
+
+test("eval is allowed only by the development server", () => {
+  assert.match(contentSecurityPolicy(true), /'unsafe-eval'/);
+  assert.doesNotMatch(contentSecurityPolicy(false), /unsafe-eval/);
+  assert.doesNotMatch(byKey.get("Content-Security-Policy") ?? "", /unsafe-eval/);
 });
 
 test("MIME sniffing is off and referrer leakage is bounded", () => {

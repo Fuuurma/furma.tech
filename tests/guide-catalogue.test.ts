@@ -223,7 +223,6 @@ export function SplitReveal({ as: Tag = "span", text, ...props }) {
 }
 export {
   NullComponent as FilmGrain,
-  NullComponent as FitCheck,
   NullComponent as PortfolioExamplesNav,
   NullComponent as PortfolioHero,
   NullComponent as StudioWaterFooter,
@@ -259,7 +258,6 @@ export default function Link({ href, children, ...props }) {
     .replace('from "@/lib/utils"', 'from "../src/lib/utils.ts"')
     .replace('from "next/link"', `from "./${linkName}"`);
   for (const specifier of [
-    "@/components/portfolio/FitCheck",
     "@/components/portfolio/PortfolioExamples",
     "@/components/portfolio/PortfolioHero",
     "@/components/portfolio/PortfolioListItem",

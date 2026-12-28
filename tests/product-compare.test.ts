@@ -130,12 +130,11 @@ test("PortfolioListView carries no compare import or mount", () => {
   assert.doesNotMatch(listViewSource(), /compare/i);
 });
 
-test("PortfolioListView still renders the hero, the list, FitCheck and the examples nav", () => {
+test("PortfolioListView still renders the hero, the list and the examples nav", () => {
   const view = listViewSource();
   assert.match(view, /<PortfolioHero \/>/);
   assert.match(view, /HOME_PROJECTS\.map/);
   assert.match(view, /<LatestChangeNote /);
-  assert.match(view, /<FitCheck \/>/);
   assert.match(view, /<PortfolioExamplesNav \/>/);
 });
 
@@ -148,7 +147,7 @@ test("nothing mounts between the examples nav and the contact outro", () => {
   const mounts = [...between.matchAll(/<([A-Z][A-Za-z0-9]*)\b/g)].map(
     (match) => match[1],
   );
-  assert.deepEqual(mounts, ["FitCheck", "PortfolioExamplesNav"]);
+  assert.deepEqual(mounts, ["PortfolioExamplesNav"]);
 });
 
 test("the contact outro still precedes the studio footer", () => {

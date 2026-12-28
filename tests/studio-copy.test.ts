@@ -171,9 +171,9 @@ test("the water footer headlines working software and shares its supporting line
   );
 });
 
-test("the contact lede invites products, collaboration and second opinions", () => {
+test("the contact lede invites questions and feedback about the products", () => {
   const home = readFileSync("src/components/home/PlasticHome.tsx", "utf8");
-  const lede = home.match(/One person reads this[\s\S]*?why it matters\./);
+  const lede = home.match(/Ask about a product[\s\S]*?reads every message\./);
   assert.ok(lede, "the contact lede must carry the studio's invitation");
   const text = lede[0]
     .replace(/<[^>]*>/g, " ")
@@ -182,7 +182,7 @@ test("the contact lede invites products, collaboration and second opinions", () 
     .trim();
   assert.equal(
     text,
-    "One person reads this. Products, a collaboration, or a second opinion on something you're shipping — say what you are making and why it matters.",
+    "Ask about a product, report a bug, or say what you think. One person reads every message.",
   );
 });
 

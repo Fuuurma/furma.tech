@@ -26,7 +26,6 @@ const AUDITED = [
   ".plastic-float-meta",
   ".plastic-letter__input::placeholder",
   ".plastic-letter__hint",
-  ".plastic-letter__elsewhere",
   ".plastic-letter__receipt",
   ".plastic-letter__label",
   ".plastic-letter__lede",
