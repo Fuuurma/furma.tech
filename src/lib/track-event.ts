@@ -137,7 +137,6 @@ export const TRACKED_EVENTS: Record<string, readonly string[]> = {
   evaluation_room_copy: ["products"],
   evaluation_room_letter_seed: ["products"],
   evaluation_room_open: ["products"],
-  fit_check_commission_handoff: ["proof"],
   fit_try_inline_open: ["product"],
   gambit_own_position_move: ["card"],
   gambit_rulesheet_download: ["product"],

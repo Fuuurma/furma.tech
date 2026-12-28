@@ -10,7 +10,6 @@ import {
 import { FitTryInline } from "@/components/portfolio/FitTryInline";
 
 type FitAnswerState = Partial<Record<keyof FitAnswers, string>>;
-type CommissionHandoffModule = typeof import("@/lib/fit-check-commission-handoff");
 type FitLinkModule = typeof import("@/lib/fit-check-link");
 type CopyState = "idle" | "copied" | "manual";
 
@@ -37,10 +36,8 @@ function completeAnswers(answers: FitAnswerState): FitAnswers | null {
 
 export function FitRecommendationPanel({
   recommendation,
-  commissionHref,
 }: {
   recommendation: FitRecommendation;
-  commissionHref?: string | null;
 }) {
   return (
     <article className="border-t border-foreground/10 pt-5">
@@ -93,23 +90,6 @@ export function FitRecommendationPanel({
                 <span aria-hidden="true">→</span>
               </a>
             </li>
-            {commissionHref ? (
-              <li>
-                <a
-                  href={commissionHref}
-                  className={DOOR_CLASS}
-                  onClick={() => {
-                    void import("@/lib/track-event").then(({ trackEvent }) => {
-                      trackEvent("fit_check_commission_handoff", {
-                        proof: recommendation.projectId,
-                      });
-                    });
-                  }}
-                >
-                  None of these is my job
-                </a>
-              </li>
-            ) : null}
           </ul>
         </nav>
       </div>
@@ -123,7 +103,6 @@ export function FitRecommendationPanel({
 
 export function FitCheck() {
   const [answers, setAnswers] = useState<FitAnswerState>({});
-  const [handoff, setHandoff] = useState<CommissionHandoffModule | null>(null);
   const [link, setLink] = useState<FitLinkModule | null>(null);
   const [copyState, setCopyState] = useState<CopyState>("idle");
   const [copyPending, setCopyPending] = useState(false);
@@ -131,12 +110,6 @@ export function FitCheck() {
   const completed = completeAnswers(answers);
   const recommendation = completed ? recommendFit(completed) : null;
   const hasAnswers = Object.keys(answers).length > 0;
-  const commissionHref =
-    completed && recommendation && handoff
-      ? handoff.commissionHandoffHref(
-          handoff.commissionHandoffFromAnswers(completed, recommendation),
-        )
-      : null;
 
   useEffect(() => {
     let active = true;
@@ -149,16 +122,6 @@ export function FitCheck() {
         );
       }
       setLink(() => module);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    void import("@/lib/fit-check-commission-handoff").then((module) => {
-      if (active) setHandoff(() => module);
     });
     return () => {
       active = false;
@@ -296,10 +259,7 @@ export function FitCheck() {
 
       <div aria-live="polite" className="mt-7">
         {recommendation ? (
-          <FitRecommendationPanel
-            recommendation={recommendation}
-            commissionHref={commissionHref}
-          />
+          <FitRecommendationPanel recommendation={recommendation} />
         ) : (
           <p className="m-0 border-t border-foreground/10 pt-4 font-mono text-meta leading-relaxed text-foreground/70">
             Answer all three questions and the first proof to open appears here.

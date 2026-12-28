@@ -155,18 +155,14 @@ test("brief, tried and shortlist hashes are not this parser's business", async (
   }
 });
 
-test("FitCheck binds the new door to the handoff module and the handoff event", () => {
+test("FitCheck carries no commission door and fires no handoff event", () => {
   const source = read("../src/components/portfolio/FitCheck.tsx");
-  assert.match(source, /import\("@\/lib\/fit-check-commission-handoff"\)/);
-  assert.match(
-    source,
-    /commissionHandoffHref\(\s*[\w.]*commissionHandoffFromAnswers\(/,
-  );
-  assert.match(source, /None of these is my job/);
-  assert.match(
-    source,
-    /trackEvent\(\s*["']fit_check_commission_handoff["']\s*,\s*\{\s*proof:\s*recommendation\.projectId\s*,?\s*\}\s*\)/,
-  );
+  assert.doesNotMatch(source, /None of these is my job/);
+  assert.doesNotMatch(source, /fit-check-commission-handoff/);
+  assert.doesNotMatch(source, /fit_check_commission_handoff/);
+  assert.doesNotMatch(source, /commissionHref/);
+  const catalogue = read("../src/lib/track-event.ts");
+  assert.doesNotMatch(catalogue, /fit_check_commission_handoff/);
 });
 
 test("CommissionBrief consumes the handoff once on mount", () => {
