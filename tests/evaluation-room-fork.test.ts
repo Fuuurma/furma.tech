@@ -1,24 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import {
-  JsxEmit,
-  ModuleKind,
-  ScriptTarget,
-  transpileModule,
-} from "typescript";
+import { fileURLToPath } from "node:url";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier.startsWith("@/")) {
-      const target = specifier.slice("@/".length);
-      const path = /\.[a-zA-Z]+$/.test(target) ? target : `${target}.ts`;
       return {
-        url: new URL(`../src/${path}`, import.meta.url).href,
+        url: new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href,
         shortCircuit: true,
       };
     }
@@ -36,205 +26,101 @@ registerHooks({
   },
 });
 
-const { decodeEvaluationRoom, encodeEvaluationRoom } =
-  await import("../src/lib/evaluation-room.ts");
-const { forkEvaluationRoom } = await import(
-  "../src/lib/evaluation-room-fork.ts"
+function read(relative: string): string {
+  return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
+}
+
+function exists(relative: string): boolean {
+  return existsSync(fileURLToPath(new URL(relative, import.meta.url)));
+}
+
+const { composeBloxsVerdictParagraph, encodeBloxsVerdict, bloxsVerdictParagraphFromEncoded } = await import(
+  "../src/lib/bloxs-verdict-travel.ts"
 );
-const { MAX_DELAY_BUDGET_MINUTES, MIN_DELAY_BUDGET_MINUTES } = await import(
-  "../src/lib/renfe-delay-budget.ts"
+const { composeQArtVerdictParagraph } = await import(
+  "../src/lib/qart-verdict-travel.ts"
 );
-const { HOME_PROJECTS } = await import("../src/lib/home-projects.ts");
+const { composePondVerdictParagraph } = await import(
+  "../src/lib/pond-own-note.ts"
+);
 
-function assertNotNull<T>(value: T | null, message?: string): asserts value is T {
-  if (value === null) throw new Error(message ?? "expected non-null");
-}
-
-const baseInput = {
-  need: "A planner that keeps a captured note readable",
-  productIds: ["tic-tac-toe", "pond", "putarenfe"],
-  renfe: { from: "stop-1", to: "stop-3", budgetMinutes: 15 },
-  pond: { title: "Call the printer", day: "tomorrow" as const },
-  qart: { label: "furma.tech", version: 3 },
-  gambitNote: "Knight from d4 to f5 after the card draw",
-  bloxs: { piece: "Menu", verdict: "ready" as const },
-  ttt: { outcome: "x-win" as const, moveCount: 7 },
-};
-
-function sampleRoom() {
-  const payload = encodeEvaluationRoom(baseInput);
-  assertNotNull(payload);
-  const room = decodeEvaluationRoom(payload);
-  assertNotNull(room);
-  return room;
-}
-
-function forkedRoom(edits: Parameters<typeof forkEvaluationRoom>[1]) {
-  const room = sampleRoom();
-  const payload = forkEvaluationRoom(room, edits);
-  assertNotNull(payload);
-  const forked = decodeEvaluationRoom(payload);
-  assertNotNull(forked);
-  return { room, payload, forked };
-}
-
-test("fork with only the need edited round-trips every other field unchanged", () => {
-  const { room, forked } = forkedRoom({ need: "Edited need line" });
-  assert.equal(forked.need, "Edited need line");
-  assert.deepEqual(forked, { ...room, need: "Edited need line" });
+test("EvaluationRoomFork component file is deleted", () => {
+  assert.equal(exists("../src/components/portfolio/EvaluationRoomFork.tsx"), false);
 });
 
-test("fork with no edits reproduces the received room link byte-for-byte", () => {
-  const room = sampleRoom();
-  const payload = forkEvaluationRoom(room, {});
-  assert.equal(payload, encodeEvaluationRoom(room));
-  assert.deepEqual(decodeEvaluationRoom(payload as string), room);
+test("evaluation-room-fork lib is deleted", () => {
+  assert.equal(exists("../src/lib/evaluation-room-fork.ts"), false);
 });
 
-test("renfe from and to edits change only those fields", () => {
-  const { room, forked } = forkedRoom({
-    renfeFrom: "stop-2",
-    renfeTo: "stop-5",
-  });
-  assert.deepEqual(forked, {
-    ...room,
-    renfe: { from: "stop-2", to: "stop-5", budgetMinutes: 15 },
-  });
+test("EvaluationRoom component file is deleted", () => {
+  assert.equal(exists("../src/components/portfolio/EvaluationRoom.tsx"), false);
 });
 
-test("budget edits clamp through the codec into the shared range", () => {
-  assert.equal(MIN_DELAY_BUDGET_MINUTES, 0);
-  assert.equal(MAX_DELAY_BUDGET_MINUTES, 60);
-  assert.equal(
-    forkedRoom({ budgetMinutes: 999 }).forked.renfe.budgetMinutes,
-    MAX_DELAY_BUDGET_MINUTES,
-  );
-  assert.equal(
-    forkedRoom({ budgetMinutes: -5 }).forked.renfe.budgetMinutes,
-    MIN_DELAY_BUDGET_MINUTES,
-  );
-  assert.equal(
-    forkedRoom({ budgetMinutes: 42 }).forked.renfe.budgetMinutes,
-    42,
-  );
+test("evaluation-room lib is deleted", () => {
+  assert.equal(exists("../src/lib/evaluation-room.ts"), false);
 });
 
-test("removing a pick drops exactly that id and keeps catalogue order", () => {
-  const { room, forked } = forkedRoom({
-    productIds: ["putarenfe", "tic-tac-toe"],
-  });
-  assert.deepEqual(forked.productIds, ["tic-tac-toe", "putarenfe"]);
-  assert.deepEqual(forked, { ...room, productIds: ["tic-tac-toe", "putarenfe"] });
+test("showcase-room-bridge lib is deleted", () => {
+  assert.equal(exists("../src/lib/showcase-room-bridge.ts"), false);
 });
 
-test("adding a pick inserts it in catalogue order", () => {
-  const { forked } = forkedRoom({
-    productIds: ["qart", "putarenfe", "pond", "tic-tac-toe"],
-  });
-  assert.deepEqual(forked.productIds, [
-    "tic-tac-toe",
-    "pond",
-    "qart",
-    "putarenfe",
-  ]);
+test("no source file imports evaluation-room-fork", () => {
+  const page = read("../src/app/portfolio/page.tsx");
+  assert.doesNotMatch(page, /evaluation-room-fork/);
+  assert.doesNotMatch(page, /EvaluationRoomFork/);
 });
 
-test("unknown or archived product ids return null, never a partial link", () => {
-  const room = sampleRoom();
-  assert.equal(forkEvaluationRoom(room, { productIds: ["bogus"] }), null);
-  assert.equal(
-    forkEvaluationRoom(room, { productIds: ["pond", "bogus"] }),
-    null,
-  );
-  assert.equal(forkEvaluationRoom(room, { productIds: ["aitlas"] }), null);
+test("no evaluation room event names remain in track-event catalogue", () => {
+  const track = read("../src/lib/track-event.ts");
+  assert.doesNotMatch(track, /evaluation_room_open/);
+  assert.doesNotMatch(track, /evaluation_room_copy/);
+  assert.doesNotMatch(track, /evaluation_room_letter_seed/);
 });
 
-test("zero picks after an edit return null", () => {
-  const room = sampleRoom();
-  assert.equal(forkEvaluationRoom(room, { productIds: [] }), null);
+test("bloxs verdict paragraph composes a ready letter path", () => {
+  const paragraph = composeBloxsVerdictParagraph(
+    { piece: "Popover", source: "Radix Primitives", licence: "MIT", mechanics: "panel", notTaken: "engine" },
+    { verdict: "ready", gaps: [] },
+  );
+  assert.ok(paragraph !== null);
+  assert.match(paragraph, /Popover/);
+  assert.match(paragraph, /Radix Primitives/);
+  assert.match(paragraph, /ready/);
 });
 
-async function loadForkComponent() {
-  const source = readFileSync(
-    fileURLToPath(
-      new URL(
-        "../src/components/portfolio/EvaluationRoomFork.tsx",
-        import.meta.url,
-      ),
-    ),
-    "utf8",
+test("bloxs verdict paragraph composes a gaps letter path", () => {
+  const paragraph = composeBloxsVerdictParagraph(
+    { piece: "Popover", source: "", licence: "unknown", mechanics: "", notTaken: "" },
+    { verdict: "gaps", gaps: ["Named source is missing"] },
   );
-  const transpiled = transpileModule(source, {
-    compilerOptions: {
-      jsx: JsxEmit.ReactJSX,
-      module: ModuleKind.ES2022,
-      target: ScriptTarget.ES2022,
-    },
-    fileName: "EvaluationRoomFork.tsx",
-  }).outputText;
-  const generated = fileURLToPath(
-    new URL(`./.evaluation-room-fork-${process.pid}.mjs`, import.meta.url),
-  );
-  writeFileSync(generated, transpiled);
-  try {
-    return (await import(pathToFileURL(generated).href)) as {
-      EvaluationRoomFork: (props: { room: ReturnType<typeof sampleRoom> }) => React.ReactNode;
-    };
-  } finally {
-    rmSync(generated, { force: true });
-  }
-}
-
-test("the fork section renders labelled controls seeded from the received room", async () => {
-  const { EvaluationRoomFork } = await loadForkComponent();
-  const room = sampleRoom();
-  const markup = renderToStaticMarkup(
-    createElement(EvaluationRoomFork, { room }),
-  );
-  assert.match(markup, /Fork this room/);
-  assert.match(markup, /holds the room in the URL itself/);
-  assert.match(markup, /is not sent to Furma/);
-  assert.match(markup, new RegExp(room.need));
-  for (const project of HOME_PROJECTS) {
-    assert.match(markup, new RegExp(project.name));
-  }
-  assert.equal((markup.match(/type="checkbox"/g) ?? []).length, HOME_PROJECTS.length);
-  assert.equal((markup.match(/checked=""/g) ?? []).length, room.productIds.length);
-  assert.match(markup, /Renfe from/);
-  assert.match(markup, /Renfe to/);
-  assert.match(markup, /Delay budget \(minutes\)/);
-  assert.match(markup, new RegExp(`min="${MIN_DELAY_BUDGET_MINUTES}"`));
-  assert.match(markup, new RegExp(`max="${MAX_DELAY_BUDGET_MINUTES}"`));
-  assert.match(markup, /type="number"/);
-  assert.match(markup, /Copy my fork link/);
+  assert.ok(paragraph !== null);
+  assert.match(paragraph, /gaps/i);
+  assert.match(paragraph, /Named source is missing/);
 });
 
-test("a room with no picks offers no copy and says the link could not be built", async () => {
-  const { EvaluationRoomFork } = await loadForkComponent();
-  const room = { ...sampleRoom(), productIds: [] as string[] };
-  const markup = renderToStaticMarkup(
-    createElement(EvaluationRoomFork, { room }),
-  );
-  assert.match(markup, /Could not build that link/);
-  assert.doesNotMatch(markup, /Copy my fork link/);
+test("bloxs verdict encodes and decodes back to the same paragraph for the letter", () => {
+  const input = { piece: "Popover", source: "Radix Primitives", licence: "MIT", mechanics: "panel", notTaken: "engine" };
+  const check = { verdict: "ready" as const, gaps: [] as string[] };
+  const encoded = encodeBloxsVerdict(input, check);
+  assert.ok(encoded !== null);
+  assert.equal(bloxsVerdictParagraphFromEncoded(encoded), composeBloxsVerdictParagraph(input, check));
 });
 
-test("the fork adds no tracking and is mounted once below the verdict cards", () => {
-  const forkSource = readFileSync(
-    fileURLToPath(
-      new URL(
-        "../src/components/portfolio/EvaluationRoomFork.tsx",
-        import.meta.url,
-      ),
-    ),
-    "utf8",
-  );
-  assert.doesNotMatch(forkSource, /trackEvent/);
-  const roomSource = readFileSync(
-    fileURLToPath(
-      new URL("../src/components/portfolio/EvaluationRoom.tsx", import.meta.url),
-    ),
-    "utf8",
-  );
-  assert.equal((roomSource.match(/<EvaluationRoomFork room=\{room\} \/>/g) ?? []).length, 1);
+test("qart verdict paragraph composes for the letter path", () => {
+  const paragraph = composeQArtVerdictParagraph("furma.tech", {
+    kind: "version", version: 1, versionModules: 21, bytes: 10, capacity: 14,
+  } as never, { verdict: "comfortable", verdictLabel: "Comfortable", moduleMm: 1.2, statement: "This should scan.", printWidthMm: 25 } as never);
+  assert.ok(paragraph !== null);
+  assert.match(paragraph, /furma\.tech/);
+});
+
+test("pond verdict paragraph composes for today and tomorrow letter paths", () => {
+  assert.match(composePondVerdictParagraph("Call the printer", "today"), /Today/);
+  assert.match(composePondVerdictParagraph("Call the printer", "tomorrow"), /Tomorrow/);
+});
+
+test("pond verdict paragraph handles no day for the letter path", () => {
+  const paragraph = composePondVerdictParagraph("Call the printer", null);
+  assert.match(paragraph, /no day yet/);
+  assert.match(paragraph, /\/portfolio\/pond/);
 });

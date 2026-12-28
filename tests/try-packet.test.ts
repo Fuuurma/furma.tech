@@ -109,8 +109,9 @@ test("the catalogue keeps its surviving entries and payload keys", () => {
     "product",
     "kind",
   ]);
-  assert.deepEqual(TRACKED_EVENTS["evaluation_room_copy"], ["products"]);
-  assert.deepEqual(TRACKED_EVENTS["evaluation_room_open"], ["products"]);
+  assert.equal("evaluation_room_copy" in TRACKED_EVENTS, false);
+  assert.equal("evaluation_room_open" in TRACKED_EVENTS, false);
+  assert.equal("evaluation_room_letter_seed" in TRACKED_EVENTS, false);
   assert.deepEqual(TRACKED_EVENTS["home_entry_action"], ["action"]);
   assert.deepEqual(
     Object.keys(TRACKED_EVENTS).filter((name) =>
