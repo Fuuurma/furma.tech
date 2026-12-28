@@ -45,6 +45,30 @@ test("the site's metadata names the designed card (F99)", () => {
   assert.ok(!/og-image\.svg/.test(metadata), "no metadata may point at the SVG");
 });
 
+test("the smoke gate requests the catalogues and the beta share pages", () => {
+  const smokeSource = readFileSync(
+    new URL("../scripts/smoke.mjs", import.meta.url),
+    "utf8",
+  );
+  for (const path of ["/catalogue.json", "/catalogue.md"]) {
+    assert.match(
+      smokeSource,
+      new RegExp(`get\\(\\s*["'\`]${path.replaceAll(".", "\\.")}["'\`]\\s*\\)`),
+      `smoke.mjs must GET ${path}`,
+    );
+  }
+  for (const path of [
+    "/portfolio/tic-tac-toe-disappear",
+    "/portfolio/gambit-deck",
+  ]) {
+    assert.match(
+      smokeSource,
+      new RegExp(`get\\(\\s*["'\`]${path}["'\`]\\s*\\)`),
+      `smoke.mjs must GET ${path} for its share card`,
+    );
+  }
+});
+
 test("the card is the current identity, not the retired render", () => {
   const digest = createHash("sha256")
     .update(readFileSync(here("../public/og.png")))

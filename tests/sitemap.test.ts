@@ -26,6 +26,7 @@ import {
   ARCHIVED_PROJECTS,
   HOME_PROJECTS,
 } from "../src/lib/home-projects.ts";
+import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
 
 const BASE = "https://furma.tech";
 const sitemapRoute = readFileSync("src/app/sitemap.ts", "utf8");
@@ -52,6 +53,52 @@ const LLMS_TXT = [
   ...HOME_PROJECTS.map((project) => `- ${project.name}: ${project.href}`),
   "",
 ].join("\n");
+
+const CATALOGUE_JSON_BODY = JSON.stringify({
+  schemaVersion: 1,
+  studio: {
+    name: "Furma.tech",
+    url: "",
+    contactUrl: "/#contact",
+    legalEntity: "Furma.tech OÜ",
+    description: "fixture",
+  },
+  products: HOME_PROJECTS.map((project) => ({
+    id: project.id,
+    name: project.name,
+    category: project.category,
+    status: project.status,
+    description: project.description,
+    caseUrl: project.href,
+    liveUrl: project.live ?? null,
+    example: null,
+  })),
+});
+
+const CATALOGUE_MD_BODY = [
+  "# Furma.tech",
+  "",
+  "- Contact: /#contact",
+  "",
+  "## Products",
+  ...HOME_PROJECTS.flatMap((project) => [
+    "",
+    `### ${project.name}`,
+    "",
+    `- Status: ${project.status}`,
+    `- Case page: ${project.href}`,
+  ]),
+  "",
+].join("\n");
+
+function betaSharePage(projectId: string): string {
+  const screen = PRODUCT_SCREENS[projectId];
+  assert.ok(screen !== undefined, `fixture has no screen for ${projectId}`);
+  return FIXTURE_PAGE.replace(
+    "</head>",
+    `<meta property="og:image" content="${screen.src}"/></head>`,
+  );
+}
 
 function sitemapXml(locations: readonly string[]): string {
   const entries = locations
@@ -105,6 +152,14 @@ function fixtureHandler(sitemapBody: string, robotsBody: string) {
         "cache-control":
           "public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600",
       });
+    } else if (path === "/catalogue.json") {
+      send(res, 200, "application/json", CATALOGUE_JSON_BODY);
+    } else if (path === "/catalogue.md") {
+      send(res, 200, "text/markdown; charset=utf-8", CATALOGUE_MD_BODY);
+    } else if (path === "/portfolio/tic-tac-toe-disappear") {
+      send(res, 200, "text/html", betaSharePage("tic-tac-toe"));
+    } else if (path === "/portfolio/gambit-deck") {
+      send(res, 200, "text/html", betaSharePage("gambit-deck"));
     } else {
       send(res, 200, "text/html", FIXTURE_PAGE);
     }

@@ -26,6 +26,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { HOME_PROJECTS, ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
+import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
 
 const pkg = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -97,6 +98,24 @@ const REQUIRED_ROUTES = [
 /** Escape a heading for the h1 accessible-name regex. */
 function headingPattern(heading) {
   return heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+async function checkShareCard(path, html) {
+  const project = HOME_PROJECTS.find((entry) => entry.href === path);
+  const screen = project === undefined ? undefined : PRODUCT_SCREENS[project.id];
+  must(screen !== undefined, `${path} has no advertised product screen`);
+  const tag = html.match(/<meta\b[^>]*\bproperty="og:image"[^>]*>/)?.[0] ?? "";
+  const image = tag.match(/\bcontent="([^"]*)"/)?.[1];
+  must(image !== undefined, `${path} missing og:image`);
+  const imagePath = new URL(image, baseUrl).pathname;
+  assert.equal(
+    imagePath,
+    screen.src,
+    `${path} must lead its share card with ${screen.src}`,
+  );
+  const asset = await get(imagePath);
+  assert.equal(asset.status, 200, `${imagePath} should be 200`);
+  console.log(`  ok  ${path} share card leads with ${screen.src}`);
 }
 
 let failures = 0;
@@ -239,6 +258,104 @@ try {
 } catch (error) {
   failures += 1;
   console.error(`  FAIL /llms.txt: ${error.message}`);
+}
+
+try {
+  const { status, text, response } = await get("/catalogue.json");
+  assert.equal(status, 200, "/catalogue.json should be 200");
+  assert.match(
+    response.headers.get("content-type") ?? "",
+    /application\/json/,
+    "/catalogue.json must return JSON",
+  );
+  const catalogue = JSON.parse(text);
+  must(
+    typeof catalogue.studio?.contactUrl === "string" &&
+      catalogue.studio.contactUrl.endsWith("/#contact"),
+    "/catalogue.json must name the /#contact door",
+  );
+  must(
+    Array.isArray(catalogue.products) &&
+      catalogue.products.length === HOME_PROJECTS.length,
+    "/catalogue.json must list exactly the advertised products",
+  );
+  for (const project of HOME_PROJECTS) {
+    const product = catalogue.products.find(
+      (entry) => entry?.id === project.id,
+    );
+    must(
+      product !== undefined,
+      `/catalogue.json missing product ${project.id}`,
+    );
+    must(
+      product.name === project.name,
+      `/catalogue.json product ${project.id} name drifted`,
+    );
+    must(
+      typeof product.caseUrl === "string",
+      `/catalogue.json product ${project.id} missing caseUrl`,
+    );
+    const casePath = new URL(product.caseUrl, baseUrl).pathname;
+    must(
+      casePath === project.href,
+      `/catalogue.json product ${project.id} must link ${project.href}`,
+    );
+  }
+  const ids = new Set(catalogue.products.map((entry) => entry?.id));
+  const names = new Set(catalogue.products.map((entry) => entry?.name));
+  for (const project of ARCHIVED_PROJECTS) {
+    must(!ids.has(project.id), `/catalogue.json leaked archived id ${project.id}`);
+    must(!names.has(project.name), `/catalogue.json leaked archived name ${project.name}`);
+    must(!text.includes(project.href), `/catalogue.json leaked archived href ${project.href}`);
+  }
+  console.log("  ok  /catalogue.json (200, JSON, contact door + advertised catalogue)");
+} catch (error) {
+  failures += 1;
+  console.error(`  FAIL /catalogue.json: ${error.message}`);
+}
+
+try {
+  const { status, text, response } = await get("/catalogue.md");
+  assert.equal(status, 200, "/catalogue.md should be 200");
+  assert.match(
+    response.headers.get("content-type") ?? "",
+    /text\/markdown/,
+    "/catalogue.md must return markdown",
+  );
+  must(
+    /- Contact: \S*\/#contact/.test(text),
+    "/catalogue.md must name the /#contact door",
+  );
+  for (const project of HOME_PROJECTS) {
+    must(text.includes(project.name), `/catalogue.md missing ${project.name}`);
+    must(text.includes(project.href), `/catalogue.md missing ${project.href}`);
+  }
+  for (const project of ARCHIVED_PROJECTS) {
+    must(!text.includes(project.name), `/catalogue.md mentions archived project ${project.name}`);
+    must(!text.includes(project.href), `/catalogue.md mentions archived href ${project.href}`);
+  }
+  console.log("  ok  /catalogue.md (200, markdown, contact door + advertised catalogue)");
+} catch (error) {
+  failures += 1;
+  console.error(`  FAIL /catalogue.md: ${error.message}`);
+}
+
+try {
+  const { status, text } = await get("/portfolio/tic-tac-toe-disappear");
+  assert.equal(status, 200, "/portfolio/tic-tac-toe-disappear should be 200");
+  await checkShareCard("/portfolio/tic-tac-toe-disappear", text);
+} catch (error) {
+  failures += 1;
+  console.error(`  FAIL /portfolio/tic-tac-toe-disappear share card: ${error.message}`);
+}
+
+try {
+  const { status, text } = await get("/portfolio/gambit-deck");
+  assert.equal(status, 200, "/portfolio/gambit-deck should be 200");
+  await checkShareCard("/portfolio/gambit-deck", text);
+} catch (error) {
+  failures += 1;
+  console.error(`  FAIL /portfolio/gambit-deck share card: ${error.message}`);
 }
 
 if (failures > 0) {
