@@ -2,12 +2,35 @@ import assert from "node:assert/strict";
 import { afterEach, mock, test } from "node:test";
 
 const originalWindow = (globalThis as Record<string, unknown>).window;
+const originalFetch = globalThis.fetch;
 let importSeq = 0;
 
 async function loadTrackEvent() {
   importSeq += 1;
   const mod = await import(`../src/lib/track-event.ts?case=${importSeq}`);
   return mod.trackEvent as (eventName: string, data?: Record<string, unknown>) => void;
+}
+
+type FetchCall = { url: string; init: RequestInit };
+
+function installWindow(win: Record<string, unknown>) {
+  (globalThis as Record<string, unknown>).window = win;
+}
+
+function beaconWindow(blobs: Blob[], fail = false) {
+  return {
+    navigator: {
+      sendBeacon(_url: string, data: Blob) {
+        if (fail) throw new Error("beacon refused");
+        blobs.push(data);
+        return true;
+      },
+    },
+  };
+}
+
+async function beaconPayloads(blobs: Blob[]): Promise<unknown[]> {
+  return Promise.all(blobs.map(async (blob) => JSON.parse(await blob.text())));
 }
 
 afterEach(() => {
@@ -17,45 +40,36 @@ afterEach(() => {
   } else {
     (globalThis as Record<string, unknown>).window = originalWindow;
   }
+  globalThis.fetch = originalFetch;
 });
 
-test("sends the SDK wire shape with name and data when window.va is present", async () => {
-  const calls: unknown[][] = [];
-  (globalThis as Record<string, unknown>).window = {
-    va: (...args: unknown[]) => {
-      calls.push(args);
-    },
-  };
+test("posts the normalized event to /api/events through sendBeacon", async () => {
+  const blobs: Blob[] = [];
+  installWindow(beaconWindow(blobs));
   const trackEvent = await loadTrackEvent();
 
-  trackEvent("x", { product: "pond" });
+  trackEvent("try_link_copy", { product: "pond" });
 
-  assert.deepEqual(calls, [["event", { name: "x", data: { product: "pond" } }]]);
-  assert.equal("eventName" in ((calls[0]?.[1] as Record<string, unknown>) ?? {}), false);
+  assert.equal(blobs.length, 1);
+  assert.equal(blobs[0].type, "application/json");
+  assert.deepEqual(await beaconPayloads(blobs), [
+    { name: "try_link_copy", data: { product: "pond" } },
+  ]);
 });
 
-test("omits data when no data argument is passed", async () => {
-  const calls: unknown[][] = [];
-  (globalThis as Record<string, unknown>).window = {
-    va: (...args: unknown[]) => {
-      calls.push(args);
-    },
-  };
+test("omits the data key when no data argument is passed", async () => {
+  const blobs: Blob[] = [];
+  installWindow(beaconWindow(blobs));
   const trackEvent = await loadTrackEvent();
 
-  trackEvent("x");
+  trackEvent("home_entry_action");
 
-  assert.deepEqual(calls, [["event", { name: "x" }]]);
-  assert.equal("data" in ((calls[0]?.[1] as Record<string, unknown>) ?? {}), false);
+  assert.deepEqual(await beaconPayloads(blobs), [{ name: "home_entry_action" }]);
 });
 
 test("normalizes data values without mutating the caller object", async () => {
-  const calls: unknown[][] = [];
-  (globalThis as Record<string, unknown>).window = {
-    va: (...args: unknown[]) => {
-      calls.push(args);
-    },
-  };
+  const blobs: Blob[] = [];
+  installWindow(beaconWindow(blobs));
   const trackEvent = await loadTrackEvent();
   const input = {
     name: "pond",
@@ -70,150 +84,116 @@ test("normalizes data values without mutating the caller object", async () => {
   };
   const before = structuredClone(input);
 
-  trackEvent("x", input);
+  trackEvent("try_link_copy", input);
 
-  assert.deepEqual(calls, [
-    [
-      "event",
-      {
-        name: "x",
-        data: {
-          name: "pond",
-          count: 2,
-          enabled: true,
-          missing: null,
-          ids: "pond,qart",
-          mixed: "1,a,false",
-        },
-      },
-    ],
-  ]);
+  const [payload] = (await beaconPayloads(blobs)) as Array<{
+    data?: Record<string, unknown>;
+  }>;
+  assert.deepEqual(payload?.data, {
+    name: "pond",
+    count: 2,
+    enabled: true,
+    missing: null,
+    ids: "pond,qart",
+    mixed: "1,a,false",
+  });
   assert.deepEqual(input, before);
 });
 
-test("does not install a window.va queue while waiting for the SDK", async () => {
-  mock.timers.enable({ apis: ["setTimeout"] });
-  const win: Record<string, unknown> = {};
-  (globalThis as Record<string, unknown>).window = win;
+test("falls back to a keepalive credentialless fetch when sendBeacon is missing", async () => {
+  const calls: FetchCall[] = [];
+  globalThis.fetch = ((url: string, init?: RequestInit) => {
+    calls.push({ url, init: init ?? {} });
+    return Promise.resolve(new Response(null, { status: 204 }));
+  }) as typeof fetch;
+  installWindow({ navigator: {} });
   const trackEvent = await loadTrackEvent();
 
-  trackEvent("queued", { n: 1 });
+  trackEvent("try_link_copy", { product: "pond" });
 
-  assert.equal("va" in win, false);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "/api/events");
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.keepalive, true);
+  assert.equal(calls[0].init.credentials, "omit");
+  assert.equal(
+    calls[0].init.body,
+    '{"name":"try_link_copy","data":{"product":"pond"}}',
+  );
 });
 
-test("retries at 0 ms and flushes queued events in order when window.va appears", async () => {
-  mock.timers.enable({ apis: ["setTimeout"] });
-  const calls: unknown[][] = [];
-  (globalThis as Record<string, unknown>).window = {};
+test("drops uncatalogued event names without touching the network", async () => {
+  const blobs: Blob[] = [];
+  const calls: FetchCall[] = [];
+  installWindow(beaconWindow(blobs));
+  globalThis.fetch = ((url: string, init?: RequestInit) => {
+    calls.push({ url, init: init ?? {} });
+    return Promise.resolve(new Response(null));
+  }) as typeof fetch;
   const trackEvent = await loadTrackEvent();
+  const retired = ["showcase", "circuit_complete"].join("_");
 
-  trackEvent("first", { a: 1 });
-  trackEvent("second");
-  assert.deepEqual(calls, []);
+  trackEvent("page_view", { product: "pond" });
+  trackEvent("constructor");
+  trackEvent(retired);
 
-  (globalThis as { window: { va?: (...args: unknown[]) => void } }).window.va = (...args: unknown[]) => {
-    calls.push(args);
-  };
-
-  mock.timers.tick(0);
-  assert.deepEqual(calls, [
-    ["event", { name: "first", data: { a: 1 } }],
-    ["event", { name: "second" }],
-  ]);
-
-  mock.timers.tick(2000);
-  assert.deepEqual(calls, [
-    ["event", { name: "first", data: { a: 1 } }],
-    ["event", { name: "second" }],
-  ]);
-});
-
-test("retries every 250 ms for at most 8 further times then discards pending events and stops", async () => {
-  mock.timers.enable({ apis: ["setTimeout"] });
-  (globalThis as Record<string, unknown>).window = {};
-  const trackEvent = await loadTrackEvent();
-
-  trackEvent("lost", { x: 1 });
-
-  mock.timers.tick(0);
-  for (let i = 0; i < 8; i += 1) {
-    mock.timers.tick(250);
-  }
-
-  const calls: unknown[][] = [];
-  (globalThis as { window: { va?: (...args: unknown[]) => void } }).window.va = (...args: unknown[]) => {
-    calls.push(args);
-  };
-
-  mock.timers.tick(2000);
+  assert.deepEqual(blobs, []);
   assert.deepEqual(calls, []);
 });
 
-test("flushes on the last scheduled retry", async () => {
-  mock.timers.enable({ apis: ["setTimeout"] });
-  (globalThis as Record<string, unknown>).window = {};
-  const trackEvent = await loadTrackEvent();
-
-  trackEvent("late");
-
-  mock.timers.tick(0);
-  for (let i = 0; i < 7; i += 1) {
-    mock.timers.tick(250);
-  }
-
-  const calls: unknown[][] = [];
-  (globalThis as { window: { va?: (...args: unknown[]) => void } }).window.va = (...args: unknown[]) => {
-    calls.push(args);
-  };
-
-  mock.timers.tick(250);
-  assert.deepEqual(calls, [["event", { name: "late" }]]);
-});
-
-test("flushes pending events before a call made after window.va appears", async () => {
-  mock.timers.enable({ apis: ["setTimeout"] });
-  const calls: unknown[][] = [];
-  (globalThis as Record<string, unknown>).window = {};
-  const trackEvent = await loadTrackEvent();
-
-  trackEvent("queued", { n: 1 });
-  (globalThis as { window: { va?: (...args: unknown[]) => void } }).window.va = (...args: unknown[]) => {
-    calls.push(args);
-  };
-  trackEvent("current", { n: 2 });
-
-  assert.deepEqual(calls, [
-    ["event", { name: "queued", data: { n: 1 } }],
-    ["event", { name: "current", data: { n: 2 } }],
-  ]);
-});
-
-test("does nothing on the server and never throws or starts a timer", async () => {
-  delete (globalThis as Record<string, unknown>).window;
-  let timerCalls = 0;
-  const originalSetTimeout = globalThis.setTimeout;
-  globalThis.setTimeout = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
-    timerCalls += 1;
-    return originalSetTimeout(handler, timeout, ...(args as []));
-  }) as typeof setTimeout;
-  try {
-    const trackEvent = await loadTrackEvent();
-    assert.doesNotThrow(() => trackEvent("server", { ok: true }));
-    assert.doesNotThrow(() => trackEvent("server-no-data"));
-    assert.equal(timerCalls, 0);
-  } finally {
-    globalThis.setTimeout = originalSetTimeout;
-  }
-});
-
-test("never throws when the installed analytics runtime throws", async () => {
-  (globalThis as Record<string, unknown>).window = {
-    va: () => {
-      throw new Error("runtime failed");
+test("never calls window.va and installs no queue", async () => {
+  const vaCalls: unknown[][] = [];
+  const blobs: Blob[] = [];
+  const win: Record<string, unknown> = {
+    va: (...args: unknown[]) => {
+      vaCalls.push(args);
+    },
+    navigator: {
+      sendBeacon(_url: string, data: Blob) {
+        blobs.push(data);
+        return true;
+      },
     },
   };
+  installWindow(win);
   const trackEvent = await loadTrackEvent();
 
-  assert.doesNotThrow(() => trackEvent("resilient", { ok: true }));
+  trackEvent("try_link_copy", { product: "pond" });
+
+  assert.equal(blobs.length, 1);
+  assert.deepEqual(vaCalls, []);
+  assert.equal(typeof win.va, "function");
+});
+
+test("sends each event once and schedules no timer retries", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const blobs: Blob[] = [];
+  installWindow(beaconWindow(blobs));
+  const trackEvent = await loadTrackEvent();
+
+  trackEvent("try_link_copy", { product: "pond" });
+  trackEvent("gambit_rulesheet_download", { product: "gambit-deck" });
+
+  assert.equal(blobs.length, 2);
+  mock.timers.tick(60_000);
+  assert.equal(blobs.length, 2);
+});
+
+test("does nothing on the server and never throws", async () => {
+  delete (globalThis as Record<string, unknown>).window;
+  const trackEvent = await loadTrackEvent();
+  assert.doesNotThrow(() => trackEvent("try_link_copy", { product: "pond" }));
+  assert.doesNotThrow(() => trackEvent("try_link_copy"));
+});
+
+test("never throws when the transport fails", async () => {
+  installWindow(beaconWindow([], true));
+  const trackEvent = await loadTrackEvent();
+  assert.doesNotThrow(() => trackEvent("try_link_copy", { product: "pond" }));
+
+  globalThis.fetch = (() => Promise.reject(new Error("offline"))) as typeof fetch;
+  installWindow({ navigator: {} });
+  const retry = await loadTrackEvent();
+  assert.doesNotThrow(() => retry("try_link_copy", { product: "pond" }));
+  await Promise.resolve();
 });

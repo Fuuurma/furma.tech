@@ -74,8 +74,8 @@ export default function PrivacyPage() {
                   was not one), a fixed subject label and the time you sent it
                   to the contact provider the studio has configured, and to
                   nowhere else. Your light or dark preference stays in your own
-                  browser. The site measures how it is used and how fast it
-                  loads.
+                  browser. The site counts selected on-page actions without
+                  cookies and without a visitor id.
                 </p>
               </div>
             </ScrollReveal>
@@ -215,34 +215,22 @@ export default function PrivacyPage() {
               <div>
                 <SectionHeading>6. How the site measures itself</SectionHeading>
                 <Body>
-                  The site measures custom events when on-page actions happen — for
-                  example a download, a copy, a contact-form submission, or a
-                  bring-your-own check&apos;s verdict kind. Each event records that
-                  an action occurred, with small non-content details such as the
-                  product it concerned, a count, or a verdict. They never carry
-                  visitor-typed content (no note text, no typed times, no letter
-                  text). Two Vercel integrations run on every page of this site.
+                  The site counts selected on-page actions — for example a
+                  download, a copy, a contact-form submission, or a
+                  bring-your-own check&apos;s verdict kind. Each event records
+                  that an action occurred, with small non-content details such
+                  as the product it concerned, a count, or a verdict. They
+                  never carry visitor-typed content (no note text, no typed
+                  times, no letter text), and they are sent without cookies or
+                  a visitor id: the count says what was used, not who used it.
+                  Counts land in the studio&apos;s own analytics dataset.
                 </Body>
-                <ul className="grid grid-cols-1 gap-px bg-foreground/10 border border-foreground/10 list-none p-0 m-0 mb-6">
-                  <li className="bg-background p-5">
-                    <p className="font-sans text-body font-semibold mb-1">
-                      Vercel Web Analytics
-                    </p>
-                    <p className="font-sans text-small text-foreground/65 leading-relaxed">
-                      Counts visits and page views, so the studio can see which
-                      pages are read and which are not.
-                    </p>
-                  </li>
-                  <li className="bg-background p-5">
-                    <p className="font-sans text-body font-semibold mb-1">
-                      Vercel Speed Insights
-                    </p>
-                    <p className="font-sans text-small text-foreground/65 leading-relaxed">
-                      Measures how fast the pages load, so the studio can work
-                      on what is slow.
-                    </p>
-                  </li>
-                </ul>
+                <Body>
+                  Event posts are abuse-limited by network origin before
+                  anything is counted, and the network address that limit sees
+                  is not written to the analytics dataset — the stored record
+                  holds only the bounded fields above.
+                </Body>
                 <Body>
                   Your light or dark preference is stored locally in your
                   browser, so the site keeps it between visits. It is not sent

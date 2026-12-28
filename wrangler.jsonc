@@ -21,6 +21,20 @@
         "limit": 15,
         "period": 60
       }
+    },
+    {
+      "name": "PUBLIC_EVENT_RATE_LIMITER",
+      "namespace_id": "9102603",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    }
+  ],
+  "analytics_engine_datasets": [
+    {
+      "binding": "FURMA_EVENTS",
+      "dataset": "furma_site_events"
     }
   ],
   "assets": {

@@ -1,0 +1,78 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import {
+  ANALYTICS_EVENT_BODY_LIMIT,
+  analyticsDataPoint,
+  parseAnalyticsEventBody,
+  type AnalyticsDataPoint,
+} from "../../../lib/analytics-events.ts";
+import { resolveCallerOrigin } from "../../../lib/caller-origin.ts";
+import { checkWorkerRateLimitBindings } from "../../../lib/worker-rate-limit.ts";
+
+const EVENT_RATE_LIMITER = "PUBLIC_EVENT_RATE_LIMITER";
+const EVENT_DATASET = "FURMA_EVENTS";
+
+interface EventDataset {
+  writeDataPoint(point: AnalyticsDataPoint): void;
+}
+
+function isEventDataset(value: unknown): value is EventDataset {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { writeDataPoint?: unknown }).writeDataPoint === "function"
+  );
+}
+
+async function resolveEventDataset(): Promise<EventDataset | null> {
+  try {
+    const context = await getCloudflareContext({ async: true });
+    const env: unknown = context.env;
+    const candidate =
+      typeof env === "object" && env !== null
+        ? (env as Record<string, unknown>)[EVENT_DATASET]
+        : undefined;
+    return isEventDataset(candidate) ? candidate : null;
+  } catch {
+    return null;
+  }
+}
+
+function empty(status: number): Response {
+  return new Response(null, { status });
+}
+
+export async function POST(request: Request): Promise<Response> {
+  const caller = resolveCallerOrigin(request.headers);
+  const gate = await checkWorkerRateLimitBindings([
+    { name: EVENT_RATE_LIMITER, key: `events:caller:${caller}` },
+  ]);
+  if (gate === "denied") return empty(429);
+
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > ANALYTICS_EVENT_BODY_LIMIT) {
+    return empty(413);
+  }
+
+  let text: string;
+  try {
+    text = await request.text();
+  } catch {
+    return empty(400);
+  }
+  if (new TextEncoder().encode(text).byteLength > ANALYTICS_EVENT_BODY_LIMIT) {
+    return empty(413);
+  }
+
+  const parsed = parseAnalyticsEventBody(text);
+  if (!parsed.ok) return empty(400);
+
+  const dataset = await resolveEventDataset();
+  if (dataset !== null) {
+    try {
+      dataset.writeDataPoint(analyticsDataPoint(parsed.event));
+    } catch {
+      return empty(204);
+    }
+  }
+  return empty(204);
+}

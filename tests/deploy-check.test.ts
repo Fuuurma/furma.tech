@@ -169,7 +169,7 @@ test("the Worker deployment contract is the furma-tech workers.dev service", () 
   assert.ok(wrangler.compatibility_flags.includes("nodejs_compat"));
 });
 
-test("the Worker declares exactly the two contact rate-limit bindings", () => {
+test("the Worker declares the contact and public-event rate-limit bindings", () => {
   const wrangler = JSON.parse(
     readFileSync(join(ROOT, "wrangler.jsonc"), "utf8"),
   );
@@ -184,6 +184,20 @@ test("the Worker declares exactly the two contact rate-limit bindings", () => {
       namespace_id: "9102602",
       simple: { limit: 15, period: 60 },
     },
+    {
+      name: "PUBLIC_EVENT_RATE_LIMITER",
+      namespace_id: "9102603",
+      simple: { limit: 30, period: 60 },
+    },
+  ]);
+});
+
+test("the Worker binds the furma_site_events Analytics Engine dataset", () => {
+  const wrangler = JSON.parse(
+    readFileSync(join(ROOT, "wrangler.jsonc"), "utf8"),
+  );
+  assert.deepEqual(wrangler.analytics_engine_datasets, [
+    { binding: "FURMA_EVENTS", dataset: "furma_site_events" },
   ]);
 });
 

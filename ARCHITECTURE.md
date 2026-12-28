@@ -11,18 +11,25 @@ the visual contract.
 
 - `src/app/` — routes: `/` (composition root over `PlasticHome`), `/portfolio`
   + `/portfolio/[project]`, `/privacy`, `/styleguide`, `/v2` (self-contained
-  "Workshop" concept: own layout, fonts, CSS), `sitemap.ts` + `robots.ts`
+  "Workshop" concept: own layout, fonts, CSS), `sitemap.ts` + `robots.ts`;
+  API routes: `/api/health`, `/api/events` (same-origin product-event intake
+  writing one point per event to the `furma_site_events` Analytics Engine
+  dataset through the `FURMA_EVENTS` binding)
 - `src/components/` — `LayoutChrome.tsx` (v1 nav/footer; bypassed by v2 via
-  `isV2`), `ThemeProvider.tsx`, `Analytics.tsx`, `home/`, `heroes/`,
+  `isV2`), `ThemeProvider.tsx`, `ThemeToggle.tsx`, `home/`, `heroes/`,
   `portfolio/`, `studio/`, `motion/`, `v2/`, `ui/` (primitives)
 - `src/lib/` — `server-actions.ts` (contact truthfulness contract:
   validate, rate-limit, success only on provider receipt — never fabricated),
   `contact-provider.ts`, `contact-idempotency.ts` (deterministic send key),
   `rate-limit.ts` (in-memory sliding window, fails closed; the
   local and outside-the-Worker path), `worker-rate-limit.ts` (in the
-  deployed Worker the two contact throttles run through Cloudflare
-  `ratelimits` bindings — approximate and per-location, not a strict
-  global limit; a missing binding inside the Worker fails closed),
+  deployed Worker the contact throttles and the public event throttle run
+  through Cloudflare `ratelimits` bindings — approximate and per-location,
+  not a strict global limit; a missing binding inside the Worker fails
+  closed), `analytics-events.ts` (the event contract: the tracked-name
+  catalogue, body validation and the fixed Analytics Engine point),
+  `track-event.ts` (client fire-and-forget POST to `/api/events` via
+  `navigator.sendBeacon` or a keepalive fetch; no cookies, no visitor id),
   `schemas.ts` (Zod), `metadata.ts`, `home-projects.ts`, `v2-projects.ts`,
   `halftone.ts` (the house screen: the ordered threshold, the ink ceiling,
   the measured dot radii and glyph ladder, the reserve model),

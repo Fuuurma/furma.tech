@@ -253,9 +253,25 @@ test("the privacy notice says how a submission is limited", () => {
   assert.match(PRIVACY_TEXT, /origin/i, "the notice must name the request origin scope");
 });
 
-test("the privacy notice names both analytics integrations and the stored theme setting", () => {
-  assert.match(PRIVACY_TEXT, /Vercel Web Analytics/i, "the notice must name Web Analytics");
-  assert.match(PRIVACY_TEXT, /Vercel Speed Insights/i, "the notice must name Speed Insights");
+test("the privacy notice describes the cookieless event count and the stored theme setting", () => {
+  assert.doesNotMatch(
+    PRIVACY_TEXT,
+    /vercel|web analytics|speed insights|page views?|page speed/i,
+    "the notice must not claim integrations that are not installed",
+  );
+  assert.match(PRIVACY_TEXT, /cookie/i, "the notice must say events skip cookies");
+  assert.match(PRIVACY_TEXT, /visitor id/i, "the notice must deny a visitor id");
+  assert.match(
+    PRIVACY_TEXT,
+    /visitor-typed content|typed content/i,
+    "the notice must say typed content is not sent",
+  );
+  assert.match(PRIVACY_TEXT, /network origin/i, "the notice must name the limit scope");
+  assert.match(
+    PRIVACY_TEXT,
+    /not written to the analytics dataset/i,
+    "the notice must say the network address stays out of the dataset",
+  );
   assert.match(PRIVACY_TEXT, /preference/i, "the notice must name the preference");
   assert.match(PRIVACY_TEXT, /browser/i, "the notice must say where it is kept");
   assert.match(PRIVACY_TEXT, /\blight\b/i, "the notice must name the light side");
