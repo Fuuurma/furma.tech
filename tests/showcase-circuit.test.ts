@@ -85,9 +85,11 @@ test("the showcase page does not mount the circuit", () => {
   assert.doesNotMatch(pageSource, /<ShowcaseCircuit\b/);
 });
 
+const RETIRED_EVENT_PREFIX = ["showcase", "circuit_"].join("_");
+
 test("the showcase page source has no circuit reference", () => {
   assert.doesNotMatch(pageSource, /showcase-circuit/);
-  assert.doesNotMatch(pageSource, /showcase_circuit_/);
+  assert.doesNotMatch(pageSource, new RegExp(RETIRED_EVENT_PREFIX));
 });
 
 test("no source file references the circuit component", () => {
@@ -98,18 +100,21 @@ test("no source file imports the circuit lib", () => {
   assert.deepEqual(srcOffenders(/showcase-circuit/), []);
 });
 
-test("no source file fires a showcase_circuit event", () => {
-  assert.deepEqual(srcOffenders(/trackEvent\(\s*['"]showcase_circuit_/), []);
+test("no source file fires a retired circuit event", () => {
+  assert.deepEqual(
+    srcOffenders(new RegExp(`trackEvent\\(\\s*['"]${RETIRED_EVENT_PREFIX}`)),
+    [],
+  );
 });
 
-test("no showcase_circuit string remains in src", () => {
-  assert.deepEqual(srcOffenders(/showcase_circuit_/), []);
+test("no retired circuit event string remains in src", () => {
+  assert.deepEqual(srcOffenders(new RegExp(RETIRED_EVENT_PREFIX)), []);
 });
 
-test("the tracked events catalogue keeps no circuit entries", () => {
+test("the tracked events catalogue keeps no retired circuit entries", () => {
   assert.deepEqual(
     Object.keys(TRACKED_EVENTS).filter((name) =>
-      name.startsWith("showcase_circuit_"),
+      name.startsWith(RETIRED_EVENT_PREFIX),
     ),
     [],
   );
