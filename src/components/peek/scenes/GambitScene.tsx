@@ -1,169 +1,208 @@
 "use client";
 
-import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDownUp, Ban } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { ArrowDownUp } from "lucide-react";
 import { useRun } from "@/components/peek/use-run";
 import { cn } from "@/lib/utils";
 
-type Side = "white" | "black";
-interface Piece {
-  id: string;
-  glyph: string;
-  side: Side;
-  x: number;
-  y: number;
+type Square = readonly [x: number, y: number];
+interface Table {
+  king: Square;
+  left: Square;
+  right: Square;
+  flipped?: boolean;
+  mate?: boolean;
 }
 
-const BACK = ["♜", "♞", "♝", "♛", "♚", "♝", "♞", "♜"];
-const MOVES = [
-  [4, 6, 4, 4],
-  [6, 7, 5, 5],
-  [5, 7, 2, 4],
-  [3, 6, 3, 5],
-  [1, 7, 2, 5],
-  [2, 7, 4, 5],
-  [7, 6, 7, 5],
-] as const;
+const START: Table = { king: [4, 0], left: [0, 3], right: [7, 2] };
 
 const CARDS = [
-  { id: "three", ink: "blue", face: "3", moves: 3, say: "3. Make up to three moves." },
-  { id: "reverse", ink: "green", face: "reverse", moves: 1, say: "Reverse. The armies swap sides." },
-  { id: "skip", ink: "red", face: "skip", moves: 1, say: "Skip. Move, then Black loses a turn." },
-  { id: "one", ink: "yellow", face: "1", moves: 1, say: "1. One move. Make it count." },
-] as const;
+  {
+    id: "one",
+    ink: "yellow",
+    face: "1",
+    name: "1: one move",
+    steps: [
+      { ...START, right: [7, 0] },
+      { ...START, right: [7, 0], king: [3, 1] },
+    ],
+    say: "Check. But one move lets the king run.",
+  },
+  {
+    id: "two",
+    ink: "blue",
+    face: "2",
+    name: "2: two moves",
+    steps: [
+      { ...START, left: [0, 1] },
+      { ...START, left: [0, 1], right: [7, 0] },
+      { ...START, left: [0, 1], right: [7, 0], mate: true },
+    ],
+    say: "Two moves. Checkmate.",
+  },
+  {
+    id: "flip",
+    ink: "green",
+    face: "flip",
+    name: "Flip: swap colours",
+    steps: [
+      { ...START, flipped: true },
+      { ...START, flipped: true, king: [3, 1] },
+    ],
+    say: "Colours swap. Now you are the king. Run.",
+  },
+] as const satisfies readonly {
+  id: string;
+  ink: string;
+  face: string;
+  name: string;
+  steps: readonly Table[];
+  say: string;
+}[];
 
-type CardId = (typeof CARDS)[number]["id"];
+type Card = (typeof CARDS)[number];
 
-function opening(): Piece[] {
-  return (["black", "white"] as const).flatMap((side) =>
-    BACK.flatMap((glyph, x) => [
-      { id: `${side}-back-${x}`, glyph, side, x, y: side === "white" ? 7 : 0 },
-      { id: `${side}-pawn-${x}`, glyph: "♟", side, x, y: side === "white" ? 6 : 1 },
-    ]),
+const ROOK = (
+  <>
+    <rect x="16" y="104" width="68" height="16" rx="6" />
+    <rect x="25" y="91" width="50" height="14" rx="6" />
+    <path d="M36 48 31 92H69L64 48Z" />
+    <path d="M24 14H38V24H43V14H57V24H62V14H76V42L66 50H34L24 42Z" />
+  </>
+);
+
+const KING = (
+  <>
+    <rect x="16" y="104" width="68" height="16" rx="6" />
+    <rect x="25" y="91" width="50" height="14" rx="6" />
+    <path d="M39 60C39 74 33 84 29 92H71C67 84 61 74 61 60Z" />
+    <path d="M27 32C36 24 44 27 50 33C56 27 64 24 73 32C79 40 72 52 65 61H35C28 52 21 40 27 32Z" />
+    <path d="M46 4H54V11H61V19H54V29H46V19H39V11H46Z" />
+  </>
+);
+
+function Man({ at, light, fallen, children }: { at: Square; light: boolean; fallen?: boolean; children: React.ReactNode }) {
+  return (
+    <motion.span
+      className="gambit__man"
+      initial={false}
+      animate={{ x: `${at[0] * 100}%`, y: `${at[1] * 100}%` }}
+      transition={{ type: "spring", stiffness: 210, damping: 25 }}
+    >
+      <motion.svg
+        viewBox="0 0 100 124"
+        aria-hidden
+        className={cn("gambit__shape", light && "gambit__shape--light")}
+        initial={false}
+        animate={{ rotate: fallen ? 84 : 0 }}
+        transition={{ type: "spring", stiffness: 160, damping: 11 }}
+      >
+        {children}
+      </motion.svg>
+    </motion.span>
   );
-}
-
-function step(pieces: Piece[]): Piece[] {
-  const at = (x: number, y: number) =>
-    pieces.find((piece) => piece.x === x && piece.y === y);
-  const move = MOVES.find(
-    ([fx, fy, tx, ty]) => at(fx, fy)?.side === "white" && !at(tx, ty),
-  );
-  if (!move) return pieces;
-  const [fx, fy, tx, ty] = move;
-  return pieces.map((piece) =>
-    piece.x === fx && piece.y === fy ? { ...piece, x: tx, y: ty } : piece,
-  );
-}
-
-function reversed(pieces: Piece[]): Piece[] {
-  return pieces.map((piece) => ({
-    ...piece,
-    side: piece.side === "white" ? "black" : "white",
-    y: 7 - piece.y,
-  }));
 }
 
 function CardFace({ face }: { face: string }) {
-  const Icon = face === "skip" ? Ban : face === "reverse" ? ArrowDownUp : null;
+  const corner =
+    face === "flip" ? (
+      <ArrowDownUp x="10" y="12" width="13" height="13" strokeWidth="2.5" fill="none" />
+    ) : (
+      <text x="17" y="25" fontSize="15">{face}</text>
+    );
   return (
     <svg viewBox="0 0 100 140" aria-hidden fill="currentColor" textAnchor="middle" fontWeight="800">
       <rect x="6" y="6" width="88" height="128" rx="6" fill="none" stroke="currentColor" strokeOpacity="0.28" />
-      {Icon ? (
-        <>
-          <Icon x="10" y="12" width="12" height="12" strokeWidth="2.5" fill="none" />
-          <Icon x="27" y="44" width="46" height="46" strokeWidth="2.5" fill="none" />
-        </>
+      {corner}
+      <g transform="rotate(180 50 70)">{corner}</g>
+      {face === "flip" ? (
+        <ArrowDownUp x="25" y="45" width="50" height="50" strokeWidth="2.5" fill="none" />
       ) : (
-        <>
-          <text x="16" y="24" fontSize="14">{face}</text>
-          <text x="50" y="89" fontSize="58">{face}</text>
-        </>
+        <text x="50" y="91" fontSize="60">{face}</text>
       )}
     </svg>
   );
 }
 
 export function GambitScene() {
-  const [pieces, setPieces] = useState(opening);
-  const [played, setPlayed] = useState<readonly CardId[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [say, setSay] = useState("Play a card.");
-  const hand = CARDS.filter((card) => !played.includes(card.id));
+  const [table, setTable] = useState<Table>(START);
+  const [held, setHeld] = useState<Card["id"] | null>(null);
+  const [say, setSay] = useState("White to move. Which card wins?");
+  const timers = useRef<number[]>([]);
 
-  const play = (card: (typeof CARDS)[number]) => {
-    if (busy || played.includes(card.id)) return;
-    setBusy(true);
-    setPlayed((current) => [...current, card.id]);
-    setSay(card.say);
-    const lead = card.id === "reverse" ? 1000 : 260;
-    if (card.id === "reverse") window.setTimeout(() => setPieces(reversed), 240);
-    for (let i = 0; i < card.moves; i += 1) {
-      window.setTimeout(() => setPieces(step), lead + i * 460);
-    }
-    window.setTimeout(() => setBusy(false), lead + card.moves * 460);
+  const clear = () => {
+    timers.current.forEach((id) => window.clearTimeout(id));
+    timers.current = [];
+  };
+  useEffect(() => clear, []);
+
+  const later = (delay: number, run: () => void) => {
+    timers.current.push(window.setTimeout(run, delay));
   };
 
-  const stop = useRun([[1100, () => play(CARDS[0])]], true);
-
-  const deal = () => {
-    setPieces(opening());
-    setPlayed([]);
-    setSay("Play a card.");
+  const play = (card: Card) => {
+    clear();
+    setTable(START);
+    setHeld(card.id);
+    setSay(card.name);
+    card.steps.forEach((step, index) => later(480 + index * 720, () => setTable(step)));
+    later(480 + (card.steps.length - 1) * 720, () => setSay(card.say));
   };
 
+  const stop = useRun(
+    [
+      [1300, () => play(CARDS[0])],
+      [
+        5200,
+        () => {
+          setTable(START);
+          setHeld(null);
+          setSay("Your turn. Which card wins?");
+        },
+      ],
+    ],
+    true,
+  );
+
+  const light = Boolean(table.flipped);
   return (
     <div className="gambit">
-      <div className="gambit__table">
-        <div className="gambit__board" role="img" aria-label="Chess board">
-          {pieces.map((piece) => (
-            <span
-              key={piece.id}
-              className={cn("gambit__piece", `gambit__piece--${piece.side}`)}
-              style={{ transform: `translate(${piece.x * 100}%, ${piece.y * 100}%)` }}
-            >
-              {`${piece.glyph}\uFE0E`}
-            </span>
-          ))}
-        </div>
+      <div
+        className={cn("gambit__board", table.mate && "gambit__board--mate")}
+        role="img"
+        aria-label="The top of a chess board: two rooks hunt a lone king"
+      >
+        <Man at={table.left} light={!light}>{ROOK}</Man>
+        <Man at={table.right} light={!light}>{ROOK}</Man>
+        <Man at={table.king} light={light} fallen={table.mate}>{KING}</Man>
       </div>
+      <p className="gambit__say" aria-live="polite">{say}</p>
       <div className="gambit__hand" role="group" aria-label="Your hand">
-        <AnimatePresence mode="popLayout">
-          {hand.map((card, index) => {
-            const turn = (index - (hand.length - 1) / 2) * 7;
-            return (
-              <motion.button
-                key={card.id}
-                type="button"
-                layout
-                className={cn("gambit__card", `gambit__card--${card.ink}`)}
-                aria-label={`Play ${card.say}`}
-                aria-disabled={busy}
-                initial={{ y: 160, opacity: 0, rotate: 0 }}
-                animate={{ y: Math.abs(turn) * 1.6, opacity: 1, rotate: turn }}
-                whileHover={{ y: -26, rotate: 0, scale: 1.06 }}
-                whileFocus={{ y: -26, rotate: 0, scale: 1.06 }}
-                exit={{ y: -240, opacity: 0, scale: 0.7, rotate: 0 }}
-                transition={{ type: "spring", stiffness: 260, damping: 24, delay: played.length === 0 ? index * 0.06 : 0 }}
-                onClick={() => {
-                  stop();
-                  play(card);
-                }}
-              >
-                <CardFace face={card.face} />
-              </motion.button>
-            );
-          })}
-        </AnimatePresence>
-      </div>
-      <div className="peek-say">
-        <p aria-live="polite">{say}</p>
-        {hand.length === 0 && !busy ? (
-          <button type="button" className="peek-quiet" onClick={deal}>
-            Deal again
-          </button>
-        ) : null}
+        {CARDS.map((card, index) => (
+          <motion.button
+            key={card.id}
+            type="button"
+            className={cn("gambit__card", `gambit__card--${card.ink}`)}
+            aria-label={`Play ${card.name}`}
+            aria-pressed={held === card.id}
+            initial={{ y: 120, opacity: 0 }}
+            animate={{
+              y: held === card.id ? -16 : 0,
+              opacity: held && held !== card.id ? 0.82 : 1,
+              rotate: held === card.id ? 0 : (index - 1) * 4,
+            }}
+            whileHover={{ y: -16, opacity: 1, rotate: 0 }}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: "spring", stiffness: 280, damping: 24 }}
+            onClick={() => {
+              stop();
+              play(card);
+            }}
+          >
+            <CardFace face={card.face} />
+          </motion.button>
+        ))}
       </div>
     </div>
   );

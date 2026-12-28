@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { BOARDS } from "../src/components/peek/benxer-boards.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 
 const read = (path: string) =>
@@ -58,7 +59,6 @@ test("product pages keep the smooth scroll", () => {
 test("scenes that show invented data say so", () => {
   const scene = (name: string) =>
     read(`src/components/peek/scenes/${name}.tsx`);
-  assert.match(scene("WeighScene"), /Invented models/);
   assert.match(scene("MeetScene"), /scripted stranger/i);
   assert.match(scene("RailScene"), /A joke on the real map\. Track data: Adif/);
 });
@@ -85,4 +85,20 @@ test("two different fonts never share a generated family name", () => {
     assert.equal(files.get(name) ?? file, file, `${name} names two fonts`);
     files.set(name, file);
   }
+});
+
+test("Benxer ranks real models, dated, in order, from a zero baseline", () => {
+  const scene = read("src/components/peek/scenes/WeighScene.tsx");
+  assert.match(scene, /Published results in Benxer, \{CAPTURED_ON\}/);
+  for (const { id, rows } of BOARDS) {
+    const lowWins = id === "cost" || id === "time";
+    rows.forEach(([model, lab, value, bar], index) => {
+      assert.ok(existsSync(`public/peek/labs/${lab}.svg`));
+      if (!lowWins) assert.equal(Number(value), Math.round(bar * 10) / 10 || bar, model);
+      if (index === 0) return;
+      const before = rows[index - 1][3];
+      assert.ok(lowWins ? before <= bar : before >= bar, `${id}: ${model}`);
+    });
+  }
+  assert.equal(new Set(BOARDS.map(({ rows }) => rows[0][0])).size, BOARDS.length);
 });

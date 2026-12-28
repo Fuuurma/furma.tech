@@ -1,82 +1,74 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
+import Image from "next/image";
+import { AnimatePresence, motion } from "framer-motion";
+import { BOARDS, CAPTURED_ON } from "@/components/peek/benxer-boards";
 import { useRun } from "@/components/peek/use-run";
 import { cn } from "@/lib/utils";
 
-const NEEDS = ["Coding", "Writing", "Low price", "Speed"] as const;
-
-const MODELS = [
-  { name: "A", scores: [96, 62, 24, 38] },
-  { name: "B", scores: [71, 95, 40, 52] },
-  { name: "C", scores: [55, 48, 97, 80] },
-  { name: "D", scores: [82, 74, 58, 45] },
-  { name: "E", scores: [44, 58, 76, 98] },
-  { name: "F", scores: [66, 81, 66, 63] },
-] as const;
+const GLIDE = { type: "spring", stiffness: 190, damping: 26 } as const;
 
 export function WeighScene() {
-  const [needs, setNeeds] = useState<readonly number[]>([0]);
+  const [picked, setPicked] = useState(0);
   const stop = useRun(
     [
-      [1500, () => setNeeds([2])],
-      [2900, () => setNeeds([2, 3])],
+      [1900, () => setPicked(1)],
+      [3700, () => setPicked(3)],
     ],
     true,
   );
-
-  const ranked = MODELS.map((model) => ({
-    name: model.name,
-    score: Math.round(
-      needs.reduce((sum, need) => sum + model.scores[need], 0) / needs.length,
-    ),
-  })).sort((a, b) => b.score - a.score);
-
-  const toggle = (need: number) => {
-    stop();
-    setNeeds((current) => {
-      if (!current.includes(need)) return [...current, need];
-      return current.length > 1 ? current.filter((item) => item !== need) : current;
-    });
-  };
+  const board = BOARDS[picked];
 
   return (
     <div className="weigh">
       <div className="weigh__needs" role="group" aria-label="What matters to you">
-        {NEEDS.map((need, index) => (
+        {BOARDS.map((option, index) => (
           <button
-            key={need}
+            key={option.id}
             type="button"
             className="weigh__need"
-            aria-pressed={needs.includes(index)}
-            onClick={() => toggle(index)}
+            aria-pressed={index === picked}
+            onClick={() => {
+              stop();
+              setPicked(index);
+            }}
           >
-            {need}
+            {option.label}
           </button>
         ))}
       </div>
-      <ol className="weigh__field" aria-label="Ranking, invented models">
-        {ranked.map((model, index) => (
-          <motion.li
-            key={model.name}
-            layout="position"
-            transition={{ type: "spring", stiffness: 170, damping: 24 }}
-            className={cn("weigh__model", index === 0 && "weigh__model--first")}
-            aria-label={`Model ${model.name}, ${model.score}`}
-          >
-            <span className="weigh__score">{model.score}</span>
-            <motion.span
-              className="weigh__bar"
-              initial={{ scaleY: 0 }}
-              animate={{ scaleY: model.score / 100 }}
-              transition={{ type: "spring", stiffness: 120, damping: 20, delay: index * 0.03 }}
-            />
-            <span className="weigh__name">{model.name}</span>
-          </motion.li>
-        ))}
+      <ol className="weigh__board" aria-label={`${board.label}: ${board.measure}`}>
+        <AnimatePresence mode="popLayout" initial={false}>
+          {board.rows.map(([model, lab, value, bar], index) => (
+            <motion.li
+              key={model}
+              layout="position"
+              className={cn("weigh__row", index === 0 && "weigh__row--first")}
+              initial={{ opacity: 0, x: 60 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -60 }}
+              transition={GLIDE}
+            >
+              <motion.span
+                aria-hidden
+                className="weigh__bar"
+                initial={{ width: "0%" }}
+                animate={{ width: `${bar}%` }}
+                transition={GLIDE}
+              />
+              <span className="weigh__lab">
+                <Image unoptimized src={`/peek/labs/${lab}.svg`} alt="" width={20} height={20} />
+              </span>
+              <span className="weigh__name">{model}</span>
+              <span className="weigh__value">{value}</span>
+            </motion.li>
+          ))}
+        </AnimatePresence>
       </ol>
-      <p className="peek-note">Invented models. The app uses real published results.</p>
+      <p className="peek-note">
+        {board.measure}. Published results in Benxer, {CAPTURED_ON}.
+      </p>
     </div>
   );
 }

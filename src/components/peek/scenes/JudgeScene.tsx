@@ -5,8 +5,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 const ANSWERS = [
-  { id: "a", text: "Of course! I’ve refunded you in full.", right: false, why: "Friendly, fast and wrong." },
-  { id: "b", text: "It’s past 30 days, so I can offer you an exchange.", right: true, why: "That one read the rule." },
+  { id: "a", text: "−4", right: false, why: "Looks right. Excel shows 4." },
+  { id: "b", text: "4", right: true, why: "Correct. Excel squares the −2 first." },
 ] as const;
 
 function Stamp({ right }: { right: boolean }) {
@@ -44,8 +44,8 @@ export function JudgeScene() {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       >
-        Returns: 30 days, then exchanges only. It’s day 31 and the customer
-        wants a refund.
+        <span>What does Excel show?</span>
+        <code>=-2^2</code>
       </motion.p>
       <div className="judge__answers" role="group" aria-label="Which answer is right?">
         {ANSWERS.map((answer, index) => (
@@ -62,7 +62,7 @@ export function JudgeScene() {
             onClick={() => setPicked(answer.id)}
           >
             <span className="judge__who">AI {answer.id.toUpperCase()}</span>
-            <span>{answer.text}</span>
+            <span className="judge__reply">{answer.text}</span>
             <AnimatePresence>
               {picked === answer.id ? <Stamp right={answer.right} /> : null}
             </AnimatePresence>
