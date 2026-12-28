@@ -369,11 +369,15 @@ test("the source wires clipboard access through the guarded handoff only", () =>
   );
 });
 
-test("the examples nav mounts one takeaway per example row", () => {
-  assert.match(navSource, /import \{ TryTakeaway \} from "@\/components\/portfolio\/TryTakeaway";/);
-  assert.equal(navSource.match(/<TryTakeaway/g)?.length, 1);
-  assert.match(navSource, /PORTFOLIO_EXAMPLES\.map/);
-  assert.match(navSource, /projectId=\{example\.projectId\}/);
-  assert.match(navSource, /projectName=\{example\.projectName\}/);
-  assert.match(navSource, /href=\{example\.href\}/);
+test("the examples nav keeps the brief door out of the example rows", () => {
+  assert.doesNotMatch(navSource, /TryTakeaway/);
+  const navStart = navSource.indexOf("export function PortfolioExamplesNav");
+  const continuationStart = navSource.indexOf(
+    "export function PortfolioExampleContinuation",
+  );
+  assert.ok(navStart >= 0 && continuationStart > navStart);
+  const nav = navSource.slice(navStart, continuationStart);
+  assert.match(nav, /PORTFOLIO_EXAMPLES\.map/);
+  assert.match(nav, /href=\{example\.href\}/);
+  assert.doesNotMatch(nav, /<button|<TryLink|<TryTakeaway/);
 });

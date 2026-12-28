@@ -400,17 +400,13 @@ test("the component reads the fragment on landing and gates the banner by produc
   assert.ok(copiedSet > 0 && trackCall > copiedSet);
 });
 
-test("the examples nav and continuation mount TryLink beside the brief door", () => {
+test("only the continuation mounts TryLink; the example nav carries no copy doors", () => {
   assert.match(
     examplesSource,
     /import \{ TryLink \} from "@\/components\/portfolio\/TryLink";/,
   );
-  assert.match(
-    examplesSource,
-    /import \{ TryTakeaway \} from "@\/components\/portfolio\/TryTakeaway";/,
-  );
-  assert.equal(examplesSource.match(/<TryLink\b/g)?.length, 2);
-  assert.equal(examplesSource.match(/<TryTakeaway\b/g)?.length, 1);
+  assert.doesNotMatch(examplesSource, /TryTakeaway/);
+  assert.equal(examplesSource.match(/<TryLink\b/g)?.length, 1);
   const navStart = examplesSource.indexOf("export function PortfolioExamplesNav");
   const continuationStart = examplesSource.indexOf(
     "export function PortfolioExampleContinuation",
@@ -418,8 +414,7 @@ test("the examples nav and continuation mount TryLink beside the brief door", ()
   assert.ok(navStart >= 0 && continuationStart > navStart);
   const nav = examplesSource.slice(navStart, continuationStart);
   const continuation = examplesSource.slice(continuationStart);
-  assert.match(nav, /<TryLink/);
-  assert.match(nav, /<TryTakeaway/);
+  assert.doesNotMatch(nav, /<TryLink|<TryTakeaway|<button/);
   assert.match(continuation, /<TryLink/);
   assert.match(continuation, /example\.next\.href/);
   assert.doesNotMatch(examplesSource, /localStorage|sessionStorage|indexedDB/);
