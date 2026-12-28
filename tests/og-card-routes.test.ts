@@ -1,28 +1,13 @@
 import { test } from "node:test";
-import { registerHooks } from "node:module";
-
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
-
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { registerTestHooks, readSource } from "./harness.ts";
 import { ALL_PROJECTS, HOME_PROJECTS } from "../src/lib/home-projects.ts";
+
+registerTestHooks({ relative: "dot-only" });
 
 const { resolveOgCard } = await import("../src/lib/og-card.ts");
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const ROUTE_SRC = readFileSync(join(ROOT, "src/app/og/route.tsx"), "utf8");
+const ROUTE_SRC = readSource("src/app/og/route.tsx");
 
 test("Portfolio, Showcase, and Privacy resolve to dedicated route cards", () => {
   const cases = [

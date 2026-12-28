@@ -1,21 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { registerHooks } from "node:module";
+import { registerTestHooks, readSource } from "./harness.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ relative: "dot-only" });
 
 const {
   CONTACT_DRAFT_STORAGE_KEY,
@@ -29,10 +17,7 @@ const {
 type StoredContactDraft =
   import("../src/lib/contact-draft-store.ts").StoredContactDraft;
 
-const read = (path: string) =>
-  readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
-
-const home = read("src/components/home/PlasticHome.tsx");
+const home = readSource("src/components/home/PlasticHome.tsx");
 
 const VALID: StoredContactDraft = {
   name: "Ada Lovelace",

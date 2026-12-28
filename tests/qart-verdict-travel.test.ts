@@ -1,19 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
+import { registerTestHooks, readSource } from "./harness.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ relative: "dot-only" });
 
 const { composeQArtVerdictParagraph } =
   await import("../src/lib/qart-verdict-travel.ts");
@@ -24,11 +13,8 @@ const {
   formatModuleMm,
 } = await import("../src/lib/qart-scan-check.ts");
 
-const read = (path: string) =>
-  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-
-const componentSource = read("src/components/portfolio/QArtOwnText.tsx");
-const libSource = read("src/lib/qart-verdict-travel.ts");
+const componentSource = readSource("src/components/portfolio/QArtOwnText.tsx");
+const libSource = readSource("src/lib/qart-verdict-travel.ts");
 
 function versionCheck(text: string) {
   const derived = deriveOwnTextVersion(text);

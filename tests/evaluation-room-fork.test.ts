@@ -1,34 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { registerTestHooks, readSource } from "./harness.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@/")) {
-      return {
-        url: new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href,
-        shortCircuit: true,
-      };
-    }
-    if (
-      (specifier.startsWith("./") || specifier.startsWith("../")) &&
-      context.parentURL !== undefined &&
-      !/\.[a-zA-Z]+$/.test(specifier)
-    ) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
-
-function read(relative: string): string {
-  return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
-}
+registerTestHooks({ alias: "ts", relative: "ts" });
 
 function exists(relative: string): boolean {
   return existsSync(fileURLToPath(new URL(relative, import.meta.url)));
@@ -71,13 +47,13 @@ test("showcase-room-bridge lib is deleted", () => {
 });
 
 test("no source file imports evaluation-room-fork", () => {
-  const page = read("../src/app/portfolio/page.tsx");
+  const page = readSource("src/app/portfolio/page.tsx");
   assert.doesNotMatch(page, /evaluation-room-fork/);
   assert.doesNotMatch(page, /EvaluationRoomFork/);
 });
 
 test("no evaluation room event names remain in track-event catalogue", () => {
-  const track = read("../src/lib/track-event.ts");
+  const track = readSource("src/lib/track-event.ts");
   assert.doesNotMatch(track, /evaluation_room_open/);
   assert.doesNotMatch(track, /evaluation_room_copy/);
   assert.doesNotMatch(track, /evaluation_room_letter_seed/);
@@ -146,7 +122,7 @@ test("qart verdict paragraph inserts into the letter draft without the room href
   } as never, { verdict: "comfortable", verdictLabel: "Comfortable", moduleMm: 1.2, statement: "This should scan.", printWidthMm: 25 } as never);
   assert.ok(paragraph !== null);
   assert.match(paragraph, /furma\.tech/);
-  assert.doesNotMatch(read("../src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
+  assert.doesNotMatch(readSource("src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
   const draft = "Existing letter text about my QR code.";
   const seeded = insertBriefIntoMessage(draft, paragraph);
   assert.equal(seeded.overflow, false);
@@ -157,7 +133,7 @@ test("pond today and tomorrow paragraphs insert into the letter draft without th
   const today = composePondVerdictParagraph("Call the printer", "today");
   assert.match(today, /Today/);
   assert.match(composePondVerdictParagraph("Call the printer", "tomorrow"), /Tomorrow/);
-  const lib = read("../src/lib/pond-own-note.ts");
+  const lib = readSource("src/lib/pond-own-note.ts");
   assert.doesNotMatch(lib, /evaluationBytesToBase64Url/);
   assert.doesNotMatch(lib, /buildPondEvaluationRoomHref/);
   const draft = "Existing letter text about my note.";
@@ -170,7 +146,7 @@ test("pond no-day paragraph inserts into the letter draft without the room byte-
   const paragraph = composePondVerdictParagraph("Call the printer", null);
   assert.match(paragraph, /no day yet/);
   assert.match(paragraph, /\/portfolio\/pond/);
-  const lib = read("../src/lib/pond-own-note.ts");
+  const lib = readSource("src/lib/pond-own-note.ts");
   assert.doesNotMatch(lib, /evaluationTextBytes/);
   assert.doesNotMatch(lib, /EVALUATION_ROOM_TEXT_LIMIT/);
   const draft = "Existing letter text about my note.";

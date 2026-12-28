@@ -1,53 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { registerHooks } from "node:module";
+import { registerTestHooks, readSource, srcFiles } from "./harness.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@/")) {
-      return {
-        url: new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href,
-        shortCircuit: true,
-      };
-    }
-    if (
-      (specifier.startsWith("./") || specifier.startsWith("../")) &&
-      context.parentURL !== undefined &&
-      !/\.[a-zA-Z]+$/.test(specifier)
-    ) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ alias: "ts", relative: "ts" });
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
-
-function collectSources(): [string, string][] {
-  const sources: [string, string][] = [];
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (/\.(ts|tsx)$/.test(entry.name)) sources.push([relative(SRC_DIR, path), readFileSync(path, "utf8")]);
-    }
-  };
-  walk(SRC_DIR);
-  return sources;
-}
-
-let sources: [string, string][] | undefined;
-function srcFiles(): [string, string][] {
-  sources ??= collectSources();
-  return sources;
-}
 function offenders(matching: (source: string) => boolean): string[] {
   return srcFiles().filter(([, source]) => matching(source)).map(([path]) => path);
 }
@@ -92,7 +50,7 @@ test("no evaluation_room token remains in source", () => {
 });
 
 test("track-event catalogue no longer declares evaluation room events", () => {
-  const track = read("src/lib/track-event.ts");
+  const track = readSource("src/lib/track-event.ts");
   for (const name of ["evaluation_room_open", "evaluation_room_copy", "evaluation_room_letter_seed"]) {
     assert.doesNotMatch(track, new RegExp(name));
   }
@@ -164,7 +122,7 @@ test("qart verdict paragraph inserts into the letter draft without the room href
   assert.match(paragraph, /furma\.tech/);
   assert.match(paragraph, /version 1/);
   assert.match(paragraph, /\/portfolio\/qart/);
-  assert.doesNotMatch(read("src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
+  assert.doesNotMatch(readSource("src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
   const draft = "Existing letter text about my QR code.";
   const seeded = insertBriefIntoMessage(draft, paragraph);
   assert.equal(seeded.overflow, false);
@@ -175,7 +133,7 @@ test("pond verdict paragraph inserts into the letter draft without the room enco
   assert.match(composePondVerdictParagraph("Call the printer", "today"), /Today/);
   assert.match(composePondVerdictParagraph("Call the printer", "tomorrow"), /Tomorrow/);
   assert.match(composePondVerdictParagraph("Call the printer", null), /no day yet/);
-  assert.doesNotMatch(read("src/lib/pond-own-note.ts"), /evaluationBytesToBase64Url/);
+  assert.doesNotMatch(readSource("src/lib/pond-own-note.ts"), /evaluationBytesToBase64Url/);
   const paragraph = composePondVerdictParagraph("Call the printer", "today");
   const draft = "Existing letter text about my note.";
   const seeded = insertBriefIntoMessage(draft, paragraph);
@@ -190,7 +148,7 @@ test("renfe route brief builder remains the live path", () => {
   );
   assert.match(brief, /Renfe route brief/);
   assert.match(brief, /no live feed/);
-  assert.doesNotMatch(read("src/lib/renfe-route-brief.ts"), /buildRenfeEvaluationRoomHref/);
+  assert.doesNotMatch(readSource("src/lib/renfe-route-brief.ts"), /buildRenfeEvaluationRoomHref/);
   const draft = "Existing letter text about my journey.";
   const seeded = insertBriefIntoMessage(draft, brief);
   assert.equal(seeded.overflow, false);
@@ -199,7 +157,7 @@ test("renfe route brief builder remains the live path", () => {
 
 test("dead href builders are absent from travel libs", () => {
   for (const path of ["src/lib/bloxs-verdict-travel.ts", "src/lib/qart-verdict-travel.ts", "src/lib/pond-own-note.ts", "src/lib/renfe-route-brief.ts"]) {
-    const src = read(path);
+    const src = readSource(path);
     assert.doesNotMatch(src, /buildBloxsEvaluationRoomHref/);
     assert.doesNotMatch(src, /buildQArtEvaluationRoomHref/);
     assert.doesNotMatch(src, /buildPondEvaluationRoomHref/);

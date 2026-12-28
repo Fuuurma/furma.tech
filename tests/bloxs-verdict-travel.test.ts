@@ -1,30 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
-import { fileURLToPath } from "node:url";
+import { registerTestHooks, readSource } from "./harness.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@/")) {
-      return {
-        url: new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href,
-        shortCircuit: true,
-      };
-    }
-    if (
-      (specifier.startsWith("./") || specifier.startsWith("../")) &&
-      context.parentURL !== undefined &&
-      !/\.[a-zA-Z]+$/.test(specifier)
-    ) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ alias: "ts", relative: "ts" });
 
 const {
   composeBloxsVerdictParagraph,
@@ -33,19 +11,14 @@ const {
 } = await import("../src/lib/bloxs-verdict-travel.ts");
 const { checkBloxsOwnPiece } = await import("../src/lib/bloxs-own-piece.ts");
 
-function read(relative: string): string {
-  return readFileSync(
-    fileURLToPath(new URL(`../${relative}`, import.meta.url)),
-    "utf8",
-  );
-}
-
 function assertNotNull<T>(value: T | null): asserts value is T {
   if (value === null) throw new Error("expected non-null");
 }
 
-const componentSource = read("src/components/portfolio/BloxsOwnPiece.tsx");
-const libSource = read("src/lib/bloxs-verdict-travel.ts");
+const componentSource = readSource(
+  "src/components/portfolio/BloxsOwnPiece.tsx",
+);
+const libSource = readSource("src/lib/bloxs-verdict-travel.ts");
 
 const COMPLETE = {
   piece: "Popover",

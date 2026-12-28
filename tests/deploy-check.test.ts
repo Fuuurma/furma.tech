@@ -1,20 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { registerHooks } from "node:module";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JsxEmit, ModuleKind, ScriptTarget, transpileModule } from "typescript";
+import { registerTestHooks, readSource, srcFiles } from "./harness.ts";
 
 import {
   WORKER_FREE_COMPRESSED_LIMIT,
@@ -32,33 +26,7 @@ import {
 import { SECURITY_HEADERS } from "../src/lib/security-headers.ts";
 import { buildStudioJsonLd } from "../src/lib/structured-data.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@/")) {
-      const target = specifier.slice(2);
-      const base = new URL("../src/" + target, import.meta.url);
-      if (!target.match(/\.(ts|js|mjs|cjs|json|tsx|jsx)$/)) {
-        try {
-          return nextResolve(base.href + ".ts", context);
-        } catch {
-          return nextResolve(base.href, context);
-        }
-      }
-      return nextResolve(base.href, context);
-    }
-    if (
-      (specifier.startsWith("./") || specifier.startsWith("../")) &&
-      !specifier.match(/\.(ts|js|mjs|cjs|json|css|svg|png|jpg|ico)$/)
-    ) {
-      try {
-        return nextResolve(specifier + ".ts", context);
-      } catch {
-        return nextResolve(specifier, context);
-      }
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ alias: "probe", relative: "probe" });
 
 const { default: robots } = await import("../src/app/robots.ts");
 const { default: sitemap } = await import("../src/app/sitemap.ts");
@@ -114,14 +82,11 @@ async function renderQArtHero(origin: string | undefined): Promise<string> {
   const originPath = fileURLToPath(new URL(`./${originName}`, import.meta.url));
   const heroPath = fileURLToPath(new URL(`./${heroName}`, import.meta.url));
   try {
-    const originSource = readFileSync(
-      new URL("../src/lib/site-origin.ts", import.meta.url),
-      "utf8",
+    const originSource = readSource("src/lib/site-origin.ts");
+    const heroSource = readSource("src/components/heroes/QArtHero.tsx").replace(
+      'from "@/lib/site-origin"',
+      `from "./${originName}"`,
     );
-    const heroSource = readFileSync(
-      new URL("../src/components/heroes/QArtHero.tsx", import.meta.url),
-      "utf8",
-    ).replace('from "@/lib/site-origin"', `from "./${originName}"`);
     writeFileSync(
       originPath,
       transpileModule(originSource, {
@@ -154,9 +119,7 @@ async function renderQArtHero(origin: string | undefined): Promise<string> {
 }
 
 test("the Worker deployment contract is the furma-tech workers.dev service", () => {
-  const wrangler = JSON.parse(
-    readFileSync(join(ROOT, "wrangler.jsonc"), "utf8"),
-  );
+  const wrangler = JSON.parse(readSource("wrangler.jsonc"));
   assert.equal(wrangler.name, "furma-tech");
   assert.equal(wrangler.main, "./src/worker.mjs");
   assert.equal(wrangler.workers_dev, true);
@@ -170,9 +133,7 @@ test("the Worker deployment contract is the furma-tech workers.dev service", () 
 });
 
 test("the Worker declares the contact and public-event rate-limit bindings", () => {
-  const wrangler = JSON.parse(
-    readFileSync(join(ROOT, "wrangler.jsonc"), "utf8"),
-  );
+  const wrangler = JSON.parse(readSource("wrangler.jsonc"));
   assert.deepEqual(wrangler.ratelimits, [
     {
       name: "CONTACT_EMAIL_RATE_LIMITER",
@@ -193,16 +154,14 @@ test("the Worker declares the contact and public-event rate-limit bindings", () 
 });
 
 test("the Worker binds the furma_site_events Analytics Engine dataset", () => {
-  const wrangler = JSON.parse(
-    readFileSync(join(ROOT, "wrangler.jsonc"), "utf8"),
-  );
+  const wrangler = JSON.parse(readSource("wrangler.jsonc"));
   assert.deepEqual(wrangler.analytics_engine_datasets, [
     { binding: "FURMA_EVENTS", dataset: "furma_site_events" },
   ]);
 });
 
 test("deploy commands, dependencies, ignores and build approvals are wired", () => {
-  const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+  const pkg = JSON.parse(readSource("package.json"));
   assert.equal(pkg.scripts["deploy:check"], "node scripts/deploy-check.mjs");
   assert.match(
     pkg.scripts["deploy:site"],
@@ -214,9 +173,7 @@ test("deploy commands, dependencies, ignores and build approvals are wired", () 
   assert.equal(pkg.dependencies["@vercel/analytics"], undefined);
   assert.equal(pkg.dependencies["@vercel/speed-insights"], undefined);
 
-  const gitignore = readFileSync(join(ROOT, ".gitignore"), "utf8").split(
-    /\r?\n/,
-  );
+  const gitignore = readSource(".gitignore").split(/\r?\n/);
   for (const pattern of [".open-next/", ".wrangler/"]) {
     assert.ok(gitignore.includes(pattern), `.gitignore misses ${pattern}`);
     assert.ok(
@@ -225,11 +182,11 @@ test("deploy commands, dependencies, ignores and build approvals are wired", () 
     );
   }
 
-  const workspace = readFileSync(join(ROOT, "pnpm-workspace.yaml"), "utf8");
+  const workspace = readSource("pnpm-workspace.yaml");
   assert.match(workspace, /allowBuilds:[\s\S]*esbuild:\s*true/);
   assert.match(workspace, /allowBuilds:[\s\S]*workerd:\s*true/);
 
-  const lock = readFileSync(join(ROOT, "pnpm-lock.yaml"), "utf8");
+  const lock = readSource("pnpm-lock.yaml");
   assert.ok(lock.includes("'@opennextjs/cloudflare':"));
   assert.ok(lock.includes("wrangler:"));
   assert.equal(lock.includes("@vercel/analytics"), false);
@@ -331,7 +288,7 @@ test("the studio domain is used only when the public variable explicitly says so
 });
 
 test("siteOrigin reads the public env directly and accepts explicit injection", () => {
-  const source = readFileSync(join(ROOT, "src/lib/site-origin.ts"), "utf8");
+  const source = readSource("src/lib/site-origin.ts");
   assert.match(source, /process\.env\.NEXT_PUBLIC_SITE_ORIGIN/);
   assert.equal(
     siteOrigin("https://furma-tech.example.workers.dev/"),
@@ -486,14 +443,8 @@ test("the QArt SVG sample uses only the configured origin", async () => {
 });
 
 test("no studio source emits the unresolvable production domain", () => {
-  function walk(dir: string): string[] {
-    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-      const path = join(dir, entry.name);
-      return entry.isDirectory() ? walk(path) : [path];
-    });
-  }
-  const offenders = walk(join(ROOT, "src"))
-    .filter((file) => /\.(ts|tsx)$/.test(file))
-    .filter((file) => readFileSync(file, "utf8").includes("https://furma.tech"));
+  const offenders = srcFiles()
+    .filter(([, source]) => /https:\/\/furma\.tech/.test(source))
+    .map(([path]) => path);
   assert.deepEqual(offenders, []);
 });

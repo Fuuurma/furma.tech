@@ -1,57 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { registerHooks } from "node:module";
+import { registerTestHooks, readSource, srcFiles } from "./harness.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@/")) {
-      return {
-        url: new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href,
-        shortCircuit: true,
-      };
-    }
-    if (
-      (specifier.startsWith("./") || specifier.startsWith("../")) &&
-      context.parentURL !== undefined &&
-      !/\.[a-zA-Z]+$/.test(specifier)
-    ) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
-
-const read = (path: string) =>
-  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-
-const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
-
-function collectSources(): [string, string][] {
-  const sources: [string, string][] = [];
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (/\.(ts|tsx)$/.test(entry.name)) {
-        sources.push([relative(SRC_DIR, path), readFileSync(path, "utf8")]);
-      }
-    }
-  };
-  walk(SRC_DIR);
-  return sources;
-}
-
-let sources: [string, string][] | undefined;
-function srcFiles(): [string, string][] {
-  sources ??= collectSources();
-  return sources;
-}
+registerTestHooks({ alias: "ts", relative: "ts" });
 
 function offenders(matching: (source: string) => boolean): string[] {
   return srcFiles().filter(([, source]) => matching(source)).map(([path]) => path);
@@ -110,7 +63,7 @@ test("no source file imports the deleted evaluation-room modules", () => {
 });
 
 test("no evaluation room event names remain in the track-event catalogue", () => {
-  const track = read("src/lib/track-event.ts");
+  const track = readSource("src/lib/track-event.ts");
   assert.doesNotMatch(track, /evaluation_room_open/);
   assert.doesNotMatch(track, /evaluation_room_copy/);
   assert.doesNotMatch(track, /evaluation_room_letter_seed/);
@@ -140,28 +93,28 @@ test("the store export names are gone from source", () => {
 });
 
 test("bloxs travel lib keeps the letter-path verdict composer", () => {
-  const lib = read("src/lib/bloxs-verdict-travel.ts");
+  const lib = readSource("src/lib/bloxs-verdict-travel.ts");
   assert.match(lib, /export function composeBloxsVerdictParagraph/);
   assert.doesNotMatch(lib, /buildBloxsEvaluationRoomHref/);
   assert.doesNotMatch(lib, /evaluation-room/);
 });
 
 test("qart travel lib keeps the letter-path verdict composer", () => {
-  const lib = read("src/lib/qart-verdict-travel.ts");
+  const lib = readSource("src/lib/qart-verdict-travel.ts");
   assert.match(lib, /export function composeQArtVerdictParagraph/);
   assert.doesNotMatch(lib, /buildQArtEvaluationRoomHref/);
   assert.doesNotMatch(lib, /evaluation-room/);
 });
 
 test("pond own-note lib keeps the letter-path verdict composer", () => {
-  const lib = read("src/lib/pond-own-note.ts");
+  const lib = readSource("src/lib/pond-own-note.ts");
   assert.match(lib, /export function composePondVerdictParagraph/);
   assert.doesNotMatch(lib, /buildPondEvaluationRoomHref/);
   assert.doesNotMatch(lib, /evaluation-room/);
 });
 
 test("renfe route brief keeps the brief builder and drops the room href", () => {
-  const lib = read("src/lib/renfe-route-brief.ts");
+  const lib = readSource("src/lib/renfe-route-brief.ts");
   assert.match(lib, /export function buildRenfeRouteBrief/);
   assert.doesNotMatch(lib, /buildRenfeEvaluationRoomHref/);
   assert.doesNotMatch(lib, /evaluation-room/);
@@ -191,8 +144,8 @@ test("qart and pond letter paragraphs insert into the draft without the room bui
   assert.match(qart, /\/portfolio\/qart/);
   const pond = composePondVerdictParagraph("Call the printer", "today");
   assert.match(pond, /\/portfolio\/pond/);
-  assert.doesNotMatch(read("src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
-  assert.doesNotMatch(read("src/lib/pond-own-note.ts"), /evaluationBytesToBase64Url/);
+  assert.doesNotMatch(readSource("src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
+  assert.doesNotMatch(readSource("src/lib/pond-own-note.ts"), /evaluationBytesToBase64Url/);
   const draft = "Existing letter text.";
   const seededQart = insertBriefIntoMessage(draft, qart);
   assert.equal(seededQart.overflow, false);
@@ -203,7 +156,7 @@ test("qart and pond letter paragraphs insert into the draft without the room bui
 });
 
 test("StudioChrome does not import or render the evaluation-room resume door", () => {
-  const chromeSource = read("src/components/studio/StudioChrome.tsx");
+  const chromeSource = readSource("src/components/studio/StudioChrome.tsx");
   assert.doesNotMatch(chromeSource, /EvaluationRoomResume/);
   assert.doesNotMatch(chromeSource, /evaluation-room/);
 });

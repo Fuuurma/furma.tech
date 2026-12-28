@@ -1,49 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
-import { fileURLToPath } from "node:url";
+import { registerTestHooks, readSource } from "./harness.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@/")) {
-      return {
-        url: new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href,
-        shortCircuit: true,
-      };
-    }
-    if (
-      (specifier.startsWith("./") || specifier.startsWith("../")) &&
-      context.parentURL !== undefined &&
-      !/\.[a-zA-Z]+$/.test(specifier)
-    ) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ alias: "ts", relative: "ts" });
 
 const { composePondVerdictParagraph } = await import(
   "../src/lib/pond-own-note.ts"
 );
 
-function read(relative: string): string {
-  return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
-}
-
 test("a planned own note travels as a decodable evaluation-room link", () => {
-  const lib = read("../src/lib/pond-own-note.ts");
+  const lib = readSource("src/lib/pond-own-note.ts");
   assert.doesNotMatch(lib, /buildPondEvaluationRoomHref/);
   assert.doesNotMatch(lib, /evaluation-room/);
-  const component = read("../src/components/portfolio/PondOwnNote.tsx");
+  const component = readSource("src/components/portfolio/PondOwnNote.tsx");
   assert.doesNotMatch(component, /buildPondEvaluationRoomHref/);
 });
 
 test("tomorrow and Unicode titles compose the paragraph without the former room URL encoder", () => {
-  const lib = read("../src/lib/pond-own-note.ts");
+  const lib = readSource("src/lib/pond-own-note.ts");
   assert.doesNotMatch(lib, /evaluationBytesToBase64Url/);
   assert.doesNotMatch(lib, /buildPondEvaluationRoomHref/);
   const title = "“Õunad” & 🙂 Printer";
@@ -53,7 +27,7 @@ test("tomorrow and Unicode titles compose the paragraph without the former room 
 });
 
 test("blank titles, no day and titles past 200 bytes produce no link and keep no room encoder or byte-limit helper", () => {
-  const lib = read("../src/lib/pond-own-note.ts");
+  const lib = readSource("src/lib/pond-own-note.ts");
   assert.doesNotMatch(lib, /buildPondEvaluationRoomHref/);
   assert.doesNotMatch(lib, /evaluationBytesToBase64Url/);
   assert.doesNotMatch(lib, /evaluationTextBytes/);
@@ -62,7 +36,7 @@ test("blank titles, no day and titles past 200 bytes produce no link and keep no
 });
 
 test("the 200-byte boundary composes without truncation and without the former byte-limit helper", () => {
-  const lib = read("../src/lib/pond-own-note.ts");
+  const lib = readSource("src/lib/pond-own-note.ts");
   assert.doesNotMatch(lib, /evaluationTextBytes/);
   assert.doesNotMatch(lib, /EVALUATION_ROOM_TEXT_LIMIT/);
   const exact = "🙂".repeat(50);
@@ -94,8 +68,8 @@ test("the letter paragraph names the note, the day and the Pond case page", () =
 });
 
 test("the panel keeps the copy door and stays free of the evaluation-room door", () => {
-  const component = read("../src/components/portfolio/PondOwnNote.tsx");
-  const lib = read("../src/lib/pond-own-note.ts");
+  const component = readSource("src/components/portfolio/PondOwnNote.tsx");
+  const lib = readSource("src/lib/pond-own-note.ts");
   assert.match(component, /composePondVerdictParagraph\(/);
   assert.match(component, /navigator\.clipboard/);
   assert.match(component, /writeText\(/);

@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
-import { registerHooks } from "node:module";
+import { rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JsxEmit, ModuleKind, ScriptTarget, transpileModule } from "typescript";
+import { registerTestHooks, readSource } from "./harness.ts";
 import {
   buildBloxsOwnPieceMarkdown,
   checkBloxsOwnPiece,
@@ -15,27 +15,7 @@ import type {
   BloxsOwnPieceInput,
 } from "../src/lib/bloxs-own-piece.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@/")) {
-      return {
-        url: new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href,
-        shortCircuit: true,
-      };
-    }
-    if (
-      (specifier.startsWith("./") || specifier.startsWith("../")) &&
-      context.parentURL !== undefined &&
-      !/\.[a-zA-Z]+$/.test(specifier)
-    ) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ alias: "ts", relative: "ts" });
 
 const LICENCE_GAP = "Licence must be named before anything is rebuilt";
 const FOOTER = "_Your Bloxs provenance record — Furma.tech_";
@@ -60,11 +40,9 @@ function check(patch: Partial<BloxsOwnPieceInput>): BloxsOwnPieceCheck {
   return checkBloxsOwnPiece({ ...COMPLETE, ...patch });
 }
 
-function read(relative: string): string {
-  return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
-}
-
-const componentSource = read("../src/components/portfolio/BloxsOwnPiece.tsx");
+const componentSource = readSource(
+  "src/components/portfolio/BloxsOwnPiece.tsx",
+);
 
 test("a complete record is ready with no gaps", () => {
   assert.deepEqual(checkBloxsOwnPiece(COMPLETE), {

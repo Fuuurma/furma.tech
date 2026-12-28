@@ -1,34 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { registerTestHooks, readSource } from "./harness.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@/")) {
-      return {
-        url: new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href,
-        shortCircuit: true,
-      };
-    }
-    if (
-      (specifier.startsWith("./") || specifier.startsWith("../")) &&
-      context.parentURL !== undefined &&
-      !/\.[a-zA-Z]+$/.test(specifier)
-    ) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
-
-function read(relative: string): string {
-  return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
-}
+registerTestHooks({ alias: "ts", relative: "ts" });
 
 function exists(relative: string): boolean {
   return existsSync(fileURLToPath(new URL(relative, import.meta.url)));
@@ -62,10 +38,10 @@ test("evaluation-room-fork module is deleted", () => {
 });
 
 test("no source file references the evaluation room hash prefix", () => {
-  const bloxs = read("../src/lib/bloxs-verdict-travel.ts");
-  const qart = read("../src/lib/qart-verdict-travel.ts");
-  const pond = read("../src/lib/pond-own-note.ts");
-  const renfe = read("../src/lib/renfe-route-brief.ts");
+  const bloxs = readSource("src/lib/bloxs-verdict-travel.ts");
+  const qart = readSource("src/lib/qart-verdict-travel.ts");
+  const pond = readSource("src/lib/pond-own-note.ts");
+  const renfe = readSource("src/lib/renfe-route-brief.ts");
   for (const source of [bloxs, qart, pond, renfe]) {
     assert.doesNotMatch(source, /evaluation-room/);
     assert.doesNotMatch(source, /EVALUATION_ROOM/);
@@ -110,7 +86,7 @@ test("qart verdict paragraph inserts into the letter draft without the room href
   assert.match(paragraph, /furma\.tech/);
   assert.match(paragraph, /version 1/);
   assert.match(paragraph, /\/portfolio\/qart/);
-  assert.doesNotMatch(read("../src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
+  assert.doesNotMatch(readSource("src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
   const draft = "Existing letter text about my QR code.";
   const seeded = insertBriefIntoMessage(draft, paragraph);
   assert.equal(seeded.overflow, false);
@@ -122,7 +98,7 @@ test("pond verdict paragraph inserts into the letter draft without the room enco
   assert.match(paragraph, /Call the printer/);
   assert.match(paragraph, /Today/);
   assert.match(paragraph, /\/portfolio\/pond/);
-  assert.doesNotMatch(read("../src/lib/pond-own-note.ts"), /evaluationBytesToBase64Url/);
+  assert.doesNotMatch(readSource("src/lib/pond-own-note.ts"), /evaluationBytesToBase64Url/);
   const draft = "Existing letter text about my note.";
   const seeded = insertBriefIntoMessage(draft, paragraph);
   assert.equal(seeded.overflow, false);

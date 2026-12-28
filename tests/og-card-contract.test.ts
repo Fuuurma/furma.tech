@@ -1,37 +1,15 @@
 import { test } from "node:test";
-import { registerHooks } from "node:module";
-
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
-
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { registerTestHooks, readSource, srcFiles } from "./harness.ts";
 import { getOgImageUrl, STUDIO_DESCRIPTION } from "../src/lib/metadata.ts";
+
+registerTestHooks({ relative: "dot-only" });
 
 const { resolveOgCard } = await import("../src/lib/og-card.ts");
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const ROUTE_SRC = readFileSync(join(ROOT, "src/app/og/route.tsx"), "utf8");
+const ROUTE_SRC = readSource("src/app/og/route.tsx");
 const STUDIO_TITLE = "Build software that works.";
 const STUDIO_KIND = "studio";
-
-function walk(dir: string): string[] {
-  return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
-    const rel = join(dir, entry.name);
-    return entry.isDirectory() ? walk(rel) : [rel];
-  });
-}
 
 interface OgCall {
   title: string;
@@ -40,10 +18,9 @@ interface OgCall {
 }
 
 function ogImageCalls(): OgCall[] {
-  const files = [...walk("src/app"), ...walk("src/lib")].filter((f) => /\.tsx?$/.test(f));
   const calls: OgCall[] = [];
-  for (const file of files) {
-    const src = readFileSync(join(ROOT, file), "utf8");
+  for (const [file, src] of srcFiles()) {
+    if (!/^(?:app|lib)\//.test(file)) continue;
     for (const m of src.matchAll(/getOgImageUrl\(\s*\{([\s\S]*?)\}\s*\)/g)) {
       const body = m[1];
       const title = body.match(/title:\s*["']([^"']+)["']/)?.[1];
