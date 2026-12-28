@@ -102,18 +102,16 @@ test("no source file fires a showcase_circuit event", () => {
   assert.deepEqual(srcOffenders(/trackEvent\(\s*['"]showcase_circuit_/), []);
 });
 
-test("the only showcase_circuit strings left in src are the retired catalogue entries", () => {
-  assert.deepEqual(srcOffenders(/showcase_circuit_/), [
-    "src/lib/track-event.ts",
-  ]);
+test("no showcase_circuit string remains in src", () => {
+  assert.deepEqual(srcOffenders(/showcase_circuit_/), []);
 });
 
-test("the tracked events catalogue retains exactly the two retired circuit entries", () => {
+test("the tracked events catalogue keeps no circuit entries", () => {
   assert.deepEqual(
-    Object.keys(TRACKED_EVENTS)
-      .filter((name) => name.startsWith("showcase_circuit_"))
-      .sort(),
-    ["showcase_circuit_complete", "showcase_circuit_step_open"],
+    Object.keys(TRACKED_EVENTS).filter((name) =>
+      name.startsWith("showcase_circuit_"),
+    ),
+    [],
   );
 });
 
