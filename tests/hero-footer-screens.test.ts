@@ -40,6 +40,7 @@ const css = read("../src/app/globals.css");
    closes every page that ends in water. */
 const footer = read("../src/components/studio/StudioWaterFooter.tsx");
 const portfolio = read("../src/components/portfolio/PortfolioListView.tsx");
+const slide = read("../src/components/home/PlasticProjectSlide.tsx");
 
 test("the hero carries no scroll cue", () => {
   assert.ok(
@@ -225,5 +226,20 @@ test("the portfolio page closes in the site's footer", () => {
   assert.ok(
     /<StudioWaterFooter[\s\S]{0,120}variant="panel"/.test(home),
     "the home must close with the same footer, as a panel",
+  );
+});
+
+test("the active home cover loads eagerly and inactive covers stay lazy", () => {
+  const eager = /loading=\{isActive \? "eager" : "lazy"\}/g;
+  const priority = /fetchPriority=\{isActive \? "high" : undefined\}/g;
+  assert.equal(
+    [...slide.matchAll(eager)].length,
+    2,
+    "both cover images must load eagerly only when the slide is active",
+  );
+  assert.equal(
+    [...slide.matchAll(priority)].length,
+    2,
+    "both cover images must carry high fetch priority only when the slide is active",
   );
 });

@@ -58,16 +58,18 @@ function ProjectCover({
                   alt={screen.alt}
                   width={screen.width}
                   height={screen.height}
-                  loading="lazy"
+                  loading={isActive ? "eager" : "lazy"}
                   decoding="async"
+                  fetchPriority={isActive ? "high" : undefined}
                   className="block h-full w-full object-cover"
                 />
               ) : film ? (
                 <img
                   src={film.poster}
                   alt={film.summary}
-                  loading="lazy"
+                  loading={isActive ? "eager" : "lazy"}
                   decoding="async"
+                  fetchPriority={isActive ? "high" : undefined}
                   className="block h-full w-full object-cover"
                 />
               ) : HeroVisual ? (
