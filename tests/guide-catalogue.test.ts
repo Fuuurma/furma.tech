@@ -223,7 +223,6 @@ export {
   NullComponent as FitCheck,
   NullComponent as PortfolioExamplesNav,
   NullComponent as PortfolioHero,
-  NullComponent as ProductCompare,
   NullComponent as StudioWaterFooter,
 };
 `,
@@ -261,7 +260,6 @@ export default function Link({ href, children, ...props }) {
     "@/components/portfolio/PortfolioExamples",
     "@/components/portfolio/PortfolioHero",
     "@/components/portfolio/PortfolioListItem",
-    "@/components/portfolio/ProductCompare",
     "@/components/motion/FilmGrain",
     "@/components/motion/SplitReveal",
     "@/components/ui/ScrollReveal",

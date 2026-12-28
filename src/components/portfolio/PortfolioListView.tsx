@@ -12,7 +12,6 @@ import { FitCheck } from "@/components/portfolio/FitCheck";
 import { PortfolioExamplesNav } from "@/components/portfolio/PortfolioExamples";
 import { PortfolioHero } from "@/components/portfolio/PortfolioHero";
 import { PortfolioListItem } from "@/components/portfolio/PortfolioListItem";
-import { ProductCompare } from "@/components/portfolio/ProductCompare";
 import { FilmGrain } from "@/components/motion/FilmGrain";
 import { SplitReveal } from "@/components/motion/SplitReveal";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
@@ -103,8 +102,6 @@ export function PortfolioListView() {
         <FitCheck />
         <PortfolioExamplesNav />
       </section>
-
-      <ProductCompare />
 
       <section
         className="portfolio-list-page__outro border-t border-foreground/10 bg-background"

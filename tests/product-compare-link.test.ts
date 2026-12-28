@@ -1,172 +1,151 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { registerHooks } from "node:module";
-import {
-  ARCHIVED_PROJECTS,
-  HOME_PROJECTS,
-} from "../src/lib/home-projects.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
+const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
+
+function srcFile(...segments: string[]): string {
+  return fileURLToPath(new URL(`../src/${segments.join("/")}`, import.meta.url));
+}
+
+function collectSources(): [string, string][] {
+  const sources: [string, string][] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(path);
+      } else if (/\.(ts|tsx)$/.test(entry.name)) {
+        sources.push([relative(SRC_DIR, path), readFileSync(path, "utf8")]);
+      }
     }
-    return nextResolve(specifier, context);
-  },
-});
+  };
+  walk(SRC_DIR);
+  return sources;
+}
 
-const {
-  COMPARE_HASH_PREFIX,
-  encodeCompareHash,
-  decodeCompareHash,
-  compareLetterHref,
-} = await import("../src/lib/product-compare-link.ts");
-const { shortlistLetterHref } = await import(
-  "../src/lib/try-shortlist-letter.ts"
-);
-const { COMPARE_LIMIT } = await import("../src/lib/product-compare.ts");
+let sources: [string, string][] | undefined;
+function srcFiles(): [string, string][] {
+  sources ??= collectSources();
+  return sources;
+}
 
-const read = (path: string) =>
-  readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
+function offenders(matching: (source: string) => boolean): string[] {
+  return srcFiles()
+    .filter(([, source]) => matching(source))
+    .map(([path]) => path);
+}
 
-const componentSource = read("src/components/portfolio/ProductCompare.tsx");
-const ADVERTISED = HOME_PROJECTS.map((project) => project.id);
-const ARCHIVED = ARCHIVED_PROJECTS.map((project) => project.id);
-
-test("the hash prefix is the compare fragment", () => {
-  assert.equal(COMPARE_HASH_PREFIX, "#compare=");
-  assert.equal(COMPARE_LIMIT, 3);
-});
-
-test("encode and decode round-trip one, two and three picks", () => {
-  for (const count of [1, 2, 3]) {
-    const ids = ADVERTISED.slice(0, count);
-    const encoded = encodeCompareHash(ids);
-    assert.equal(encoded, `#compare=${ids.map(encodeURIComponent).join(",")}`);
-    assert.deepEqual(decodeCompareHash(encoded!), ids);
+function moduleSpecifiers(source: string): string[] {
+  const specifiers: string[] = [];
+  for (const match of source.matchAll(
+    /(?:from|import)\s*\(?\s*["'`]([^"'`]+)["'`]/g,
+  )) {
+    specifiers.push(match[1]);
   }
-  const spread = [ADVERTISED[0], ADVERTISED[3], ADVERTISED[5]];
-  assert.deepEqual(decodeCompareHash(encodeCompareHash(spread)!), spread);
+  return specifiers;
+}
+
+test("the product-compare-link lib is deleted", () => {
+  assert.equal(
+    existsSync(srcFile("lib", "product-compare-link.ts")),
+    false,
+  );
 });
 
-test("encoding normalizes to catalogue order and deduplicates", () => {
-  assert.equal(
-    encodeCompareHash([ADVERTISED[2], ADVERTISED[0], ADVERTISED[2]]),
-    `#compare=${ADVERTISED[0]},${ADVERTISED[2]}`,
-  );
-  assert.deepEqual(
-    decodeCompareHash(`#compare=${ADVERTISED[2]},${ADVERTISED[0]}`),
-    [ADVERTISED[0], ADVERTISED[2]],
-  );
-  assert.deepEqual(decodeCompareHash(`#compare=${ADVERTISED[1]},${ADVERTISED[1]}`), [
-    ADVERTISED[1],
-  ]);
-  assert.deepEqual(
-    decodeCompareHash(
-      `https://example.test/portfolio#compare=${ADVERTISED[4]},${ADVERTISED[1]}`,
+test("no source file imports any compare module", () => {
+  const hits = offenders((source) =>
+    moduleSpecifiers(source).some((specifier) =>
+      specifier.toLowerCase().includes("compare"),
     ),
-    [ADVERTISED[1], ADVERTISED[4]],
+  );
+  assert.deepEqual(hits, []);
+});
+
+test("no source file names encodeCompareHash", () => {
+  assert.deepEqual(
+    offenders((source) => /\bencodeCompareHash\b/.test(source)),
+    [],
   );
 });
 
-test("more than the compare limit is rejected on both sides", () => {
-  const four = ADVERTISED.slice(0, COMPARE_LIMIT + 1);
-  assert.equal(encodeCompareHash(four), null);
-  assert.equal(encodeCompareHash([...four].reverse()), null);
-  assert.equal(
-    decodeCompareHash(`#compare=${four.join(",")}`),
-    null,
+test("no source file names decodeCompareHash", () => {
+  assert.deepEqual(
+    offenders((source) => /\bdecodeCompareHash\b/.test(source)),
+    [],
   );
-  assert.equal(compareLetterHref(four), null);
 });
 
-test("empty selections encode to nothing wherever they arrive", () => {
-  assert.equal(encodeCompareHash([]), null);
-  assert.equal(compareLetterHref([]), null);
-  assert.equal(decodeCompareHash(""), null);
-  assert.equal(decodeCompareHash("#compare="), null);
-});
-
-test("unknown and archived ids are rejected, never dropped quietly", () => {
-  assert.equal(encodeCompareHash(["bogus"]), null);
-  assert.equal(encodeCompareHash([ADVERTISED[0], "bogus"]), null);
-  assert.equal(decodeCompareHash("#compare=bogus"), null);
-  assert.equal(
-    decodeCompareHash(`#compare=${ADVERTISED[0]},bogus`),
-    null,
+test("no source file names compareLetterHref", () => {
+  assert.deepEqual(
+    offenders((source) => /\bcompareLetterHref\b/.test(source)),
+    [],
   );
-  for (const archived of ARCHIVED) {
-    assert.equal(encodeCompareHash([archived]), null);
-    assert.equal(decodeCompareHash(`#compare=${archived}`), null);
-    assert.equal(compareLetterHref([archived]), null);
-  }
-  assert.equal(decodeCompareHash("#compare=POND"), null);
 });
 
-test("malformed hashes decode to null", () => {
-  const malformed = [
-    "#shortlist=pond",
-    "#compare",
-    "compare=pond",
-    "#compare=pond,,qart",
-    "#compare=pond,",
-    "#compare=,pond",
-    "#compare=pond qart",
-    "#compare=pond;qart",
-    "#compare=pond&x=1",
-    "#compare=pond#frag",
-    "#compare=%ZZ",
-    "#compare=%20",
-    "#compare=pond,%",
-    `#compare=${"p".repeat(300)}`,
-  ];
-  for (const hash of malformed) {
-    assert.equal(decodeCompareHash(hash), null, `${hash} must not decode`);
-  }
-  for (const notString of [null, undefined, 42, [ADVERTISED[0]]]) {
+test("no source file keeps the compare hash internals", () => {
+  assert.deepEqual(
+    offenders((source) =>
+      /\bCOMPARE_HASH_PREFIX\b|\bnormalizeCompareIds\b|\bcompareHash\b/.test(
+        source,
+      ),
+    ),
+    [],
+  );
+});
+
+test("no source file contains a #compare fragment literal", () => {
+  assert.deepEqual(
+    offenders((source) => source.includes("#compare")),
+    [],
+  );
+});
+
+test("PortfolioListView carries no compare fragment handling", () => {
+  const view = readFileSync(
+    srcFile("components", "portfolio", "PortfolioListView.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(view, /location\.hash|decodeCompareHash|#compare/i);
+});
+
+test("the letter chain the compare door delegated to still exists", () => {
+  for (const segments of [
+    ["lib", "try-shortlist.ts"],
+    ["lib", "try-shortlist-letter.ts"],
+    ["lib", "portfolio-examples.ts"],
+    ["lib", "contact-link.ts"],
+    ["lib", "home-projects.ts"],
+  ]) {
     assert.equal(
-      decodeCompareHash(notString as unknown as string),
-      null,
+      existsSync(srcFile(...segments)),
+      true,
+      `${segments.join("/")} must survive the compare deletion`,
     );
   }
 });
 
-test("compareLetterHref seeds the studio letter for one, two and three picks", () => {
-  const [first, second, third] = ADVERTISED;
-  assert.equal(
-    compareLetterHref([first]),
-    `/#contact?interest=${first}&shortlist=${first}`,
-  );
-  assert.equal(
-    compareLetterHref([second, first]),
-    `/#contact?interest=all&shortlist=${first},${second}`,
-  );
-  assert.equal(
-    compareLetterHref([third, first, second]),
-    `/#contact?interest=all&shortlist=${first},${second},${third}`,
-  );
-  for (const ids of [[first], [first, second], [first, second, third]]) {
-    assert.equal(compareLetterHref(ids), shortlistLetterHref(ids));
-  }
-  assert.equal(compareLetterHref(["bogus"]), null);
-  assert.equal(compareLetterHref([ADVERTISED[0], "bogus"]), null);
+test("the sibling fragment codecs did not grow a compare branch", () => {
+  const contactLink = readFileSync(srcFile("lib", "contact-link.ts"), "utf8");
+  const shortlist = readFileSync(srcFile("lib", "try-shortlist.ts"), "utf8");
+  assert.match(contactLink, /#contact/);
+  assert.match(shortlist, /#shortlist=/);
+  assert.doesNotMatch(contactLink, /compare/i);
+  assert.doesNotMatch(shortlist, /compare/i);
 });
 
-test("ProductCompare wires the hash, the copy handoff and the letter door", () => {
-  assert.match(componentSource, /decodeCompareHash\(window\.location\.hash\)/);
-  assert.match(componentSource, /createTryLinkCopyHandoff/);
-  assert.match(componentSource, /compareLetterHref\(selected\)/);
-  assert.match(componentSource, /Copy comparison link/);
-  assert.match(componentSource, /Write about \$\{singleRow\.name\}/);
-  assert.match(componentSource, /Write about these \$\{selected\.length\} products/);
-  assert.match(componentSource, /aria-live="polite"/);
-  assert.match(componentSource, /readOnly/);
-  assert.match(componentSource, /selected\.length > 0/);
-  assert.match(componentSource, /href=\{COMPARE_CONTACT_HREF\}/);
-  assert.doesNotMatch(componentSource, /trackEvent/);
+test("the shortlist letter lib the compare door delegated to keeps its exports", () => {
+  const source = readFileSync(
+    srcFile("lib", "try-shortlist-letter.ts"),
+    "utf8",
+  );
+  for (const name of [
+    "composeShortlistLetter",
+    "shortlistIdsFromContactHash",
+    "shortlistLetterHref",
+  ]) {
+    assert.match(source, new RegExp(`export function ${name}\\b`));
+  }
 });
