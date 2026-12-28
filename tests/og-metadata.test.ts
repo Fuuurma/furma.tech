@@ -15,6 +15,10 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { getOgImageUrl, constructMetadata } from "../src/lib/metadata.ts";
 import { ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
+import {
+  getProductScreen,
+  getProductScreenShareImage,
+} from "../src/lib/product-screens.ts";
 
 const ORIGINAL_SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_ORIGIN;
 
@@ -258,7 +262,10 @@ test("advertised product pages declare twitter cards mirroring their openGraph",
 
     const ogTitle = og.match(/title:\s*["']([^"']+)["']/)?.[1];
     const ogDescription = og.match(/description:\s*["']([^"']+)["']/)?.[1];
-    const ogImage = og.match(/images:\s*\[\s*(getOgImageUrl\(\{[\s\S]*?\}\))\s*,?\s*\]/)?.[1];
+    const ogImage = og
+      .match(/images:\s*\[([\s\S]*?)\]\s*,/)?.[1]
+      ?.replace(/\s+/g, " ")
+      .trim();
 
     assert.ok(ogTitle, `${file} openGraph title missing`);
     assert.ok(ogDescription, `${file} openGraph description missing`);
@@ -272,9 +279,117 @@ test("advertised product pages declare twitter cards mirroring their openGraph",
       `${file} twitter.description must mirror openGraph`,
     );
     assert.equal(
-      tw.match(/images:\s*\[\s*(getOgImageUrl\(\{[\s\S]*?\}\))\s*,?\s*\]/)?.[1],
+      tw
+        .match(/images:\s*\[([\s\S]*?)\]\s*,/)?.[1]
+        ?.replace(/\s+/g, " ")
+        .trim(),
       ogImage,
       `${file} twitter image must mirror openGraph`,
     );
+  }
+});
+
+test("getProductScreenShareImage returns the real screen as a metadata-ready image", () => {
+  const expected: Record<string, { url: string; width: number; height: number }> = {
+    "tic-tac-toe": { url: "/showcase/tictactoe-screen.jpg", width: 1040, height: 680 },
+    "gambit-deck": { url: "/showcase/gambit-deck-screen.jpg", width: 1040, height: 680 },
+  };
+  for (const [projectId, want] of Object.entries(expected)) {
+    const screen = getProductScreen(projectId);
+    assert.ok(screen, `${projectId} catalogue screen missing`);
+    assert.deepEqual(getProductScreenShareImage(projectId), {
+      url: want.url,
+      width: want.width,
+      height: want.height,
+      alt: screen.alt,
+      type: "image/jpeg",
+    });
+    assert.equal(screen.src, want.url);
+    assert.equal(screen.width, want.width);
+    assert.equal(screen.height, want.height);
+  }
+});
+
+test("getProductScreenShareImage throws for an unknown or missing screen", () => {
+  assert.throws(() => getProductScreenShareImage("pond"));
+  assert.throws(() => getProductScreenShareImage("no-such-product"));
+  assert.throws(() => getProductScreenShareImage(""));
+});
+
+test("playable beta pages lead with the real screen and keep the dynamic card second", () => {
+  const cases = [
+    {
+      file: "src/app/portfolio/tic-tac-toe-disappear/page.tsx",
+      projectId: "tic-tac-toe",
+      screenUrl: "/showcase/tictactoe-screen.jpg",
+    },
+    {
+      file: "src/app/portfolio/gambit-deck/page.tsx",
+      projectId: "gambit-deck",
+      screenUrl: "/showcase/gambit-deck-screen.jpg",
+    },
+  ];
+  for (const entry of cases) {
+    const src = readFileSync(entry.file, "utf8");
+    const screen = getProductScreen(entry.projectId);
+    assert.ok(screen, `${entry.projectId} catalogue screen missing`);
+    assert.match(
+      src,
+      /import\s*\{[^}]*getProductScreenShareImage[^}]*\}\s*from\s*["']@\/lib\/product-screens["']/,
+      `${entry.file} must import getProductScreenShareImage`,
+    );
+    assert.ok(
+      src.includes(`getProductScreenShareImage("${entry.projectId}")`),
+      `${entry.file} must request the ${entry.projectId} share image`,
+    );
+    assert.ok(!src.includes(entry.screenUrl), `${entry.file} must not duplicate the screen path`);
+    assert.ok(!src.includes(screen.alt), `${entry.file} must not duplicate the screen alt text`);
+    for (const key of ["openGraph", "twitter"] as const) {
+      const block = readMetadataBlock(src, key);
+      const images = block.match(/images:\s*\[([\s\S]*?)\]\s*,/)?.[1] ?? "";
+      const first = images.trimStart();
+      assert.ok(
+        first.startsWith("shareImage") ||
+          first.startsWith(`getProductScreenShareImage("${entry.projectId}")`),
+        `${entry.file} ${key} images must lead with the real screen, got: ${images.trim()}`,
+      );
+      assert.match(
+        images,
+        /getOgImageUrl\(/,
+        `${entry.file} ${key} images must keep the dynamic card as fallback`,
+      );
+      assert.ok(
+        images.indexOf("getOgImageUrl(") > images.indexOf("shareImage") ||
+          images.indexOf("getOgImageUrl(") >
+            images.indexOf(`getProductScreenShareImage("${entry.projectId}")`),
+        `${entry.file} ${key} images must put the real screen before the fallback`,
+      );
+    }
+  }
+});
+
+test("non-live advertised products keep only the dynamic card", () => {
+  const files = [
+    "src/app/portfolio/pond/page.tsx",
+    "src/app/portfolio/qart/page.tsx",
+    "src/app/portfolio/bloxs/page.tsx",
+    "src/app/portfolio/putarenfe/page.tsx",
+  ];
+  for (const file of files) {
+    const src = readFileSync(file, "utf8");
+    assert.ok(
+      !src.includes("getProductScreenShareImage"),
+      `${file} must not lead with a product screen`,
+    );
+    for (const key of ["openGraph", "twitter"] as const) {
+      const block = readMetadataBlock(src, key);
+      const images = block.match(/images:\s*\[([\s\S]*?)\]\s*,/)?.[1] ?? "";
+      assert.match(images, /^\s*getOgImageUrl\(/, `${file} ${key} must keep the dynamic card`);
+      assert.equal(
+        images.match(/getOgImageUrl\(/g)?.length,
+        1,
+        `${file} ${key} must have no extra image entries`,
+      );
+    }
   }
 });

@@ -25,3 +25,25 @@ export const PRODUCT_SCREENS: Record<string, ProductScreen> = SCREENS;
 export function getProductScreen(projectId: string): ProductScreen | undefined {
   return SCREENS[projectId];
 }
+
+export interface ProductScreenShareImage {
+  url: string;
+  width: number;
+  height: number;
+  alt: string;
+  type: "image/jpeg";
+}
+
+export function getProductScreenShareImage(projectId: string): ProductScreenShareImage {
+  const screen = SCREENS[projectId];
+  if (!screen) {
+    throw new Error(`No product screen for "${projectId}"`);
+  }
+  return {
+    url: screen.src,
+    width: screen.width,
+    height: screen.height,
+    alt: screen.alt,
+    type: "image/jpeg",
+  };
+}

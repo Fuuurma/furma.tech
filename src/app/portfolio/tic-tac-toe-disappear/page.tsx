@@ -17,6 +17,9 @@ import { VanishingPuzzles } from "@/components/portfolio/VanishingPuzzles";
 import { VanishingTurn } from "@/components/portfolio/VanishingTurn";
 import { liveUrlFor } from "@/lib/home-projects";
 import { getOgImageUrl } from "@/lib/metadata";
+import { getProductScreenShareImage } from "@/lib/product-screens";
+
+const shareImage = getProductScreenShareImage("tic-tac-toe");
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/tic-tac-toe-disappear" },
@@ -28,6 +31,7 @@ export const metadata: Metadata = {
     description:
       "Three pieces each, the oldest vanishes on your fourth. Quick match, private rooms, local play and three AI levels.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Tic-Tac-Toe",
         subtitle: "Disappear",
@@ -41,6 +45,7 @@ export const metadata: Metadata = {
     description:
       "Three pieces each, the oldest vanishes on your fourth. Quick match, private rooms, local play and three AI levels.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Tic-Tac-Toe",
         subtitle: "Disappear",

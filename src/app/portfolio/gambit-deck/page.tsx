@@ -17,6 +17,9 @@ import {
 import { GambitChallengeNote } from "@/components/portfolio/GambitChallengeNote";
 import { liveUrlFor } from "@/lib/home-projects";
 import { getOgImageUrl } from "@/lib/metadata";
+import { getProductScreenShareImage } from "@/lib/product-screens";
+
+const shareImage = getProductScreenShareImage("gambit-deck");
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/gambit-deck" },
@@ -28,6 +31,7 @@ export const metadata: Metadata = {
     description:
       "Chess meets cards. Draw a card, play it, move by its effect. Play a hand without an account.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Gambit Deck",
         subtitle: "Chess, with cards",
@@ -41,6 +45,7 @@ export const metadata: Metadata = {
     description:
       "Chess meets cards. Draw a card, play it, move by its effect. Play a hand without an account.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Gambit Deck",
         subtitle: "Chess, with cards",
