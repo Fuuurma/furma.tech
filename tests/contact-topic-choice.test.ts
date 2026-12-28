@@ -96,7 +96,7 @@ test("the closed chooser is a quiet disclosed action naming the current topic", 
   const chosen: string[] = [];
   const html = renderToStaticMarkup(
     createElement(topic.ContactTopic, {
-      interest: "pond",
+      interest: "burned",
       locked: false,
       interestField,
       onInterestChange: (interest) => chosen.push(interest),
@@ -105,7 +105,7 @@ test("the closed chooser is a quiet disclosed action naming the current topic", 
   );
 
   assert.match(html, /writing about/);
-  assert.match(html, /Pond/);
+  assert.match(html, /Burned/);
   assert.match(html, /aria-expanded="false"/);
   assert.match(html, /type="button"/);
   assert.doesNotMatch(html, /type="submit"/);
@@ -153,10 +153,10 @@ test("chooser selection validates general-to-product, product switch and clear t
     onInterestChange: (interest: string) => chosen.push(interest),
   };
 
-  assert.equal(topic.chooseContactTopic({ ...input, value: "pond" }), true);
+  assert.equal(topic.chooseContactTopic({ ...input, value: "burned" }), true);
   assert.equal(topic.chooseContactTopic({ ...input, value: "qart" }), true);
   assert.equal(topic.chooseContactTopic({ ...input, value: "all" }), true);
-  assert.deepEqual(chosen, ["pond", "qart", "all"]);
+  assert.deepEqual(chosen, ["burned", "qart", "all"]);
   assert.equal(closes, 3);
 });
 
@@ -173,7 +173,7 @@ test("locked and invalid choices neither call the parent nor collapse as a choic
   };
 
   assert.equal(
-    topic.chooseContactTopic({ ...input, locked: true, value: "pond" }),
+    topic.chooseContactTopic({ ...input, locked: true, value: "burned" }),
     false,
   );
   assert.equal(

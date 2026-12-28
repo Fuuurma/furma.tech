@@ -132,10 +132,22 @@ const ORDER = [
     href: "/portfolio/gambit-deck#example",
   },
   {
-    id: "pond",
-    name: "Pond",
-    action: "move a saved note",
-    href: "/portfolio/pond#example",
+    id: "burned",
+    name: "Burned",
+    action: "see what stays private",
+    href: "/portfolio/burned#example",
+  },
+  {
+    id: "benxer",
+    name: "Benxer",
+    action: "weigh the benchmarks",
+    href: "/portfolio/benxer#example",
+  },
+  {
+    id: "triail",
+    name: "Triail",
+    action: "grade two answers",
+    href: "/portfolio/triail#example",
   },
   {
     id: "qart",
@@ -150,8 +162,14 @@ const ORDER = [
     href: "/portfolio/bloxs#example",
   },
   {
+    id: "linkup",
+    name: "LinkUp",
+    action: "check the consent gate",
+    href: "/portfolio/linkup#example",
+  },
+  {
     id: "putarenfe",
-    name: "Renfe",
+    name: "Puta Renfe",
     action: "check a delay",
     href: "/portfolio/putarenfe#example",
   },
@@ -159,7 +177,7 @@ const ORDER = [
 
 test("the ordered examples resolve names and hrefs from the catalogue", async () => {
   const { lib } = await modules();
-  assert.equal(lib.PORTFOLIO_EXAMPLES.length, 6);
+  assert.equal(lib.PORTFOLIO_EXAMPLES.length, 9);
   assert.deepEqual(
     lib.PORTFOLIO_EXAMPLES.map((example) => example.projectId),
     ORDER.map((entry) => entry.id),
@@ -186,7 +204,7 @@ test("the ordered examples resolve names and hrefs from the catalogue", async ()
     "the game slug does not match its catalogue id",
   );
   assert.equal(
-    lib.PORTFOLIO_EXAMPLES[5]?.href,
+    lib.PORTFOLIO_EXAMPLES[8]?.href,
     "/portfolio/putarenfe#example",
   );
   const exampleIds = new Set(
@@ -336,7 +354,7 @@ test("the action verbs sit on the work list's name inset at both widths", async 
   const anchors = [
     ...markup.matchAll(/<a\b[^>]*class="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
   ].filter((anchor) => (anchor[1] ?? "").includes("grid-cols-["));
-  assert.equal(anchors.length, 6);
+  assert.equal(anchors.length, 9);
   for (const anchor of anchors) {
     const tokens = (anchor[1] ?? "").split(/\s+/);
     const phone = tokens.find((token) => token.startsWith("grid-cols-["));
@@ -354,7 +372,7 @@ test("the action verbs sit on the work list's name inset at both widths", async 
   }
 });
 
-test("the rendered index navigation names and links the six examples in order", async () => {
+test("the rendered index navigation names and links the nine examples in order", async () => {
   const { components } = await modules();
   const markup = renderToStaticMarkup(
     createElement(components.PortfolioExamplesNav),
@@ -366,7 +384,7 @@ test("the rendered index navigation names and links the six examples in order", 
     /id="portfolio-examples-title"[^>]*>Try an example</,
   );
   assert.match(markup, /Local examples, not live products\./);
-  assert.equal(markup.match(/<a\b/g)?.length, 6);
+  assert.equal(markup.match(/<a\b/g)?.length, 9);
   assert.equal(markup.match(/<button\b/g), null);
   assert.doesNotMatch(markup, /Copy link/);
   assert.doesNotMatch(markup, /Copy brief/);
@@ -377,7 +395,7 @@ test("the rendered index navigation names and links the six examples in order", 
       /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
     ),
   ];
-  assert.equal(anchors.length, 6);
+  assert.equal(anchors.length, 9);
   for (const [index, expected] of ORDER.entries()) {
     const anchor = anchors[index];
     assert.ok(anchor);
@@ -408,12 +426,24 @@ test("each rendered continuation points to the next example or back to the index
     },
     {
       projectId: "gambit-deck",
-      href: "/portfolio/pond#example",
-      name: "Pond",
-      action: "move a saved note",
+      href: "/portfolio/burned#example",
+      name: "Burned",
+      action: "see what stays private",
     },
     {
-      projectId: "pond",
+      projectId: "burned",
+      href: "/portfolio/benxer#example",
+      name: "Benxer",
+      action: "weigh the benchmarks",
+    },
+    {
+      projectId: "benxer",
+      href: "/portfolio/triail#example",
+      name: "Triail",
+      action: "grade two answers",
+    },
+    {
+      projectId: "triail",
       href: "/portfolio/qart#example",
       name: "QArt",
       action: "check a print size",
@@ -426,8 +456,14 @@ test("each rendered continuation points to the next example or back to the index
     },
     {
       projectId: "bloxs",
+      href: "/portfolio/linkup#example",
+      name: "LinkUp",
+      action: "check the consent gate",
+    },
+    {
+      projectId: "linkup",
       href: "/portfolio/putarenfe#example",
-      name: "Renfe",
+      name: "Puta Renfe",
       action: "check a delay",
     },
   ] as const;
@@ -492,7 +528,7 @@ test("the portfolio index places the example navigation inside the list after th
   assert.doesNotMatch(view, /PortfolioExampleContinuation/);
   assert.doesNotMatch(
     view,
-    /VanishingTurn|GambitTurn|PondPreview|QArtScanCheck|BloxsProvenance|RenfeMeasurement/,
+    /VanishingTurn|GambitTurn|BurnedPrivacyCheck|BenxerWeigh|TriailAnswerSheet|QArtScanCheck|BloxsProvenance|LinkUpConsentGate|RenfeMeasurement/,
   );
   assert.match(view, /HOME_PROJECTS\.map/);
   const sectionStart = view.indexOf(
@@ -532,13 +568,27 @@ test("each case page provides one example target with scroll margin and its cont
       exercise: "GambitTurn",
       projectId: "gambit-deck",
       label: "Try the rule",
-      nextHref: "/portfolio/pond#example",
+      nextHref: "/portfolio/burned#example",
     },
     {
-      path: "../src/app/portfolio/pond/page.tsx",
-      exercise: "PondPreview",
-      projectId: "pond",
-      label: "Shape",
+      path: "../src/app/portfolio/burned/page.tsx",
+      exercise: "BurnedPrivacyCheck",
+      projectId: "burned",
+      label: "Privacy",
+      nextHref: "/portfolio/benxer#example",
+    },
+    {
+      path: "../src/app/portfolio/benxer/page.tsx",
+      exercise: "BenxerWeigh",
+      projectId: "benxer",
+      label: "Your index",
+      nextHref: "/portfolio/triail#example",
+    },
+    {
+      path: "../src/app/portfolio/triail/page.tsx",
+      exercise: "TriailAnswerSheet",
+      projectId: "triail",
+      label: "Answer sheet",
       nextHref: "/portfolio/qart#example",
     },
     {
@@ -553,6 +603,13 @@ test("each case page provides one example target with scroll margin and its cont
       exercise: "BloxsProvenance",
       projectId: "bloxs",
       label: "Provenance",
+      nextHref: "/portfolio/linkup#example",
+    },
+    {
+      path: "../src/app/portfolio/linkup/page.tsx",
+      exercise: "LinkUpConsentGate",
+      projectId: "linkup",
+      label: "Consent",
       nextHref: "/portfolio/putarenfe#example",
     },
     {

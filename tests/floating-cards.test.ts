@@ -75,6 +75,14 @@ test("the field takes no gesture from the tour", () => {
   );
 });
 
+test("depth never dims a window's ink", () => {
+  assert.doesNotMatch(
+    field,
+    /opacity:\s*1 - Math\.min/,
+    "the windows are navigation; depth belongs in transform, not lighter type",
+  );
+});
+
 test("every card answers the pointer on its own", () => {
   assert.match(field, /const stiffness = 34 \+ index \* 9;/);
   assert.match(field, /const damping = 13 \+ index \* 2\.5;/);
@@ -95,7 +103,7 @@ test("the answer falls off with distance, and is felt before it lands", () => {
 
 test("the field stands still when asked, and when the panel is away", () => {
   assert.match(field, /const still = reduceMotion \|\| !isActive;/);
-  assert.match(field, /restingTransform\(placement\)/);
+  assert.match(field, /restingTransform\(placement, compact\)/);
   assert.match(field, /pointerRef\.current\.x = NO_POINTER/, "a still field rests offscreen");
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.plastic-float-card \{/);
 });

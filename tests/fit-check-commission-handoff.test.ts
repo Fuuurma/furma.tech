@@ -99,15 +99,15 @@ function lib(): Promise<HandoffLib> {
 test("answers and the recommendation round trip through the href", async () => {
   const handoff = await lib();
   const answers = {
-    need: "capture-plan",
-    material: "information",
+    need: "understand-ai",
+    material: "usage",
     readiness: "building",
   };
   const recommendation = handoff.recommendFit(answers);
   const value = handoff.commissionHandoffFromAnswers(answers, recommendation);
   assert.equal(
     value.goal,
-    "My job: Capture something now and give it a day; Saved or observed information; In development, honestly marked",
+    "My job: Understand or judge AI use; Your own use of AI tools; In development, honestly marked",
   );
   assert.equal(value.proofId, recommendation.projectId);
   const url = new URL(
@@ -121,7 +121,7 @@ test("answers and the recommendation round trip through the href", async () => {
 
 test("a goal with spaces, an ampersand and non-ASCII text survives the trip", async () => {
   const handoff = await lib();
-  const value = { goal: "My job: café & tea — 100% ready", proofId: "pond" };
+  const value = { goal: "My job: café & tea — 100% ready", proofId: "burned" };
   const hash = new URL(
     handoff.commissionHandoffHref(value),
     "http://localhost:3080",
@@ -134,11 +134,11 @@ test("missing, blank or unknown parameters hand nothing over", async () => {
   const handoff = await lib();
   for (const hash of [
     "#contact",
-    "#contact?proof=pond",
+    "#contact?proof=burned",
     "#contact?commission=My%20job",
-    "#contact?commission=%20%20&proof=pond",
+    "#contact?commission=%20%20&proof=burned",
     "#contact?commission=My%20job&proof=not-a-proof",
-    "#elsewhere?commission=My%20job&proof=pond",
+    "#elsewhere?commission=My%20job&proof=burned",
   ]) {
     assert.equal(handoff.commissionHandoffFromHash(hash), null, hash);
   }
@@ -148,8 +148,8 @@ test("brief, tried and shortlist hashes are not this parser's business", async (
   const handoff = await lib();
   for (const hash of [
     "#contact?brief=hello",
-    "#contact?tried=pond",
-    "#contact?shortlist=pond,qart",
+    "#contact?tried=burned",
+    "#contact?shortlist=burned,qart",
   ]) {
     assert.equal(handoff.commissionHandoffFromHash(hash), null, hash);
   }

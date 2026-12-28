@@ -19,9 +19,12 @@ test("the inline try maps every fit id to its case-page example wrapper", () => 
   const mappings = [
     ["tic-tac-toe", "VanishingTurn"],
     ["gambit-deck", "GambitTurn"],
-    ["pond", "PondPreview"],
+    ["burned", "BurnedPrivacyCheck"],
+    ["benxer", "BenxerWeigh"],
+    ["triail", "TriailAnswerSheet"],
     ["qart", "QArtScanCheck"],
     ["bloxs", "BloxsProvenance"],
+    ["linkup", "LinkUpConsentGate"],
     ["putarenfe", "RenfeMeasurement"],
   ] as const;
 

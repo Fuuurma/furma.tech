@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { BookOpen, Boxes, ShieldCheck } from "lucide-react";
-import { BloxsHero } from "@/components/heroes/BloxsHero";
 import { BloxsOwnPiece } from "@/components/portfolio/BloxsOwnPiece";
 import { BloxsPieceSource } from "@/components/portfolio/BloxsPieceSource";
 import { BloxsProvenance } from "@/components/portfolio/BloxsProvenance";
@@ -27,7 +26,7 @@ export const metadata: Metadata = {
     images: [
       getOgImageUrl({
         title: "Bloxs",
-        subtitle: "A studied component library",
+        subtitle: "React components you own",
         variant: "product",
       }),
     ],
@@ -40,7 +39,7 @@ export const metadata: Metadata = {
     images: [
       getOgImageUrl({
         title: "Bloxs",
-        subtitle: "A studied component library",
+        subtitle: "React components you own",
         variant: "product",
       }),
     ],
@@ -71,16 +70,9 @@ export default function BloxsPage() {
       <ProjectHero
         label="Design Tools"
         title="Bloxs"
-        description="A component library built the other way round: every piece is studied from a named source, rebuilt from scratch, and shipped with its provenance. A prototype, running locally."
+        description="A React component library you copy into your project and own, including the parts agent interfaces need: prompts, approvals, traces and review. A prototype, running locally."
         status={{ label: "Prototype", variant: "soon" }}
-        visual={
-          <figure className="m-0">
-            <BloxsHero className="w-full h-full max-h-[min(100%,420px)] object-contain" />
-            <figcaption className="plastic-label mt-2 opacity-80">
-              Concept visual — illustrative mock, not a product screenshot
-            </figcaption>
-          </figure>
-        }
+        projectId="bloxs"
       />
 
       <ProjectSection>

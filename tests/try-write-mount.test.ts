@@ -126,19 +126,22 @@ function plainText(fragment: string): string {
 const PAGE_PATHS: Record<string, string> = {
   "tic-tac-toe": "src/app/portfolio/tic-tac-toe-disappear/page.tsx",
   "gambit-deck": "src/app/portfolio/gambit-deck/page.tsx",
-  pond: "src/app/portfolio/pond/page.tsx",
+  burned: "src/app/portfolio/burned/page.tsx",
+  benxer: "src/app/portfolio/benxer/page.tsx",
+  triail: "src/app/portfolio/triail/page.tsx",
   qart: "src/app/portfolio/qart/page.tsx",
   bloxs: "src/app/portfolio/bloxs/page.tsx",
+  linkup: "src/app/portfolio/linkup/page.tsx",
   putarenfe: "src/app/portfolio/putarenfe/page.tsx",
 };
 
 const ARCHIVED_PAGE_PATHS = [
   "src/app/portfolio/aitlas/page.tsx",
+  "src/app/portfolio/pond/page.tsx",
   "src/app/portfolio/restauramanager/page.tsx",
   "src/app/portfolio/guidetours/page.tsx",
   "src/app/portfolio/financehub/page.tsx",
   "src/app/portfolio/pickstracker/page.tsx",
-  "src/app/portfolio/linkup/page.tsx",
   "src/app/portfolio/onetomany/page.tsx",
   "src/app/portfolio/opengovern/page.tsx",
 ] as const;
@@ -230,10 +233,10 @@ test("advertised case pages mount TryWriteLink once after the continuation; arch
       "aitlas",
       "financehub",
       "guidetours",
-      "linkup",
       "onetomany",
       "opengovern",
       "pickstracker",
+      "pond",
       "restauramanager",
     ],
   );

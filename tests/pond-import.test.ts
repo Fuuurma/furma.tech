@@ -128,7 +128,6 @@ test("the case page mounts the import panel right after the own-note panel", () 
   );
   const ownAt = page.indexOf("<PondOwnNote />");
   const importAt = page.indexOf("<PondNoteImport />");
-  const continuationAt = page.indexOf("<PortfolioExampleContinuation");
-  assert.ok(ownAt !== -1 && importAt !== -1 && continuationAt !== -1);
-  assert.ok(ownAt < importAt && importAt < continuationAt);
+  assert.ok(ownAt !== -1 && importAt !== -1);
+  assert.ok(ownAt < importAt);
 });

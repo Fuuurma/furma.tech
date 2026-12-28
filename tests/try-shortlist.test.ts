@@ -72,9 +72,9 @@ function offenders(matching: (source: string) => boolean): string[] {
 }
 
 test("normalizeShortlist keeps advertised ids in catalogue order", () => {
-  assert.deepEqual(normalizeShortlist(["pond", "tic-tac-toe"]), [
+  assert.deepEqual(normalizeShortlist(["burned", "tic-tac-toe"]), [
     "tic-tac-toe",
-    "pond",
+    "burned",
   ]);
   assert.deepEqual(normalizeShortlist(ADVERTISED), ADVERTISED);
   assert.deepEqual(normalizeShortlist([...ADVERTISED].reverse()), ADVERTISED);
@@ -83,27 +83,27 @@ test("normalizeShortlist keeps advertised ids in catalogue order", () => {
 test("normalizeShortlist drops archived, unknown, duplicate and non-string ids", () => {
   assert.ok(ARCHIVED.length > 0);
   for (const id of ARCHIVED) {
-    assert.deepEqual(normalizeShortlist([id, "pond"]), ["pond"]);
+    assert.deepEqual(normalizeShortlist([id, "burned"]), ["burned"]);
     assert.deepEqual(normalizeShortlist([id]), []);
   }
   assert.deepEqual(normalizeShortlist(["bogus-id", "not-a-product"]), []);
   assert.deepEqual(
-    normalizeShortlist(["pond", "pond", "tic-tac-toe", "pond"]),
-    ["tic-tac-toe", "pond"],
+    normalizeShortlist(["burned", "burned", "tic-tac-toe", "burned"]),
+    ["tic-tac-toe", "burned"],
   );
   assert.deepEqual(normalizeShortlist([]), []);
   assert.deepEqual(
-    normalizeShortlist(["pond", 42, null, undefined, {}, ["x"]] as unknown[]),
-    ["pond"],
+    normalizeShortlist(["burned", 42, null, undefined, {}, ["x"]] as unknown[]),
+    ["burned"],
   );
 });
 
 test("encodeShortlistHash emits a fragment link or null when empty", () => {
   assert.equal(
-    encodeShortlistHash(["pond", "tic-tac-toe"]),
-    "#shortlist=tic-tac-toe,pond",
+    encodeShortlistHash(["burned", "tic-tac-toe"]),
+    "#shortlist=tic-tac-toe,burned",
   );
-  assert.equal(encodeShortlistHash(["pond"]), "#shortlist=pond");
+  assert.equal(encodeShortlistHash(["burned"]), "#shortlist=burned");
   assert.equal(encodeShortlistHash(ADVERTISED), `#shortlist=${ADVERTISED.join(",")}`);
   assert.equal(encodeShortlistHash([]), null);
   assert.equal(encodeShortlistHash(["bogus-id", "aitlas"]), null);
@@ -111,10 +111,10 @@ test("encodeShortlistHash emits a fragment link or null when empty", () => {
 
 test("decodeShortlistHash round-trips every advertised subset", () => {
   const subsets: string[][] = [
-    ["pond"],
+    ["burned"],
     ["tic-tac-toe", "putarenfe"],
     [...ADVERTISED].reverse(),
-    ["gart", "bogus", "pond", "pond"],
+    ["gart", "bogus", "burned", "burned"],
   ];
   for (const ids of subsets) {
     const hash = encodeShortlistHash(ids);
@@ -125,9 +125,9 @@ test("decodeShortlistHash round-trips every advertised subset", () => {
       normalizeShortlist(ids),
     );
   }
-  assert.deepEqual(decodeShortlistHash("#shortlist=tic-tac-toe,pond"), [
+  assert.deepEqual(decodeShortlistHash("#shortlist=tic-tac-toe,burned"), [
     "tic-tac-toe",
-    "pond",
+    "burned",
   ]);
 });
 
@@ -136,21 +136,21 @@ test("decodeShortlistHash rejects wrong shapes and non-shortlist fragments", () 
     "",
     "#",
     "#examples",
-    "#example&try=pond%3Ahello",
+    "#example&try=burned%3Ahello",
     "#shortlist",
     "#shortlist=",
-    "#SHORTLIST=pond",
-    "#Shortlist=pond",
-    "shortlist=pond",
-    "#foo#shortlist=pond",
-    "#shortlist=pond#again",
+    "#SHORTLIST=burned",
+    "#Shortlist=burned",
+    "shortlist=burned",
+    "#foo#shortlist=burned",
+    "#shortlist=burned#again",
     "#shortlist=,,",
     "#shortlist=bogus-id",
     "#shortlist=aitlas,restauramanager",
-    "#shortlist=pond%ZZ",
-    "#shortlist=pond%",
+    "#shortlist=burned%ZZ",
+    "#shortlist=burned%",
     "#shortlist=%E0%A4%A",
-    "#shortlist=pond,%GGextra",
+    "#shortlist=burned,%GGextra",
     "#shortlist=" + "a".repeat(257),
   ];
   for (const hash of cases) {
@@ -161,41 +161,41 @@ test("decodeShortlistHash rejects wrong shapes and non-shortlist fragments", () 
 });
 
 test("decodeShortlistHash enforces the 256-char payload boundary", () => {
-  const atLimit = `#shortlist=pond,${"a".repeat(251)}`;
+  const atLimit = `#shortlist=burned,${"a".repeat(249)}`;
   assert.equal(atLimit.length - "#shortlist=".length, 256);
-  assert.deepEqual(decodeShortlistHash(atLimit), ["pond"]);
-  const overLimit = `#shortlist=pond,${"a".repeat(252)}`;
+  assert.deepEqual(decodeShortlistHash(atLimit), ["burned"]);
+  const overLimit = `#shortlist=burned,${"a".repeat(250)}`;
   assert.equal(overLimit.length - "#shortlist=".length, 257);
   assert.equal(decodeShortlistHash(overLimit), null);
 });
 
 test("decodeShortlistHash tolerates empty segments but keeps valid picks", () => {
-  assert.deepEqual(decodeShortlistHash("#shortlist=pond,,tic-tac-toe,"), [
+  assert.deepEqual(decodeShortlistHash("#shortlist=burned,,tic-tac-toe,"), [
     "tic-tac-toe",
-    "pond",
+    "burned",
   ]);
-  assert.deepEqual(decodeShortlistHash("#shortlist=pond,aitlas,bogus"), [
-    "pond",
+  assert.deepEqual(decodeShortlistHash("#shortlist=burned,aitlas,bogus"), [
+    "burned",
   ]);
 });
 
 test("parseStoredShortlist accepts only a JSON array of strings", () => {
-  assert.deepEqual(parseStoredShortlist('["pond","tic-tac-toe"]'), [
+  assert.deepEqual(parseStoredShortlist('["burned","tic-tac-toe"]'), [
     "tic-tac-toe",
-    "pond",
+    "burned",
   ]);
-  assert.deepEqual(parseStoredShortlist('["pond","bogus","aitlas"]'), ["pond"]);
+  assert.deepEqual(parseStoredShortlist('["burned","bogus","aitlas"]'), ["burned"]);
   assert.deepEqual(parseStoredShortlist("[]"), []);
   for (const raw of [
     "not json",
     "",
-    '{"pond":true}',
-    '"pond"',
+    '{"burned":true}',
+    '"burned"',
     "42",
     "null",
     "[1,2]",
-    '["pond",42]',
-    '[["pond"]]',
+    '["burned",42]',
+    '[["burned"]]',
     "[null]",
   ]) {
     assert.deepEqual(parseStoredShortlist(raw), [], `expected [] for ${raw}`);
@@ -206,7 +206,7 @@ test("parseStoredShortlist accepts only a JSON array of strings", () => {
 });
 
 test("serializeShortlist writes normalized JSON and round-trips", () => {
-  assert.equal(serializeShortlist(["pond", "tic-tac-toe", "bogus"]), '["tic-tac-toe","pond"]');
+  assert.equal(serializeShortlist(["burned", "tic-tac-toe", "bogus"]), '["tic-tac-toe","burned"]');
   assert.equal(serializeShortlist([]), "[]");
   assert.equal(serializeShortlist(["aitlas"]), "[]");
   const stored = serializeShortlist(["putarenfe", "tic-tac-toe", "putarenfe"]);

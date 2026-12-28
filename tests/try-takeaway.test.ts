@@ -58,10 +58,22 @@ const EXACT_BRIEFS: Record<string, string> = {
     "Live product: https://gambit-deck.pages.dev",
     "Contact: /#contact",
   ].join("\n"),
-  pond: [
-    "Pond — In Development",
-    "Furma.tech local example — move a saved note",
-    "Case page: /portfolio/pond#example",
+  burned: [
+    "Burned — In Development",
+    "Furma.tech local example — see what stays private",
+    "Case page: /portfolio/burned#example",
+    "Contact: /#contact",
+  ].join("\n"),
+  benxer: [
+    "Benxer — In Development",
+    "Furma.tech local example — weigh the benchmarks",
+    "Case page: /portfolio/benxer#example",
+    "Contact: /#contact",
+  ].join("\n"),
+  triail: [
+    "Triail — In Development",
+    "Furma.tech local example — grade two answers",
+    "Case page: /portfolio/triail#example",
     "Contact: /#contact",
   ].join("\n"),
   qart: [
@@ -76,8 +88,14 @@ const EXACT_BRIEFS: Record<string, string> = {
     "Case page: /portfolio/bloxs#example",
     "Contact: /#contact",
   ].join("\n"),
+  linkup: [
+    "LinkUp — In Development",
+    "Furma.tech local example — check the consent gate",
+    "Case page: /portfolio/linkup#example",
+    "Contact: /#contact",
+  ].join("\n"),
   putarenfe: [
-    "Renfe — In Development",
+    "Puta Renfe — In Development",
     "Furma.tech local example — check a delay",
     "Case page: /portfolio/putarenfe#example",
     "Contact: /#contact",
@@ -114,8 +132,8 @@ function controlledCopies() {
   return { handoff, writes, outcomes, record };
 }
 
-test("briefFor returns the exact brief text for each of the six examples", () => {
-  assert.equal(PORTFOLIO_EXAMPLES.length, 6);
+test("briefFor returns the exact brief text for each of the nine examples", () => {
+  assert.equal(PORTFOLIO_EXAMPLES.length, 9);
   for (const example of PORTFOLIO_EXAMPLES) {
     assert.equal(
       briefFor(example.projectId),
@@ -190,9 +208,9 @@ test("briefFor returns null for unknown and archived ids", () => {
 
 test("a copy is acknowledged only when the clipboard promise resolves", async () => {
   const { handoff, writes, outcomes, record } = controlledCopies();
-  assert.equal(handoff.copy("pond", record), true);
+  assert.equal(handoff.copy("burned", record), true);
   assert.equal(writes.length, 1);
-  assert.equal(writes[0].text, briefFor("pond"));
+  assert.equal(writes[0].text, briefFor("burned"));
   assert.deepEqual(outcomes, [], "copied must not be claimed before resolve");
   writes[0].resolve();
   await flush();
@@ -218,7 +236,7 @@ test("a rejected clipboard reports failure without claiming success", async () =
 test("missing, throwing and non-promise clipboards fall back without success", async () => {
   const missing: string[] = [];
   const noClipboard = createTryTakeawayCopyHandoff(() => undefined);
-  assert.equal(noClipboard.copy("pond", (o) => missing.push(o.kind)), false);
+  assert.equal(noClipboard.copy("burned", (o) => missing.push(o.kind)), false);
   assert.deepEqual(missing, ["manual"]);
 
   let attempts = 0;
@@ -229,8 +247,8 @@ test("missing, throwing and non-promise clipboards fall back without success", a
       throw new Error("blocked");
     },
   }));
-  assert.equal(throwing.copy("pond", (o) => thrown.push(o.kind)), false);
-  assert.equal(throwing.copy("pond", (o) => thrown.push(o.kind)), false);
+  assert.equal(throwing.copy("burned", (o) => thrown.push(o.kind)), false);
+  assert.equal(throwing.copy("burned", (o) => thrown.push(o.kind)), false);
   assert.equal(attempts, 2, "a synchronous throw releases the guard");
   assert.deepEqual(thrown, ["manual", "manual"]);
 });
@@ -312,7 +330,7 @@ function loadTryTakeawayComponent(): Promise<TryTakeawayComponents> {
 test("the rendered control is a real button with a polite status and no premature success", async () => {
   const { TryTakeaway } = await loadTryTakeawayComponent();
   const markup = renderToStaticMarkup(
-    createElement(TryTakeaway, { projectId: "pond", projectName: "Pond" }),
+    createElement(TryTakeaway, { projectId: "burned", projectName: "Burned" }),
   );
   assert.equal(markup.match(/<button\b/g)?.length, 1);
   const button = markup.match(/<button\b[^>]*>([\s\S]*?)<\/button>/);

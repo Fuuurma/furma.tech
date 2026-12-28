@@ -136,7 +136,7 @@ test("the hydrated view switches pieces with pressed buttons and announces the s
   }
 });
 
-test("the production component follows the Pond hydration pattern without persisting", () => {
+test("the production component follows the local hydration pattern without persisting", () => {
   const component = read("../src/components/portfolio/BloxsProvenance.tsx");
   assert.match(component, /useSyncExternalStore\(/);
   assert.match(component, /useState/);
@@ -161,7 +161,7 @@ test("the bloxs page slots the inspector between features and state and keeps th
   const exampleAt = page.indexOf('id="example"');
   const stateAt = page.indexOf('label="State"');
   assert.ok(featuresAt !== -1 && exampleAt > featuresAt && stateAt > exampleAt);
-  assert.match(page, /Concept visual — illustrative mock, not a product screenshot/);
+  assert.match(page, /projectId="bloxs"/);
   assert.match(page, /primaryLabel="Write about Bloxs"/);
 });
 

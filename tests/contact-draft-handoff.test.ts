@@ -317,18 +317,18 @@ test("edits after a failed attempt hand off the latest letter, project and gener
   assert.equal(typeof contactMailto.updateContactLetter, "function");
   assert.equal(typeof contactMailto.createContactCopyHandoff, "function");
 
-  const pond = HOME_PROJECTS.find((project) => project.id === "pond");
+  const burned = HOME_PROJECTS.find((project) => project.id === "burned");
   const qart = HOME_PROJECTS.find((project) => project.id === "qart");
-  assert.ok(pond && qart);
+  assert.ok(burned && qart);
 
   let letter: contactMailto.ContactLetter = {
     name: "Ada Lovelace",
     email: "ada@example.com",
     message: "First line with private-token-123\nCONFIDENTIAL old paragraph",
   };
-  const failedDraft = contactMailto.contactLetterDraft(letter, pond);
+  const failedDraft = contactMailto.contactLetterDraft(letter, burned);
   const failedBody = contactMailto.contactDraftBody(failedDraft);
-  assert.match(failedBody, /Product: Pond/);
+  assert.match(failedBody, /Product: Burned/);
   assert.match(failedBody, /private-token-123/);
 
   letter = contactMailto.updateContactLetter(letter, "name", "Grace Hopper");
@@ -353,7 +353,7 @@ test("edits after a failed attempt hand off the latest letter, project and gener
     "ada@example.com",
     "private-token-123",
     "CONFIDENTIAL",
-    "Pond",
+    "Burned",
   ]) {
     assert.equal(switchedBody.includes(removed), false, `${removed} must be gone`);
     assert.equal(
@@ -388,7 +388,7 @@ test("edits after a failed attempt hand off the latest letter, project and gener
   );
   assert.equal(generalBody.includes("Product:"), false);
   assert.equal(generalBody.includes("QArt"), false);
-  assert.equal(generalBody.includes("Pond"), false);
+  assert.equal(generalBody.includes("Burned"), false);
   assert.equal(generalBody.includes("Ada Lovelace"), false);
   assert.equal(generalBody.includes("CONFIDENTIAL"), false);
 

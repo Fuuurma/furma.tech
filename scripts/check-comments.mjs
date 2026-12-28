@@ -14,7 +14,7 @@
 // non-source files are never opened, and this file counts itself. Vendored
 // skill packs are third-party content, not ours.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -199,7 +199,9 @@ export function countSource(src, isCss) {
 }
 
 export function countFile(rel) {
-  const src = readFileSync(join(ROOT, rel), "utf8");
+  const path = join(ROOT, rel);
+  if (!existsSync(path)) return { count: 0, blocks: 0 };
+  const src = readFileSync(path, "utf8");
   return countSource(src, CSS_EXTS.has(extname(rel)));
 }
 

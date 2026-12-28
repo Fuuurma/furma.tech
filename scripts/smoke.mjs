@@ -59,10 +59,13 @@ function must(condition, message) {
 const CATALOGUE_HEADINGS = {
   "/portfolio/tic-tac-toe-disappear": "Tic-Tac-Toe Disappear",
   "/portfolio/gambit-deck": "Gambit Deck",
-  "/portfolio/pond": "Pond",
+  "/portfolio/burned": "Burned",
+  "/portfolio/benxer": "Benxer",
+  "/portfolio/triail": "Triail",
   "/portfolio/qart": "QArt",
   "/portfolio/bloxs": "Bloxs",
-  "/portfolio/putarenfe": "Renfe",
+  "/portfolio/linkup": "LinkUp",
+  "/portfolio/putarenfe": "Puta Renfe",
 };
 
 // A project the studio advertises without a heading here would ship through

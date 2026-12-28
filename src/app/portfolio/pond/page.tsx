@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { PondHero } from "@/components/heroes/PondHero";
-import { PortfolioExampleContinuation, TryWriteLink } from "@/components/portfolio/PortfolioExamples";
 import { PondPreview } from "@/components/portfolio/PondPreview";
 import { PondOwnNote } from "@/components/portfolio/PondOwnNote";
 import { PondNoteImport } from "@/components/portfolio/PondNoteImport";
@@ -8,21 +6,21 @@ import { PondWeekPlan } from "@/components/portfolio/PondWeekPlan";
 import {
   ProjectLayout,
   ProjectHero,
+  ProjectArchiveNotice,
   ProjectSection,
   ProjectSectionHeader,
-  ProjectCTA,
 } from "@/components/ui/ProjectLayout";
 import { getOgImageUrl } from "@/lib/metadata";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/portfolio/pond" },
+  robots: { index: false, follow: false },
   title: "Pond — Furma.tech",
   description:
-    "Capture-first personal library and planner: save anything from the internet, keep it readable, pull it into a day.",
+    "Pond was a capture-first library and planner: save a thing, keep it readable, pull it into a day. Archived; kept for existing links.",
   openGraph: {
     title: "Pond",
     description:
-      "A capture-first library and planner. Saved things become scheduled work.",
+      "A capture-first library and planner. Archived.",
     images: [
       getOgImageUrl({
         title: "Pond",
@@ -35,7 +33,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Pond",
     description:
-      "A capture-first library and planner. Saved things become scheduled work.",
+      "A capture-first library and planner. Archived.",
     images: [
       getOgImageUrl({
         title: "Pond",
@@ -53,17 +51,12 @@ export default function PondPage() {
       <ProjectHero
         label="Productivity"
         title="Pond"
-        description="A capture-first personal library and planner. Save anything from the internet, keep it readable, and pull it into a day when the time comes."
-        status={{ label: "In Development", variant: "soon" }}
-        visual={
-          <figure className="m-0">
-            <PondHero className="w-full h-full max-h-[min(100%,420px)] object-contain" />
-            <figcaption className="plastic-label mt-2 opacity-80">
-              Concept visual — illustrative mock, not a product screenshot
-            </figcaption>
-          </figure>
-        }
-      />
+        description="Pond was a capture-first personal library and planner: save something from the internet, keep it readable, and pull it into a day when the time comes."
+        status={{ label: "Archived", variant: "archived" }}
+        projectId="pond"
+      >
+        <ProjectArchiveNotice />
+      </ProjectHero>
 
       <ProjectSection id="example" className="scroll-mt-24">
         <ProjectSectionHeader
@@ -79,31 +72,19 @@ export default function PondPage() {
         </p>
         <PondNoteImport />
         <PondWeekPlan />
-        <PortfolioExampleContinuation exampleId="pond" />
-        <TryWriteLink exampleId="pond" />
       </ProjectSection>
 
       <ProjectSection variant="muted">
         <ProjectSectionHeader
-          label="State"
-          title="In development"
-          description="The capture half is built and in daily use; the planner half is being built now. It is not open to the public yet."
+          label="Archive"
+          title="Where it stopped"
+          description="The capture half was built and used daily; the planner half was not finished. It never opened to the public."
         />
         <p className="plastic-paragraph max-w-[62ch]">
-          Pond is the studio&apos;s own tool first. It is being built against real use
-          — the test is whether a captured week can be read back and planned from,
-          not whether the feature list is long.
+          Pond was the studio&apos;s own tool first, built against real use: the test
+          was whether a captured week could be read back and planned from.
         </p>
       </ProjectSection>
-
-      <ProjectCTA
-        title="Not open yet"
-        description="Pond is in development. Write if you want to ask where the capture-and-plan loop stands."
-        primaryHref="/#contact?interest=pond"
-        primaryLabel="Write about Pond"
-        secondaryHref="/portfolio"
-        secondaryLabel="Back to Portfolio"
-      />
     </ProjectLayout>
   );
 }

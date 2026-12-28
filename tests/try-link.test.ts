@@ -64,7 +64,7 @@ function controlledCopies() {
 }
 
 test("encodeTryLink builds fragment-only links on each example page", () => {
-  assert.equal(PORTFOLIO_EXAMPLES.length, 6);
+  assert.equal(PORTFOLIO_EXAMPLES.length, 9);
   for (const example of PORTFOLIO_EXAMPLES) {
     const link = encodeTryLink(example.projectId, "Try this next");
     assert.ok(link, `${example.projectId} must encode a try link`);
@@ -82,8 +82,8 @@ test("encodeTryLink builds fragment-only links on each example page", () => {
 
 test("encodeTryLink independently pins the fragment payload encoding", () => {
   assert.equal(
-    encodeTryLink("pond", "Try it & see: once"),
-    "/portfolio/pond#example&try=pond%3ATry%20it%20%26%20see%3A%20once",
+    encodeTryLink("burned", "Try it & see: once"),
+    "/portfolio/burned#example&try=burned%3ATry%20it%20%26%20see%3A%20once",
   );
   assert.equal(
     encodeTryLink("tic-tac-toe", "100% certain"),
@@ -127,22 +127,22 @@ test("decodeTryLink returns null for missing or malformed fragments", () => {
     "",
     "#",
     "#example",
-    "#examples&try=pond%3Ahello",
+    "#examples&try=burned%3Ahello",
     "#example&try=",
-    "#example&try=pond",
+    "#example&try=burned",
     "#example&try=%3Ahello",
-    "#example&try=pond%3Ahello%ZZ",
-    "#example&try=pond%3Ahello&extra=1",
-    "#example&try=pond%3Ahello#again",
-    "#example&try=pond%3Ahello?extra",
-    "#example&try=pond%3Ahello+world",
-    "pond%3Ahello",
+    "#example&try=burned%3Ahello%ZZ",
+    "#example&try=burned%3Ahello&extra=1",
+    "#example&try=burned%3Ahello#again",
+    "#example&try=burned%3Ahello?extra",
+    "#example&try=burned%3Ahello+world",
+    "burned%3Ahello",
   ];
   for (const hash of cases) {
     assert.equal(decodeTryLink(hash), null, `expected null for ${JSON.stringify(hash)}`);
   }
   assert.equal(
-    decodeTryLink(`#example&try=${encodeURIComponent("pond:hello world")}`)?.note,
+    decodeTryLink(`#example&try=${encodeURIComponent("burned:hello world")}`)?.note,
     "hello world",
   );
 });
@@ -160,31 +160,31 @@ test("decodeTryLink rejects unknown and archived products", () => {
 
 test("notes cap at 140 characters and strip control characters", () => {
   assert.equal(TRY_LINK_NOTE_MAX, 140);
-  const capped = encodeTryLink("pond", "a".repeat(200));
+  const capped = encodeTryLink("burned", "a".repeat(200));
   assert.ok(capped);
   const decoded = decodeTryLink(capped);
   assert.ok(decoded);
   assert.equal(decoded.note, "a".repeat(140));
   assert.equal(decoded.note.length, 140);
 
-  const exact = `#example&try=${encodeURIComponent(`pond:${"b".repeat(140)}`)}`;
+  const exact = `#example&try=${encodeURIComponent(`burned:${"b".repeat(140)}`)}`;
   assert.equal(decodeTryLink(exact)?.note.length, 140);
-  const over = `#example&try=${encodeURIComponent(`pond:${"c".repeat(141)}`)}`;
+  const over = `#example&try=${encodeURIComponent(`burned:${"c".repeat(141)}`)}`;
   assert.equal(decodeTryLink(over), null);
 
-  const dirty = "#example&try=" + encodeURIComponent("pond:\u0000line1\nline2\t\u007F\u0085end");
+  const dirty = "#example&try=" + encodeURIComponent("burned:\u0000line1\nline2\t\u007F\u0085end");
   assert.deepEqual(decodeTryLink(dirty), {
-    productId: "pond",
+    productId: "burned",
     note: "line1line2end",
   });
   assert.equal(
-    decodeTryLink(`#example&try=${encodeURIComponent("pond:hello world\n")}`)?.note,
+    decodeTryLink(`#example&try=${encodeURIComponent("burned:hello world\n")}`)?.note,
     "hello world",
   );
-  const encodedDirty = encodeTryLink("pond", "one\u0000two\nthree");
+  const encodedDirty = encodeTryLink("burned", "one\u0000two\nthree");
   assert.ok(encodedDirty);
   assert.deepEqual(decodeTryLink(encodedDirty), {
-    productId: "pond",
+    productId: "burned",
     note: "onetwothree",
   });
 });
@@ -318,7 +318,7 @@ function loadTryLinkComponent(): Promise<TryLinkComponents> {
 test("the rendered copy control is a real button with polite status and no premature success", async () => {
   const { TryLink } = await loadTryLinkComponent();
   const markup = renderToStaticMarkup(
-    createElement(TryLink, { projectId: "pond", projectName: "Pond" }),
+    createElement(TryLink, { projectId: "burned", projectName: "Burned" }),
   );
   assert.equal(markup.match(/<button\b/g)?.length, 1);
   const button = markup.match(/<button\b[^>]*>([\s\S]*?)<\/button>/);
@@ -334,7 +334,7 @@ test("the rendered copy control is a real button with polite status and no prema
   assert.match(markup, /placeholder="One sentence is plenty\."/);
   assert.match(markup, /Try this with me\./);
   assert.doesNotMatch(markup, /Link copied\./);
-  assert.doesNotMatch(markup, /Open the Pond example/);
+  assert.doesNotMatch(markup, /Open the Burned example/);
   assert.doesNotMatch(markup, /href="#example"/);
 });
 

@@ -19,16 +19,19 @@ export const contactFormSchema = z.object({
     .enum(["partnership", "general"])
     .optional()
     .default("general"),
-  // The six HOME_PROJECTS ids (src/lib/home-projects.ts) plus "all", kept
+  // The nine HOME_PROJECTS ids (src/lib/home-projects.ts) plus "all", kept
   // literal so schemas stay dependency-free; tests/contact-interest.test.ts
   // pins parity with the catalogue.
   interest: z
     .enum([
       "tic-tac-toe",
       "gambit-deck",
-      "pond",
+      "burned",
+      "benxer",
+      "triail",
       "qart",
       "bloxs",
+      "linkup",
       "putarenfe",
       "all",
     ])

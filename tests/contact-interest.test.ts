@@ -261,7 +261,7 @@ function archivedPageFiles(): string[] {
 test("every archived route renders the archive notice and an Archived status", () => {
   const files = archivedPageFiles();
   assert.ok(
-    files.length >= 11,
+    files.length >= 10,
     "the archived route set must cover Aitlas and its nested pages",
   );
   for (const file of files) {

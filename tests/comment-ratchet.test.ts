@@ -18,6 +18,7 @@ import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   SOURCE_EXTS,
+  countFile,
   countSource,
   trackedSourceFiles,
 } from "../scripts/check-comments.mjs";
@@ -53,6 +54,13 @@ test("countSource counts CSS block-comment lines and ignores //", () => {
   const r = countSource(src, true);
   assert.equal(r.count, 3);
   assert.equal(r.blocks, 2);
+});
+
+test("a tracked path missing from the worktree counts as deleted, not a crash", () => {
+  assert.deepEqual(countFile("tests/__missing-comment-ratchet__.test.ts"), {
+    count: 0,
+    blocks: 0,
+  });
 });
 
 test("trackedSourceFiles returns only source extensions", () => {

@@ -7,7 +7,7 @@ import {
 
 test("redactAnalyticsUrl strips a commission fragment carrying visitor text", () => {
   const url =
-    "https://furma.tech/#contact?commission=My%20job%3A%20I%20need%20a%20private%20portal%20for%20my%20clinic&proof=pond";
+    "https://furma.tech/#contact?commission=My%20job%3A%20I%20need%20a%20private%20portal%20for%20my%20clinic&proof=burned";
   assert.equal(redactAnalyticsUrl(url), "https://furma.tech/");
 });
 
@@ -18,7 +18,7 @@ test("redactAnalyticsUrl strips an evaluation-room fragment", () => {
 });
 
 test("redactAnalyticsUrl strips a shortlist fragment", () => {
-  const url = "https://furma.tech/#shortlist=pond,qart,renfe";
+  const url = "https://furma.tech/#shortlist=burned,qart,renfe";
   assert.equal(redactAnalyticsUrl(url), "https://furma.tech/");
 });
 
@@ -33,13 +33,13 @@ test("redactAnalyticsUrl keeps only the campaign allowlist from the query", () =
 
 test("redactAnalyticsUrl preserves a clean URL", () => {
   assert.equal(
-    redactAnalyticsUrl("https://furma.tech/portfolio/pond"),
-    "https://furma.tech/portfolio/pond",
+    redactAnalyticsUrl("https://furma.tech/portfolio/burned"),
+    "https://furma.tech/portfolio/burned",
   );
 });
 
 test("redactAnalyticsUrl returns null for an invalid URL", () => {
-  assert.equal(redactAnalyticsUrl("/portfolio/pond"), null);
+  assert.equal(redactAnalyticsUrl("/portfolio/burned"), null);
   assert.equal(redactAnalyticsUrl("not-a-url"), null);
 });
 
@@ -85,13 +85,13 @@ test("redactAnalyticsEvent redacts a custom event", () => {
 test("redactAnalyticsEvent preserves route on a vital event", () => {
   const event = {
     type: "vital" as const,
-    url: "https://furma.tech/portfolio/pond?interest=pond#shortlist=pond",
+    url: "https://furma.tech/portfolio/burned?interest=burned#shortlist=burned",
     route: "/portfolio/[project]",
   };
   const result = redactAnalyticsEvent(event);
   assert.deepEqual(result, {
     type: "vital",
-    url: "https://furma.tech/portfolio/pond",
+    url: "https://furma.tech/portfolio/burned",
     route: "/portfolio/[project]",
   });
   assert.equal(event.route, "/portfolio/[project]");

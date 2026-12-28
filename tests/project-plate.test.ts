@@ -33,9 +33,9 @@ const coverSource = readFileSync(
 
 const heroMapKeys = (source: string, name: string): string[] => {
   const body = source.match(
-    new RegExp(`export const ${name}[^=]*=\\s*\\{([\\s\\S]*?)\\n\\};`),
+    new RegExp(`export const ${name}[^=]*=\\s*\\{([\\s\\S]*?)\\n?\\};`),
   )?.[1];
-  assert.ok(body, `${name} must be exported as an object literal`);
+  assert.ok(body !== undefined, `${name} must be exported as an object literal`);
   return [...body.matchAll(/^\s*["']?([A-Za-z0-9-]+)["']?\s*:/gm)].map(
     (match) => match[1],
   );
@@ -135,6 +135,7 @@ test("the advertised map statically imports only advertised hero art", () => {
     "LinkUpHero",
     "OneToManyHero",
     "OpenGovernHero",
+    "PondHero",
   ]) {
     assert.ok(
       !projectHeroesSource.includes(name),
@@ -142,17 +143,12 @@ test("the advertised map statically imports only advertised hero art", () => {
     );
   }
   for (const name of [
-    "PondHero",
+    "TicTacToeHero",
+    "GambitDeckHero",
     "QArtHero",
     "BloxsHero",
     "RenfeHero",
   ]) {
-    assert.ok(
-      projectHeroesSource.includes(name),
-      `advertised hero ${name} must be statically imported`,
-    );
-  }
-  for (const name of ["TicTacToeHero", "GambitDeckHero"]) {
     assert.ok(
       !projectHeroesSource.includes(name),
       `screened product hero ${name} must stay out of the advertised map`,
@@ -162,7 +158,6 @@ test("the advertised map statically imports only advertised hero art", () => {
 
 test("the archived map statically imports only archived hero art", () => {
   for (const name of [
-    "PondHero",
     "QArtHero",
     "BloxsHero",
     "RenfeHero",
@@ -178,7 +173,7 @@ test("the archived map statically imports only archived hero art", () => {
     "GuideToursHero",
     "FinanceHubHero",
     "PicksTrackerHero",
-    "LinkUpHero",
+    "PondHero",
     "OneToManyHero",
     "OpenGovernHero",
   ]) {

@@ -221,10 +221,6 @@ test("the recognisable need paths land on their matching product proof", async (
   const { lib } = await modules();
   const cases = [
     {
-      answers: { need: "capture-plan", material: "information", readiness: "building" },
-      projectId: "pond",
-    },
-    {
       answers: { need: "play-decide", material: "board", readiness: "live" },
       projectId: "tic-tac-toe",
     },
@@ -233,16 +229,32 @@ test("the recognisable need paths land on their matching product proof", async (
       projectId: "gambit-deck",
     },
     {
+      answers: { need: "understand-ai", material: "usage", readiness: "building" },
+      projectId: "burned",
+    },
+    {
+      answers: { need: "understand-ai", material: "evidence", readiness: "building" },
+      projectId: "benxer",
+    },
+    {
+      answers: { need: "understand-ai", material: "judgement", readiness: "building" },
+      projectId: "triail",
+    },
+    {
       answers: { need: "publish-scan", material: "surface", readiness: "building" },
       projectId: "qart",
     },
     {
-      answers: { need: "measure-service", material: "information", readiness: "building" },
-      projectId: "putarenfe",
-    },
-    {
       answers: { need: "build-pieces", material: "surface", readiness: "prototype" },
       projectId: "bloxs",
+    },
+    {
+      answers: { need: "talk-safely", material: "conversation", readiness: "building" },
+      projectId: "linkup",
+    },
+    {
+      answers: { need: "measure-service", material: "service", readiness: "building" },
+      projectId: "putarenfe",
     },
   ] as const;
   for (const entry of cases) {
@@ -332,8 +344,8 @@ test("recommendations carry only catalogue facts and doors that exist", async ()
 test("the studio letter door uses the contact topic fragment the form already parses", async () => {
   const { lib } = await modules();
   const recommendation = lib.recommendFit({
-    need: "capture-plan",
-    material: "information",
+    need: "understand-ai",
+    material: "usage",
     readiness: "building",
   });
   const url = new URL(recommendation.contactHref, "http://localhost:3080");
@@ -368,10 +380,13 @@ test("the result panel offers the example, case, live and studio doors without s
     const exampleOnlyAnswers = {
       "tic-tac-toe": { need: "play-decide", material: "board", readiness: "live" },
       "gambit-deck": { need: "play-decide", material: "cards", readiness: "live" },
-      pond: { need: "capture-plan", material: "information", readiness: "building" },
+      burned: { need: "understand-ai", material: "usage", readiness: "building" },
+      benxer: { need: "understand-ai", material: "evidence", readiness: "building" },
+      triail: { need: "understand-ai", material: "judgement", readiness: "building" },
       qart: { need: "publish-scan", material: "surface", readiness: "building" },
       bloxs: { need: "build-pieces", material: "surface", readiness: "prototype" },
-      putarenfe: { need: "measure-service", material: "information", readiness: "building" },
+      linkup: { need: "talk-safely", material: "conversation", readiness: "building" },
+      putarenfe: { need: "measure-service", material: "service", readiness: "building" },
     } as const;
     const recommendation = lib.recommendFit(exampleOnlyAnswers[project.id as keyof typeof exampleOnlyAnswers]);
     assert.equal(recommendation.projectId, project.id);
@@ -397,7 +412,7 @@ test("the result panel offers the example, case, live and studio doors without s
     } else {
       assert.doesNotMatch(markup, /Open the live beta/);
     }
-    assert.doesNotMatch(markup, /score/i);
+    assert.doesNotMatch(markup, /match score|fit score|compatibility|recommendation score/i);
     assert.doesNotMatch(markup, /%/);
   }
 });

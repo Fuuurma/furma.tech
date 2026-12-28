@@ -133,7 +133,7 @@ test("the try anchor binds href={exampleHref} inside the exampleHref conditional
 });
 
 test("every v2 project resolves to a catalogue example href anchored to #example", () => {
-  assert.equal(V2_PROJECTS.length, 6);
+  assert.equal(V2_PROJECTS.length, 9);
   for (const project of V2_PROJECTS) {
     const example = portfolioExampleFor(project.id);
     assert.ok(example, `${project.id} must resolve to a portfolio example`);

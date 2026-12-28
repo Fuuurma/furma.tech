@@ -194,9 +194,19 @@ const EXPECTED_TRY_DOORS = [
     action: "draw a card",
   },
   {
-    id: "pond",
-    href: "/portfolio/pond#example",
-    action: "move a saved note",
+    id: "burned",
+    href: "/portfolio/burned#example",
+    action: "see what stays private",
+  },
+  {
+    id: "benxer",
+    href: "/portfolio/benxer#example",
+    action: "weigh the benchmarks",
+  },
+  {
+    id: "triail",
+    href: "/portfolio/triail#example",
+    action: "grade two answers",
   },
   {
     id: "qart",
@@ -207,6 +217,11 @@ const EXPECTED_TRY_DOORS = [
     id: "bloxs",
     href: "/portfolio/bloxs#example",
     action: "inspect a provenance record",
+  },
+  {
+    id: "linkup",
+    href: "/portfolio/linkup#example",
+    action: "check the consent gate",
   },
   {
     id: "putarenfe",
@@ -243,7 +258,7 @@ test("every advertised product's slide carries one try door to its example", asy
   }
 });
 
-test("the try doors are exactly the six examples, one per advertised product", async () => {
+test("the try doors are exactly the nine examples, one per advertised product", async () => {
   const { examples } = await modules();
   const rendered: string[] = [];
   for (const project of HOME_PROJECTS) {
@@ -297,21 +312,33 @@ test("slides label real screens and concept films truthfully", async () => {
       yes: ["Product screen", "/showcase/gambit-deck-screen.jpg"],
       no: ["Concept film", "Concept visual", "Product preview"],
     },
+    burned: {
+      yes: ["Product screen", "/showcase/burned-screen.jpg"],
+      no: ["Concept film", "Concept visual", "Product preview"],
+    },
+    benxer: {
+      yes: ["Product screen", "/showcase/benxer-screen.jpg"],
+      no: ["Concept film", "Concept visual", "Product preview"],
+    },
+    triail: {
+      yes: ["Product screen", "/showcase/triail-screen.jpg"],
+      no: ["Concept film", "Concept visual", "Product preview"],
+    },
     qart: {
-      yes: ["Concept film", "/showcase/qart.jpg"],
-      no: ["Product screen", "Product preview"],
-    },
-    putarenfe: {
-      yes: ["Concept film", "/showcase/puta-renfe.jpg"],
-      no: ["Product screen", "Product preview"],
-    },
-    pond: {
-      yes: [],
-      no: ["Product screen", "Concept film", "Product preview"],
+      yes: ["Product screen", "/showcase/qart-screen.jpg"],
+      no: ["Concept film", "Concept visual", "Product preview"],
     },
     bloxs: {
-      yes: [],
-      no: ["Product screen", "Concept film", "Product preview"],
+      yes: ["Product screen", "/showcase/bloxs-screen.jpg"],
+      no: ["Concept film", "Concept visual", "Product preview"],
+    },
+    linkup: {
+      yes: ["Product screen", "/showcase/linkup-screen.jpg"],
+      no: ["Concept film", "Concept visual", "Product preview"],
+    },
+    putarenfe: {
+      yes: ["Product screen", "/showcase/puta-renfe-screen.jpg"],
+      no: ["Concept film", "Concept visual", "Product preview"],
     },
   };
   for (const project of HOME_PROJECTS) {

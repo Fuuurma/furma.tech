@@ -54,12 +54,15 @@ type Placement = {
 };
 
 const PLACEMENTS: readonly Placement[] = [
-  { x: 20, y: 33, depth: 0, rotateX: 9, rotateY: 22, rotateZ: -5, lift: 14, breath: 11, delay: 0, reach: 620, answer: 1, compact: { x: 26, y: 14 } },
-  { x: 81, y: 26, depth: -120, rotateX: -8, rotateY: -24, rotateZ: 4, lift: 11, breath: 13, delay: 1.4, reach: 560, answer: 0.85, compact: { x: 74, y: 21 } },
-  { x: 13, y: 72, depth: -200, rotateX: 7, rotateY: 17, rotateZ: 5, lift: 10, breath: 15, delay: 2.6, reach: 500, answer: 0.72, compact: { x: 26, y: 32 } },
-  { x: 88, y: 71, depth: -280, rotateX: -6, rotateY: -19, rotateZ: -4, lift: 9, breath: 12, delay: 0.8, reach: 470, answer: 0.62, compact: { x: 74, y: 36 } },
-  { x: 50, y: 86, depth: -160, rotateX: 8, rotateY: 11, rotateZ: 2, lift: 12, breath: 14, delay: 2, reach: 440, answer: 0.78, compact: { x: 26, y: 70 } },
-  { x: 60, y: 19, depth: -90, rotateX: -4, rotateY: -18, rotateZ: -3, lift: 9, breath: 16, delay: 1.1, reach: 480, answer: 0.7, compact: { x: 74, y: 78 } },
+  { x: 15, y: 24, depth: 0, rotateX: 9, rotateY: 22, rotateZ: -5, lift: 14, breath: 11, delay: 0, reach: 620, answer: 1, compact: { x: 50, y: 11 } },
+  { x: 50, y: 16, depth: -120, rotateX: -8, rotateY: -24, rotateZ: 4, lift: 11, breath: 13, delay: 1.4, reach: 560, answer: 0.85, compact: { x: 18, y: 13 } },
+  { x: 85, y: 24, depth: -200, rotateX: 7, rotateY: 17, rotateZ: 5, lift: 10, breath: 15, delay: 2.6, reach: 500, answer: 0.72, compact: { x: 82, y: 13 } },
+  { x: 14, y: 53, depth: -280, rotateX: -6, rotateY: -19, rotateZ: -4, lift: 9, breath: 12, delay: 0.8, reach: 470, answer: 0.62, compact: { x: 18, y: 27 } },
+  { x: 31, y: 30, depth: -160, rotateX: 8, rotateY: 11, rotateZ: 2, lift: 12, breath: 14, delay: 2, reach: 440, answer: 0.78, compact: { x: 82, y: 28 } },
+  { x: 69, y: 30, depth: -90, rotateX: -4, rotateY: -18, rotateZ: -3, lift: 9, breath: 16, delay: 1.1, reach: 480, answer: 0.7, compact: { x: 18, y: 70 } },
+  { x: 86, y: 53, depth: -220, rotateX: 6, rotateY: -14, rotateZ: 4, lift: 10, breath: 12, delay: 2.2, reach: 460, answer: 0.66, compact: { x: 82, y: 71 } },
+  { x: 30, y: 84, depth: -140, rotateX: -7, rotateY: 18, rotateZ: -2, lift: 11, breath: 15, delay: 0.5, reach: 500, answer: 0.75, compact: { x: 35, y: 83 } },
+  { x: 70, y: 84, depth: -60, rotateX: 5, rotateY: -12, rotateZ: 3, lift: 12, breath: 13, delay: 1.8, reach: 520, answer: 0.82, compact: { x: 65, y: 84 } },
 ];
 
 type Size = { width: number; height: number };
@@ -88,8 +91,9 @@ function emptyCardHandle(): CardHandle {
   };
 }
 
-function restingTransform(placement: Placement): string {
-  return `perspective(1000px) translate3d(0px, 0px, ${placement.depth}px) rotateX(${placement.rotateX}deg) rotateY(${placement.rotateY}deg) rotateZ(${placement.rotateZ}deg)`;
+function restingTransform(placement: Placement, compact: boolean): string {
+  const restTilt = compact ? 0 : 1;
+  return `perspective(1000px) translate3d(0px, 0px, ${placement.depth}px) rotateX(${placement.rotateX * restTilt}deg) rotateY(${placement.rotateY * restTilt}deg) rotateZ(${placement.rotateZ}deg)`;
 }
 
 /** True on a phone-width stage, where cards take their compact seats. */
@@ -150,10 +154,7 @@ function FloatCard({
           onFocus={() => onFocusChange(index, true)}
           onBlur={() => onFocusChange(index, false)}
           style={{
-            // A window further back is printed lighter: the field reads as
-            // depth at rest, before the pointer moves anything.
-            opacity: 1 - Math.min(0.34, Math.abs(placement.depth) / 900),
-            transform: restingTransform(placement),
+            transform: restingTransform(placement, compact),
           }}
         >
           <span
@@ -288,7 +289,7 @@ export function FloatingProjectCards({
         handle.ny = { value: 0, velocity: 0 };
         handle.near = { value: 0, velocity: 0 };
         if (handle.drift) handle.drift.style.transform = "";
-        if (handle.button) handle.button.style.transform = restingTransform(placement);
+        if (handle.button) handle.button.style.transform = restingTransform(placement, compact);
         if (handle.glow) handle.glow.style.opacity = "0";
         if (handle.open) handle.open.style.opacity = "0";
       }
@@ -296,6 +297,7 @@ export function FloatingProjectCards({
     }
 
     let rafId = 0;
+    const restTilt = compact ? 0 : 1;
     const startTime = performance.now();
     let lastTime = startTime;
 
@@ -356,8 +358,8 @@ export function FloatingProjectCards({
         // keyboard gets the same cue as the pointer.
         const pull = Math.max(nextNear.value, offered, handle.focused ? 0.8 : 0);
 
-        const rotateY = placement.rotateY + nextNx.value * TILT * answer * nextNear.value;
-        const rotateX = placement.rotateX - nextNy.value * TILT * answer * nextNear.value;
+        const rotateY = placement.rotateY * restTilt + nextNx.value * TILT * answer * nextNear.value;
+        const rotateX = placement.rotateX * restTilt - nextNy.value * TILT * answer * nextNear.value;
         const z = placement.depth + LIFT * answer * pull;
         const nudgeX = nextNx.value * MAGNET * answer * nextNear.value;
         const nudgeY = nextNy.value * MAGNET * answer * nextNear.value;

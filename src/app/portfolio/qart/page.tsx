@@ -16,30 +16,30 @@ import { getOgImageUrl } from "@/lib/metadata";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/qart" },
-  title: "QArt — AI QR Code Generator | Furma.tech",
+  title: "QArt — QR Studio | Furma.tech",
   description:
     "QArt is in development: a QR code stays machine-readable while its visual treatment is generated and art-directed.",
   openGraph: {
-    title: "QArt — AI QR Code Generator",
+    title: "QArt — QR Studio",
     description:
       "A QR code stays scannable while its look is generated and art-directed.",
     images: [
       getOgImageUrl({
         title: "QArt",
-        subtitle: "AI QR Code Generator",
+        subtitle: "QR Studio",
         variant: "product",
       }),
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "QArt — AI QR Code Generator",
+    title: "QArt — QR Studio",
     description:
       "A QR code stays scannable while its look is generated and art-directed.",
     images: [
       getOgImageUrl({
         title: "QArt",
-        subtitle: "AI QR Code Generator",
+        subtitle: "QR Studio",
         variant: "product",
       }),
     ],

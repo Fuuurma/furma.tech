@@ -18,12 +18,15 @@ fails when this list drifts from it.
 **Advertised products (`HOME_PROJECTS`):**
 - **Tic-Tac-Toe** — Vanishing-move strategy game (Beta)
 - **Gambit Deck** — Guest-first card game, no account to play (Beta)
-- **Pond** — Capture-first library and planner (In Development)
-- **QArt** — AI-generated QR codes that look like art (In Development)
-- **Bloxs** — Component library rebuilt from named sources (Prototype)
-- **Renfe** — Civic dashboard measuring Renfe service from open feeds (In Development)
+- **Burned** — Your year with AI, read on your own computer (In Development)
+- **Benxer** — AI models ranked from published benchmarks (In Development)
+- **Triail** — Which AI gets your own questions right (In Development)
+- **QArt** — QR codes drawn into pictures that still scan (In Development)
+- **Bloxs** — React components you copy and own (Prototype)
+- **LinkUp** — Conversations with strangers, with consent first (In Development)
+- **Puta Renfe** — How late Renfe trains run, from official data (In Development)
 
-**Archived (`ARCHIVED_PROJECTS`, reachable, not advertised):** Aitlas, restauManager, GuideTours, FinanceHub, PicksTracker, LinkUp, OneToMany, OpenGovern.
+**Archived (`ARCHIVED_PROJECTS`, reachable, not advertised):** Pond, Aitlas, restauManager, GuideTours, FinanceHub, PicksTracker, OneToMany, OpenGovern.
 
 ## Map
 

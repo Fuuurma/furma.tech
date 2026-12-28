@@ -39,7 +39,7 @@ const FILMS = {
   ),
   "puta-renfe": film(
     "puta-renfe",
-    "Renfe — motion showcase",
+    "Puta Renfe — motion showcase",
     "Renfe reliability from official open data: delays, cancellations, skipped stops.",
   ),
 };
@@ -87,7 +87,7 @@ export const CURRENT_SHOWCASE: ShowcaseEntry[] = [
   entry(FILMS.qart, "QArt", "Marketing", "In Development", "/portfolio/qart"),
   entry(
     FILMS["puta-renfe"],
-    "Renfe",
+    "Puta Renfe",
     "Civic Tech",
     "In Development",
     "/portfolio/putarenfe",

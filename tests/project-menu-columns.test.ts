@@ -24,12 +24,12 @@ const { splitProjectColumns } = await import("../src/lib/portfolio-nav.ts");
 const sourceOf = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("the advertised catalogue splits into two columns of three, in order", () => {
+test("the advertised catalogue splits into two balanced columns, in order", () => {
   const [first, second] = splitProjectColumns(HOME_PROJECTS);
-  assert.equal(first.length, 3);
-  assert.equal(second.length, 3);
-  assert.deepEqual(first, HOME_PROJECTS.slice(0, 3));
-  assert.deepEqual(second, HOME_PROJECTS.slice(3));
+  assert.equal(first.length, 5);
+  assert.equal(second.length, 4);
+  assert.deepEqual(first, HOME_PROJECTS.slice(0, 5));
+  assert.deepEqual(second, HOME_PROJECTS.slice(5));
   assert.deepEqual([...first, ...second], HOME_PROJECTS);
 });
 

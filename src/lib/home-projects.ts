@@ -30,9 +30,9 @@ export interface HomeProject {
  * here, so a project that is paused or still a roadmap line does not advertise
  * itself as current work.
  *
- * Furma's 2026-10-27 call: keep the projects that are real today — two in
- * public beta, three being built, one prototype — and stop carrying the shelf
- * of paused ideas as if they were products.
+ * Furma's 2026-12-24 call: keep the nine products that are real today — two
+ * in public beta, six being built, one prototype — and stop carrying paused
+ * ideas as products.
  */
 export const HOME_PROJECTS: HomeProject[] = [
   {
@@ -63,13 +63,33 @@ export const HOME_PROJECTS: HomeProject[] = [
     live: "https://gambit-deck.pages.dev",
   },
   {
-    id: "pond",
-    name: "Pond",
-    category: "Productivity",
+    id: "burned",
+    name: "Burned",
+    category: "AI Tools",
     description:
-      "Capture-first library and planner being built around one loop: save it now, keep it readable, and give it a day when the time comes.",
+      "See your whole year with AI in one place. Burned reads the logs of the AI tools on your own computer and turns them into a story, a card and a short reel. Nothing is uploaded.",
     status: "In Development",
-    href: "/portfolio/pond",
+    href: "/portfolio/burned",
+    layout: "editorial-left",
+  },
+  {
+    id: "benxer",
+    name: "Benxer",
+    category: "AI Tools",
+    description:
+      "Which AI model is best for what you do? One index built from published benchmark results, with every source shown, that you can reweigh around what matters to you.",
+    status: "In Development",
+    href: "/portfolio/benxer",
+    layout: "visual-heavy",
+  },
+  {
+    id: "triail",
+    name: "Triail",
+    category: "AI Evaluation",
+    description:
+      "Find out which AI gets your questions right. Write a question that matters in your work, test the setups you already use, and grade the answers side by side.",
+    status: "In Development",
+    href: "/portfolio/triail",
     layout: "editorial-left",
   },
   {
@@ -77,7 +97,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     name: "QArt",
     category: "Marketing",
     description:
-      "AI-generated QR code art being built with one acceptance test: the code stays machine-readable while the visual treatment carries the brand.",
+      "QR codes drawn into a picture and scanned in the browser before you download them, so the art never costs you the scan. Links you can change after print are being built.",
     status: "In Development",
     href: "/portfolio/qart",
     layout: "stacked",
@@ -87,20 +107,30 @@ export const HOME_PROJECTS: HomeProject[] = [
     name: "Bloxs",
     category: "Design Tools",
     description:
-      "A prototype component library built the other way round: each piece is studied from a named source, rebuilt from scratch, and keeps its provenance.",
+      "A React component library you copy into your project and own, including the parts agent interfaces need: prompts, approvals, traces and review.",
     status: "Prototype",
     href: "/portfolio/bloxs",
-    layout: "stacked",
+    layout: "editorial-right",
+  },
+  {
+    id: "linkup",
+    name: "LinkUp",
+    category: "Social",
+    description:
+      "Talk to a stranger or a small group by text, voice or video without a public profile. Temporary names, consent before any camera or microphone, and an easy way out.",
+    status: "In Development",
+    href: "/portfolio/linkup",
+    layout: "visual-heavy",
   },
   {
     id: "putarenfe",
-    name: "Renfe",
+    name: "Puta Renfe",
     category: "Civic Tech",
     description:
-      "A civic dashboard in development for measuring Renfe service from open feeds — cancellations, delays and the routes that quietly stop running.",
+      "How late Renfe trains really run, measured from official data: delays, cancellations, public money and safety, each figure with its source.",
     status: "In Development",
     href: "/portfolio/putarenfe",
-    layout: "editorial-right",
+    layout: "stacked",
   },
 ];
 
@@ -110,6 +140,16 @@ export const HOME_PROJECTS: HomeProject[] = [
  * lists, the footers and the sitemap read `HOME_PROJECTS` and leave them out.
  */
 export const ARCHIVED_PROJECTS: HomeProject[] = [
+  {
+    id: "pond",
+    name: "Pond",
+    category: "Productivity",
+    description:
+      "Capture-first library and planner built around one loop: save it now, keep it readable, and give it a day when the time comes.",
+    status: "Paused",
+    href: "/portfolio/pond",
+    layout: "editorial-left",
+  },
   {
     id: "aitlas",
     name: "Aitlas",
@@ -159,16 +199,6 @@ export const ARCHIVED_PROJECTS: HomeProject[] = [
     status: "Roadmap",
     href: "/portfolio/pickstracker",
     layout: "editorial-left",
-  },
-  {
-    id: "linkup",
-    name: "LinkUp",
-    category: "Social",
-    description:
-      "Short-video professional matching — swipe, connect, and collaborate with verified peers.",
-    status: "Paused",
-    href: "/portfolio/linkup",
-    layout: "visual-heavy",
   },
   {
     id: "onetomany",

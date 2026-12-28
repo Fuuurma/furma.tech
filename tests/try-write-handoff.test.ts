@@ -30,12 +30,24 @@ const EXPECTED = [
     id: "gambit-deck",
     name: "Gambit Deck",
     action: "draw a card",
-    nextHref: "/portfolio/pond#example",
+    nextHref: "/portfolio/burned#example",
   },
   {
-    id: "pond",
-    name: "Pond",
-    action: "move a saved note",
+    id: "burned",
+    name: "Burned",
+    action: "see what stays private",
+    nextHref: "/portfolio/benxer#example",
+  },
+  {
+    id: "benxer",
+    name: "Benxer",
+    action: "weigh the benchmarks",
+    nextHref: "/portfolio/triail#example",
+  },
+  {
+    id: "triail",
+    name: "Triail",
+    action: "grade two answers",
     nextHref: "/portfolio/qart#example",
   },
   {
@@ -48,11 +60,17 @@ const EXPECTED = [
     id: "bloxs",
     name: "Bloxs",
     action: "inspect a provenance record",
+    nextHref: "/portfolio/linkup#example",
+  },
+  {
+    id: "linkup",
+    name: "LinkUp",
+    action: "check the consent gate",
     nextHref: "/portfolio/putarenfe#example",
   },
   {
     id: "putarenfe",
-    name: "Renfe",
+    name: "Puta Renfe",
     action: "check a delay",
     nextHref: "/portfolio#examples",
   },
@@ -279,14 +297,15 @@ test("the write door uses canonical catalogue copy and rejects invalid tried val
   const invalid = [
     "",
     "unknown-try",
+    "pond",
     "draw-a-card",
     "x".repeat(65),
     "x".repeat(121),
     "draw-a-card\n<script>alert(1)</script>",
     "../../etc/passwd",
     "all",
-    "Pond",
-    " pond",
+    "Burned",
+    " burned",
     ...ARCHIVED_PROJECTS.map((project) => project.id),
   ];
   for (const tried of invalid) {
@@ -297,7 +316,7 @@ test("the write door uses canonical catalogue copy and rejects invalid tried val
     );
     assert.equal(
       view.triedFromContactHash(
-        `#contact?interest=pond&tried=${encodeURIComponent(tried)}`,
+        `#contact?interest=burned&tried=${encodeURIComponent(tried)}`,
       ),
       undefined,
       `${tried} must remain absent from contact state`,
@@ -305,16 +324,16 @@ test("the write door uses canonical catalogue copy and rejects invalid tried val
   }
   for (const hash of [
     "",
-    "#portfolio?tried=pond",
-    "#contact-us?tried=pond",
-    "#contact#tried=pond",
+    "#portfolio?tried=burned",
+    "#contact-us?tried=burned",
+    "#contact#tried=burned",
   ]) {
     assert.equal(view.triedFromContactHash(hash), undefined);
   }
-  assert.equal(view.triedFromContactHash("#contact?tried=pond"), "pond");
+  assert.equal(view.triedFromContactHash("#contact?tried=burned"), "burned");
   assert.equal(
-    view.triedFromContactHash("#contact?interest=qart&tried=pond"),
-    "pond",
+    view.triedFromContactHash("#contact?interest=qart&tried=burned"),
+    "burned",
   );
 });
 
@@ -371,24 +390,24 @@ test("the tried value survives switching and clearing the topic through contactL
   const plain = {
     pathname: "/",
     search: "",
-    hash: "#contact?interest=pond&tried=pond",
+    hash: "#contact?interest=burned&tried=burned",
   };
   assert.equal(
     view.contactLocationWithTried(plain, undefined).hash,
-    "#contact?interest=pond",
+    "#contact?interest=burned",
   );
   assert.equal(
     view.contactLocationWithTried(
-      { pathname: "/", search: "", hash: "#contact?interest=pond" },
+      { pathname: "/", search: "", hash: "#contact?interest=burned" },
       "unknown-try",
     ).hash,
-    "#contact?interest=pond",
+    "#contact?interest=burned",
   );
 });
 
 test("the canonical tried line is prepended once without overwriting typed text", async () => {
   const { view } = await modules();
-  const line = "I tried the Pond example: move a saved note.";
+  const line = "I tried the Burned example: see what stays private.";
   const typed = "I already wrote this paragraph.";
   assert.equal(view.triedLineMessage("", line), line);
   assert.equal(view.triedLineMessage(typed, line), `${line}\n\n${typed}`);

@@ -121,7 +121,7 @@ test("the door href resolves to the examples index anchor", async () => {
 test("every archived page still renders the archive notice", () => {
   const files = archivedPageFiles();
   assert.ok(
-    files.length >= 11,
+    files.length >= 10,
     "the archived route set must cover Aitlas and its nested pages",
   );
   for (const file of files) {

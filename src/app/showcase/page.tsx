@@ -3,10 +3,10 @@ import Link from "next/link";
 import { ProjectFilm } from "@/components/ui/project/ProjectFilm";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SplitReveal } from "@/components/motion/SplitReveal";
-import { PROJECT_HERO_MAP } from "@/lib/project-heroes";
 import { HOME_PROJECTS } from "@/lib/home-projects";
 import { portfolioExampleFor } from "@/lib/portfolio-examples";
 import { getOgImageUrl } from "@/lib/metadata";
+import { getProductScreen } from "@/lib/product-screens";
 import {
   CURRENT_SHOWCASE,
   buildShowcaseItems,
@@ -87,7 +87,7 @@ export default function ShowcasePage() {
             const summaryId = item.film
               ? showcaseFilmSummaryId(item.film)
               : undefined;
-            const HeroVisual = PROJECT_HERO_MAP[item.id];
+            const screen = getProductScreen(item.id);
             return (
               <li key={item.id} className="min-w-0">
                 {item.film ? (
@@ -96,14 +96,20 @@ export default function ShowcasePage() {
                     caption={`${item.kind} · ${item.status}`}
                     summaryId={summaryId}
                   />
-                ) : HeroVisual ? (
+                ) : screen ? (
                   <figure className="m-0 w-full">
-                    <div className="aspect-video w-full overflow-hidden bg-foreground/[0.04]">
-                      <HeroVisual className="h-full w-full object-contain" />
-                    </div>
+                    <img
+                      src={screen.src}
+                      alt={screen.alt}
+                      width={screen.width}
+                      height={screen.height}
+                      loading="lazy"
+                      decoding="async"
+                      className="block aspect-video w-full object-cover object-top"
+                    />
                     <figcaption className="mt-2">
                       <span className="block plastic-label opacity-80">
-                        Concept visual — no film yet
+                        Product screen
                       </span>
                     </figcaption>
                   </figure>

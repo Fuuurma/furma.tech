@@ -38,7 +38,7 @@ const VALID: StoredContactDraft = {
   name: "Ada Lovelace",
   email: "ada@example.com",
   message: "Hello, I would like to talk about a collaboration.",
-  interest: "pond",
+  interest: "burned",
 };
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -88,7 +88,7 @@ test("a valid draft round-trips through serialize and parse", () => {
   const parsed = JSON.parse(raw) as Record<string, unknown>;
   assert.equal(parsed.version, 1);
   assert.equal(parsed.name, VALID.name);
-  assert.equal(parsed.interest, "pond");
+  assert.equal(parsed.interest, "burned");
 });
 
 test("every advertised project id and all are valid interests", () => {
@@ -152,7 +152,7 @@ test("an interest outside the catalogue parses to null", () => {
 test("an all-empty draft parses to null", () => {
   assert.equal(
     parseContactDraft(
-      JSON.stringify({ version: 1, name: "", email: "", message: "", interest: "pond" }),
+      JSON.stringify({ version: 1, name: "", email: "", message: "", interest: "burned" }),
     ),
     null,
   );
@@ -229,7 +229,7 @@ test("read returns null for a corrupt or wrong-version stored value", () => {
 
 test("writing an all-empty draft removes the key", () => {
   const storage = memoryStorage({ [CONTACT_DRAFT_STORAGE_KEY]: serializeContactDraft(VALID) });
-  writeContactDraft(storage, { name: "", email: "", message: "", interest: "pond" });
+  writeContactDraft(storage, { name: "", email: "", message: "", interest: "burned" });
   assert.equal(storage.map.has(CONTACT_DRAFT_STORAGE_KEY), false);
   const whitespace = memoryStorage({ [CONTACT_DRAFT_STORAGE_KEY]: serializeContactDraft(VALID) });
   writeContactDraft(whitespace, { name: " ", email: "", message: "\n", interest: "all" });

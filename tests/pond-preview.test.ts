@@ -163,9 +163,8 @@ test(
     assert.doesNotMatch(page, /ProjectFeatures/);
     assert.doesNotMatch(page, /CalendarCheck|Inbox|WifiOff/);
     assert.match(page, /label="Shape"/);
-    assert.match(page, /Concept visual — illustrative mock, not a product screenshot/);
-    assert.match(page, /The capture half is built and in daily use/);
-    assert.match(page, /primaryLabel="Write about Pond"/);
+    assert.match(page, /projectId="pond"/);
+    assert.match(page, /<ProjectArchiveNotice \/>/);
     assert.equal(page.match(/<PondPreview \/>/g)?.length, 1);
   },
 );

@@ -174,10 +174,13 @@ test(
       [
         { name: "Tic-Tac-Toe", status: "Beta" },
         { name: "Gambit Deck", status: "Beta" },
-        { name: "Pond", status: "In Development" },
+        { name: "Burned", status: "In Development" },
+        { name: "Benxer", status: "In Development" },
+        { name: "Triail", status: "In Development" },
         { name: "QArt", status: "In Development" },
         { name: "Bloxs", status: "Prototype" },
-        { name: "Renfe", status: "In Development" },
+        { name: "LinkUp", status: "In Development" },
+        { name: "Puta Renfe", status: "In Development" },
       ],
     );
 

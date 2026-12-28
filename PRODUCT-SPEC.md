@@ -16,7 +16,8 @@ thing.
 
 - Playable betas: Tic-Tac-Toe (`tic-tac-toe`, tic-tac-toe-1ou.pages.dev) and
   Gambit Deck (`gambit-deck`, gambit-deck.pages.dev)
-- In development: Pond (`pond`), QArt (`qart`), Renfe (`putarenfe`)
+- In development: Burned (`burned`), Benxer (`benxer`), Triail (`triail`), QArt
+  (`qart`), LinkUp (`linkup`), Puta Renfe (`putarenfe`)
 - Prototype: Bloxs (`bloxs`)
 
 ## 3. Key journeys
@@ -39,7 +40,7 @@ reads well on a phone, and everything works without motion.
 
 ## 5. Simplify before add
 
-- The six products are the content. A new widget must make a stranger more likely
+- The nine products are the content. A new widget must make a stranger more likely
   to open a product or to write; otherwise leave it out.
 - No link that does not open, no invented number, no advertised paused work.
   Archived projects keep their pages but leave the catalogue and the sitemap.

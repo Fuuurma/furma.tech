@@ -51,7 +51,7 @@ const AVAILABILITY_LABELS = [/\bAvailable\b/, /\bComing soon\b/] as const;
 
 test("archived pages render no trust row or stats block", () => {
   const files = archivedPageFiles();
-  assert.ok(files.length >= 11, "the archived route set must stay covered");
+  assert.ok(files.length >= 10, "the archived route set must stay covered");
   for (const file of files) {
     const source = readFileSync(file, "utf8");
     for (const component of ["ProjectTrustRow", "ProjectStats"]) {

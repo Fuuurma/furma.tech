@@ -105,10 +105,10 @@ test("composeShortlistLetter writes the header and one catalogue-ordered line pe
     );
   });
   assert.equal(
-    composeShortlistLetter(["putarenfe", "pond", "bogus", "pond", ...ARCHIVED]),
+    composeShortlistLetter(["putarenfe", "burned", "bogus", "burned", ...ARCHIVED]),
     "Products I picked from the Furma.tech portfolio:\n" +
-      "- Pond (In Development): move a saved note — /portfolio/pond#example\n" +
-      "- Renfe (In Development): check a delay — /portfolio/putarenfe#example",
+      "- Burned (In Development): see what stays private — /portfolio/burned#example\n" +
+      "- Puta Renfe (In Development): check a delay — /portfolio/putarenfe#example",
   );
 });
 
@@ -122,12 +122,12 @@ test("composeShortlistLetter returns null for an empty normalized list", () => {
 
 test("shortlistLetterHref targets one catalogue interest or the general letter", () => {
   assert.equal(
-    shortlistLetterHref(["pond"]),
-    "/#contact?interest=pond&shortlist=pond",
+    shortlistLetterHref(["burned"]),
+    "/#contact?interest=burned&shortlist=burned",
   );
   assert.equal(
-    shortlistLetterHref(["pond", "tic-tac-toe"]),
-    "/#contact?interest=all&shortlist=tic-tac-toe,pond",
+    shortlistLetterHref(["burned", "tic-tac-toe"]),
+    "/#contact?interest=all&shortlist=tic-tac-toe,burned",
   );
   assert.equal(
     shortlistLetterHref([...ADVERTISED].reverse()),
@@ -136,15 +136,15 @@ test("shortlistLetterHref targets one catalogue interest or the general letter",
   assert.equal(shortlistLetterHref([]), null);
   assert.equal(shortlistLetterHref(["bogus", "aitlas"]), null);
   assert.equal(
-    shortlistLetterHref(["pond", "pond", "bogus"]),
-    "/#contact?interest=pond&shortlist=pond",
+    shortlistLetterHref(["burned", "burned", "bogus"]),
+    "/#contact?interest=burned&shortlist=burned",
   );
 });
 
 test("shortlistLetterHref round-trips through shortlistIdsFromContactHash and contact-link", () => {
   const subsets: string[][] = [
-    ["pond"],
-    ["pond", "tic-tac-toe"],
+    ["burned"],
+    ["burned", "tic-tac-toe"],
     [...ADVERTISED].reverse(),
   ];
   for (const ids of subsets) {
@@ -168,21 +168,21 @@ test("shortlistIdsFromContactHash rejects adversarial and non-contact hashes", (
     "",
     "#",
     "#portfolio",
-    "#shortlist=pond",
-    "#contact-us?shortlist=pond",
-    "#contactx?shortlist=pond",
-    "#contact#shortlist=pond",
+    "#shortlist=burned",
+    "#contact-us?shortlist=burned",
+    "#contactx?shortlist=burned",
+    "#contact#shortlist=burned",
     "#contact?shortlist",
     "#contact?shortlist=",
-    "#contact?SHORTLIST=pond",
+    "#contact?SHORTLIST=burned",
     "#contact?shortlist=,,",
     "#contact?shortlist=bogus-id",
     "#contact?shortlist=aitlas,restauramanager",
-    "#contact?shortlist=pond&shortlist=qart",
-    "#contact?shortlist=pond%ZZ",
-    "#contact?shortlist=pond%",
+    "#contact?shortlist=burned&shortlist=qart",
+    "#contact?shortlist=burned%ZZ",
+    "#contact?shortlist=burned%",
     "#contact?shortlist=%E0%A4%A",
-    "#contact?shortlist=pond,bogus%GG",
+    "#contact?shortlist=burned,bogus%GG",
     `#contact?shortlist=${"a".repeat(513)}`,
   ];
   for (const hash of cases) {
@@ -197,48 +197,48 @@ test("shortlistIdsFromContactHash rejects adversarial and non-contact hashes", (
 });
 
 test("shortlistIdsFromContactHash enforces the 512-char boundary and tolerates encoded commas", () => {
-  const atLimit = `#contact?shortlist=pond,${"a".repeat(507)}`;
+  const atLimit = `#contact?shortlist=burned,${"a".repeat(505)}`;
   assert.equal(
     atLimit.length - "#contact?shortlist=".length,
     512,
   );
-  assert.deepEqual(shortlistIdsFromContactHash(atLimit), ["pond"]);
-  const overLimit = `#contact?shortlist=pond,${"a".repeat(508)}`;
+  assert.deepEqual(shortlistIdsFromContactHash(atLimit), ["burned"]);
+  const overLimit = `#contact?shortlist=burned,${"a".repeat(506)}`;
   assert.equal(overLimit.length - "#contact?shortlist=".length, 513);
   assert.deepEqual(shortlistIdsFromContactHash(overLimit), []);
   assert.deepEqual(
-    shortlistIdsFromContactHash("#contact?shortlist=tic-tac-toe%2Cpond"),
-    ["tic-tac-toe", "pond"],
+    shortlistIdsFromContactHash("#contact?shortlist=tic-tac-toe%2Cburned"),
+    ["tic-tac-toe", "burned"],
   );
   assert.deepEqual(
-    shortlistIdsFromContactHash("#contact?interest=all&shortlist=pond,,tic-tac-toe,"),
-    ["tic-tac-toe", "pond"],
+    shortlistIdsFromContactHash("#contact?interest=all&shortlist=burned,,tic-tac-toe,"),
+    ["tic-tac-toe", "burned"],
   );
   assert.deepEqual(
-    shortlistIdsFromContactHash("#contact?shortlist=pond,aitlas,bogus"),
-    ["pond"],
+    shortlistIdsFromContactHash("#contact?shortlist=burned,aitlas,bogus"),
+    ["burned"],
   );
   assert.deepEqual(shortlistIdsFromContactHash("#contact"), []);
   assert.deepEqual(
-    shortlistIdsFromContactHash("#contact?shortlist=pond&brief=pond&tried=pond"),
-    ["pond"],
+    shortlistIdsFromContactHash("#contact?shortlist=burned&brief=burned&tried=burned"),
+    ["burned"],
   );
 });
 
 test("contact-link parses a bounded non-empty shortlist without changing old shapes", () => {
   assert.deepEqual(
     parseContactLocation(
-      { search: "", hash: "#contact?interest=pond&shortlist=pond" },
+      { search: "", hash: "#contact?interest=burned&shortlist=burned" },
       interestField,
     ),
-    { contact: true, interest: "pond", shortlist: "pond" },
+    { contact: true, interest: "burned", shortlist: "burned" },
   );
   assert.deepEqual(
     parseContactLocation(
-      { search: "", hash: "#contact?shortlist=tic-tac-toe,pond" },
+      { search: "", hash: "#contact?shortlist=tic-tac-toe,burned" },
       interestField,
     ),
-    { contact: true, interest: "all", shortlist: "tic-tac-toe,pond" },
+    { contact: true, interest: "all", shortlist: "tic-tac-toe,burned" },
   );
   assert.deepEqual(
     parseContactLocation(
@@ -259,8 +259,8 @@ test("contact-link parses a bounded non-empty shortlist without changing old sha
     { contact: true, interest: "all" },
   );
   assert.deepEqual(
-    parseContactLocation({ search: "", hash: "#contact?interest=pond" }, interestField),
-    { contact: true, interest: "pond" },
+    parseContactLocation({ search: "", hash: "#contact?interest=burned" }, interestField),
+    { contact: true, interest: "burned" },
   );
 });
 
@@ -269,35 +269,35 @@ test("contactLocationUrl sets, deletes and leaves shortlist untouched per contra
     contactLocationUrl(at("#contact"), {
       contact: true,
       interest: "all",
-      shortlist: "tic-tac-toe,pond",
+      shortlist: "tic-tac-toe,burned",
     }),
-    "/#contact?shortlist=tic-tac-toe%2Cpond",
+    "/#contact?shortlist=tic-tac-toe%2Cburned",
   );
   assert.equal(
-    contactLocationUrl(at("#contact?interest=pond"), {
+    contactLocationUrl(at("#contact?interest=burned"), {
       contact: true,
-      interest: "pond",
-      shortlist: "pond",
+      interest: "burned",
+      shortlist: "burned",
     }),
-    "/#contact?interest=pond&shortlist=pond",
+    "/#contact?interest=burned&shortlist=burned",
   );
   assert.equal(
-    contactLocationUrl(at("#contact?interest=pond&shortlist=pond"), {
+    contactLocationUrl(at("#contact?interest=burned&shortlist=burned"), {
       contact: true,
-      interest: "pond",
+      interest: "burned",
       shortlist: null,
     }),
-    "/#contact?interest=pond",
+    "/#contact?interest=burned",
   );
   assert.equal(
-    contactLocationUrl(at("#contact?interest=pond&shortlist=pond"), {
+    contactLocationUrl(at("#contact?interest=burned&shortlist=burned"), {
       contact: true,
       interest: "qart",
     }),
-    "/#contact?shortlist=pond&interest=qart",
+    "/#contact?shortlist=burned&interest=qart",
   );
   assert.equal(
-    contactLocationUrl(at("#contact?interest=pond&shortlist=pond"), {
+    contactLocationUrl(at("#contact?interest=burned&shortlist=burned"), {
       contact: false,
       interest: "all",
     }),
@@ -311,18 +311,18 @@ test("contactLocationUrl sets, deletes and leaves shortlist untouched per contra
     }),
     "/#contact?brief=gambit-deck",
   );
-  const tagged = at("#contact?interest=pond&tried=pond&brief=pond&shortlist=pond");
+  const tagged = at("#contact?interest=burned&tried=burned&brief=burned&shortlist=burned");
   assert.equal(
     contactLocationUrl(tagged, { contact: true, interest: "qart" }),
-    "/#contact?tried=pond&brief=pond&shortlist=pond&interest=qart",
+    "/#contact?tried=burned&brief=burned&shortlist=burned&interest=qart",
   );
   assert.equal(
     contactLocationUrl(tagged, {
       contact: true,
-      interest: "pond",
+      interest: "burned",
       brief: null,
     }),
-    "/#contact?tried=pond&shortlist=pond&interest=pond",
+    "/#contact?tried=burned&shortlist=burned&interest=burned",
   );
   assert.match(linkSource, /shortlist\?: string \| null/);
   assert.match(linkSource, /params\.set\("shortlist"/);

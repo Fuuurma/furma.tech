@@ -136,3 +136,12 @@ test("public/showcase holds exactly the catalogue film pairs and screens", () =>
   ].sort();
   assert.deepEqual(readdirSync(showcaseDir).sort(), expected);
 });
+
+test("a product without a film shows its real screen on the showcase page", () => {
+  const page = readFileSync(
+    new URL("../src/app/showcase/page.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(page, /getProductScreen\(item\.id\)/);
+  assert.doesNotMatch(page, /PROJECT_HERO_MAP|Concept visual/);
+});

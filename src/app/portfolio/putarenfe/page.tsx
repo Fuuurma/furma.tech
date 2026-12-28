@@ -14,16 +14,16 @@ import { getOgImageUrl } from "@/lib/metadata";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/putarenfe" },
-  title: "Renfe — Furma.tech",
+  title: "Puta Renfe — Furma.tech",
   description:
-    "A Renfe reliability dashboard being built from the operator's own open-data feeds, so a reported delay can be traced back to its evidence.",
+    "A Puta Renfe reliability dashboard being built from the operator's own open-data feeds, so a reported delay can be traced back to its evidence.",
   openGraph: {
-    title: "Renfe",
+    title: "Puta Renfe",
     description:
       "In development: a Renfe reliability dashboard measured from the operator's own open-data feeds.",
     images: [
       getOgImageUrl({
-        title: "Renfe",
+        title: "Puta Renfe",
         subtitle: "Measured, not complained about",
         variant: "product",
       }),
@@ -31,12 +31,12 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Renfe",
+    title: "Puta Renfe",
     description:
       "In development: a Renfe reliability dashboard measured from the operator's own open-data feeds.",
     images: [
       getOgImageUrl({
-        title: "Renfe",
+        title: "Puta Renfe",
         subtitle: "Measured, not complained about",
         variant: "product",
       }),
@@ -49,8 +49,8 @@ export default function RenfePage() {
     <ProjectLayout>
       <ProjectHero
         label="Civic Tech"
-        title="Renfe"
-        description="A public dashboard for Renfe reliability being built from the operator&apos;s own open-data feeds and Adif infrastructure data: delays, cancellations and skipped stops a passenger can trace back to the measurement."
+        title="Puta Renfe"
+        description="A public dashboard for Renfe service reliability being built from the operator&apos;s own open-data feeds and Adif infrastructure data: delays, cancellations and skipped stops a passenger can trace back to the measurement."
         status={{ label: "In Development", variant: "soon" }}
         projectId="putarenfe"
       />
@@ -83,9 +83,9 @@ export default function RenfePage() {
 
       <ProjectCTA
         title="Not public yet"
-        description="The Renfe dashboard is in development. Write if you want to ask where the measurement work stands."
+        description="The Puta Renfe dashboard is in development. Write if you want to ask where the measurement work stands."
         primaryHref="/#contact?interest=putarenfe"
-        primaryLabel="Write about Renfe"
+        primaryLabel="Write about Puta Renfe"
         secondaryHref="/portfolio"
         secondaryLabel="Back to Portfolio"
       />

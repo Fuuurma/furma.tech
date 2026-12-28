@@ -61,8 +61,8 @@ const homeSource = read("src/components/home/PlasticHome.tsx");
 const interestField = contactFormSchema.shape.interest;
 const at = (hash: string) => ({ pathname: "/", search: "", hash });
 
-test("the insert is the exact brief for each of the six advertised examples", () => {
-  assert.equal(PORTFOLIO_EXAMPLES.length, 6);
+test("the insert is the exact brief for each of the nine advertised examples", () => {
+  assert.equal(PORTFOLIO_EXAMPLES.length, 9);
   assert.equal(CONTACT_MESSAGE_LIMIT, 2000);
   for (const example of PORTFOLIO_EXAMPLES) {
     const insert = tryLetterBriefInsert(example.projectId);
@@ -80,11 +80,12 @@ test("invalid, archived, duplicate and oversized ids never become a brief", () =
   const invalid = [
     "",
     "unknown-project",
+    "pond",
     "draw-a-card",
     "x".repeat(65),
-    " Pond",
-    "pond ",
-    "pond\n<script>",
+    " Burned",
+    "burned ",
+    "burned\n<script>",
     ...ARCHIVED_PROJECTS.map((project) => project.id),
   ];
   for (const id of invalid) {
@@ -98,19 +99,19 @@ test("invalid, archived, duplicate and oversized ids never become a brief", () =
   }
   for (const hash of [
     "",
-    "#portfolio?brief=pond",
-    "#contact-us?brief=pond",
-    "#contact#brief=pond",
+    "#portfolio?brief=burned",
+    "#contact-us?brief=burned",
+    "#contact#brief=burned",
     "#contact?brief=",
     "#contact?brief=bogus",
-    "#contact?brief=pond&brief=qart",
+    "#contact?brief=burned&brief=qart",
     "#contact?brief=x".repeat(1) + "x".repeat(600),
   ]) {
     assert.equal(tryLetterBriefIdFromHash(hash), undefined, hash);
   }
   assert.equal(
-    tryLetterBriefIdFromHash("#contact?interest=qart&tried=pond&brief=pond"),
-    "pond",
+    tryLetterBriefIdFromHash("#contact?interest=qart&tried=burned&brief=burned"),
+    "burned",
   );
 });
 
@@ -129,29 +130,29 @@ test("the door href carries only the three catalogue ids", () => {
       brief: id,
     });
   }
-  assert.doesNotMatch(tryLetterBriefHref("pond") ?? "", /message|brief text/i);
+  assert.doesNotMatch(tryLetterBriefHref("burned") ?? "", /message|brief text/i);
 });
 
 test("the brief param survives topic switches and clears without losing tried", () => {
-  const tagged = at("#contact?interest=pond&tried=pond&brief=pond");
+  const tagged = at("#contact?interest=burned&tried=burned&brief=burned");
   assert.equal(
     contactLocationUrl(tagged, { contact: true, interest: "qart" }),
-    "/#contact?tried=pond&brief=pond&interest=qart",
+    "/#contact?tried=burned&brief=burned&interest=qart",
   );
   assert.equal(
     contactLocationUrl(tagged, { contact: true, interest: "all" }),
-    "/#contact?tried=pond&brief=pond",
+    "/#contact?tried=burned&brief=burned",
   );
   assert.equal(
     contactLocationUrl(tagged, {
       contact: true,
-      interest: "pond",
+      interest: "burned",
       brief: null,
     }),
-    "/#contact?tried=pond&interest=pond",
+    "/#contact?tried=burned&interest=burned",
   );
   assert.equal(
-    tryLetterBriefIdFromHash("#contact?interest=pond&tried=pond"),
+    tryLetterBriefIdFromHash("#contact?interest=burned&tried=burned"),
     undefined,
   );
   assert.equal(
@@ -167,7 +168,7 @@ test("the brief param survives topic switches and clears without losing tried", 
     "/",
   );
   assert.equal(
-    contactLocationUrl(at("#contact?brief=pond"), {
+    contactLocationUrl(at("#contact?brief=burned"), {
       contact: true,
       interest: "all",
       brief: null,
@@ -184,7 +185,7 @@ test("the brief param survives topic switches and clears without losing tried", 
 });
 
 test("a brief inserts once as its own paragraph and never truncates", () => {
-  const brief = briefFor("pond");
+  const brief = briefFor("burned");
   assert.ok(brief);
   assert.deepEqual(insertBriefIntoMessage("", brief), {
     message: brief,
@@ -213,7 +214,7 @@ test("a brief inserts once as its own paragraph and never truncates", () => {
 });
 
 test("clearing removes only the tracked paragraph and its added separator", () => {
-  const brief = briefFor("pond");
+  const brief = briefFor("burned");
   assert.ok(brief);
   const typed = "First paragraph.\n\nSecond  paragraph with  spaces.";
   const clear = (message: string) => {
@@ -252,7 +253,7 @@ test("clearing removes only the tracked paragraph and its added separator", () =
 });
 
 test("edits before, after and inside move or retire the tracked span", () => {
-  const brief = briefFor("pond");
+  const brief = briefFor("burned");
   assert.ok(brief);
   const prior = `Before.\n\n${brief}\n\nAfter.`;
   const span = briefSpanInMessage(prior, brief);
@@ -266,7 +267,7 @@ test("edits before, after and inside move or retire the tracked span", () => {
   const afterEdit = `Before.\n\n${brief}\n\nMuch longer after.`;
   assert.deepEqual(briefSpanAfterEdit(prior, afterEdit, span), span);
 
-  const insideEdit = prior.replace("move a saved note", "move my saved note");
+  const insideEdit = prior.replace("see what stays private", "inspect my private payload");
   assert.equal(briefSpanAfterEdit(prior, insideEdit, span), null);
   assert.equal(briefSpanInMessage(insideEdit, brief), null);
 

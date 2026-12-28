@@ -1,10 +1,25 @@
 import { test } from "node:test";
+import { registerHooks } from "node:module";
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
+      return {
+        url: new URL(`${specifier}.ts`, context.parentURL).href,
+        shortCircuit: true,
+      };
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { resolveOgCard } from "../src/lib/og-card.ts";
 import { ALL_PROJECTS, HOME_PROJECTS } from "../src/lib/home-projects.ts";
+
+const { resolveOgCard } = await import("../src/lib/og-card.ts");
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ROUTE_SRC = readFileSync(join(ROOT, "src/app/og/route.tsx"), "utf8");
@@ -52,18 +67,17 @@ test("advertised product cards carry authoritative status from home-projects", (
     const card = resolveOgCard(
       new URLSearchParams({
         title: project.name,
-        subtitle:
-          project.name === "Tic-Tac-Toe"
-            ? "Disappear"
-            : project.name === "Gambit Deck"
-              ? "Chess, with cards"
-              : project.name === "Pond"
-                ? "Capture, then plan"
-                : project.name === "QArt"
-                  ? "AI QR Code Generator"
-                  : project.name === "Bloxs"
-                    ? "A studied component library"
-                    : "Measured, not complained about",
+        subtitle: {
+          "Tic-Tac-Toe": "Disappear",
+          "Gambit Deck": "Chess, with cards",
+          Burned: "Your year with AI",
+          Benxer: "Find your best AI model",
+          Triail: "Questions into benchmarks",
+          QArt: "QR Studio",
+          Bloxs: "React components you own",
+          LinkUp: "Conversation rooms",
+          "Puta Renfe": "Measured, not complained about",
+        }[project.name],
         variant: "product",
       }),
     );

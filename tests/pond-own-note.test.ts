@@ -206,9 +206,8 @@ test("the case page mounts the own-note panel right after the sample walkthrough
   assert.match(page, /import \{ PondOwnNote \} from "@\/components\/portfolio\/PondOwnNote";/);
   const previewAt = page.indexOf("<PondPreview />");
   const ownAt = page.indexOf("<PondOwnNote />");
-  const continuationAt = page.indexOf("<PortfolioExampleContinuation");
-  assert.ok(previewAt !== -1 && ownAt !== -1 && continuationAt !== -1);
-  assert.ok(previewAt < ownAt && ownAt < continuationAt);
+  assert.ok(previewAt !== -1 && ownAt !== -1);
+  assert.ok(previewAt < ownAt);
 });
 
 test("the own-note panel wires capture, search, assign, errors and analytics without persisting", () => {

@@ -1,10 +1,25 @@
 import { test } from "node:test";
+import { registerHooks } from "node:module";
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
+      return {
+        url: new URL(`${specifier}.ts`, context.parentURL).href,
+        shortCircuit: true,
+      };
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { resolveOgCard } from "../src/lib/og-card.ts";
 import { getOgImageUrl, STUDIO_DESCRIPTION } from "../src/lib/metadata.ts";
+
+const { resolveOgCard } = await import("../src/lib/og-card.ts");
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ROUTE_SRC = readFileSync(join(ROOT, "src/app/og/route.tsx"), "utf8");
@@ -133,7 +148,7 @@ test("getOgImageUrl output round-trips through the resolver end to end", () => {
 
 test("legitimate cards ignore unrelated extra parameters", () => {
   const card = resolveOgCard(
-    new URLSearchParams("title=QArt&subtitle=AI+QR+Code+Generator&variant=product&utm_source=hn&ref=x"),
+    new URLSearchParams("title=QArt&subtitle=QR+Studio&variant=product&utm_source=hn&ref=x"),
   );
   assert.equal(card.kind, "product");
   assert.equal(card.title, "QArt");

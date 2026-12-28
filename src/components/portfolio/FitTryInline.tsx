@@ -5,7 +5,10 @@ import type { PortfolioExampleId } from "@/lib/portfolio-examples";
 import { trackEvent } from "@/lib/track-event";
 import { BloxsProvenance } from "@/components/portfolio/BloxsProvenance";
 import { GambitTurn } from "@/components/portfolio/GambitTurn";
-import { PondPreview } from "@/components/portfolio/PondPreview";
+import { BurnedPrivacyCheck } from "@/components/portfolio/BurnedPrivacyCheck";
+import { BenxerWeigh } from "@/components/portfolio/BenxerWeigh";
+import { TriailAnswerSheet } from "@/components/portfolio/TriailAnswerSheet";
+import { LinkUpConsentGate } from "@/components/portfolio/LinkUpConsentGate";
 import { QArtScanCheck } from "@/components/portfolio/QArtScanCheck";
 import { RenfeMeasurement } from "@/components/portfolio/RenfeMeasurement";
 import { VanishingTurn } from "@/components/portfolio/VanishingTurn";
@@ -13,10 +16,13 @@ import { VanishingTurn } from "@/components/portfolio/VanishingTurn";
 const EXAMPLE_COMPONENTS = {
   "tic-tac-toe": VanishingTurn,
   "gambit-deck": GambitTurn,
-  "pond": PondPreview,
+  "burned": BurnedPrivacyCheck,
+  "benxer": BenxerWeigh,
+  "triail": TriailAnswerSheet,
   "qart": QArtScanCheck,
   "bloxs": BloxsProvenance,
   "putarenfe": RenfeMeasurement,
+  "linkup": LinkUpConsentGate,
 };
 
 interface FitTryInlineProps {

@@ -4,11 +4,25 @@ import { readFileSync } from "node:fs";
 
 const CASES = [
   {
-    slug: "pond",
-    interest: "pond",
+    slug: "burned",
+    interest: "burned",
     description:
-      "Pond is in development. Write if you want to ask where the capture-and-plan loop stands.",
-    label: "Write about Pond",
+      "Burned is in development. Write if you want to try it early.",
+    label: "Write about Burned",
+  },
+  {
+    slug: "benxer",
+    interest: "benxer",
+    description:
+      "Benxer is in development. Write if you want to know when it opens.",
+    label: "Write about Benxer",
+  },
+  {
+    slug: "triail",
+    interest: "triail",
+    description:
+      "Triail is in development. Write if you have questions an AI keeps getting wrong.",
+    label: "Write about Triail",
   },
   {
     slug: "qart",
@@ -25,11 +39,18 @@ const CASES = [
     label: "Write about Bloxs",
   },
   {
+    slug: "linkup",
+    interest: "linkup",
+    description:
+      "LinkUp is in development. Write if you want to ask how the rooms work.",
+    label: "Write about LinkUp",
+  },
+  {
     slug: "putarenfe",
     interest: "putarenfe",
     description:
-      "The Renfe dashboard is in development. Write if you want to ask where the measurement work stands.",
-    label: "Write about Renfe",
+      "The Puta Renfe dashboard is in development. Write if you want to ask where the measurement work stands.",
+    label: "Write about Puta Renfe",
   },
 ];
 

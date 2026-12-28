@@ -39,9 +39,12 @@ test("a tagged contact link carries its project topic", () => {
   for (const id of [
     "tic-tac-toe",
     "gambit-deck",
-    "pond",
+    "burned",
+    "benxer",
+    "triail",
     "qart",
     "bloxs",
+    "linkup",
     "putarenfe",
   ]) {
     assert.deepEqual(parse("", `#contact?interest=${id}`), {
@@ -52,9 +55,9 @@ test("a tagged contact link carries its project topic", () => {
 });
 
 test("the legacy query form still tags the letter", () => {
-  assert.deepEqual(parse("?interest=pond", "#contact"), {
+  assert.deepEqual(parse("?interest=burned", "#contact"), {
     contact: true,
-    interest: "pond",
+    interest: "burned",
   });
   assert.deepEqual(parse("?utm=home&interest=qart", "#contact"), {
     contact: true,
@@ -63,11 +66,11 @@ test("the legacy query form still tags the letter", () => {
 });
 
 test("an explicit fragment topic beats a stale query topic", () => {
-  assert.deepEqual(parse("?interest=qart", "#contact?interest=pond"), {
+  assert.deepEqual(parse("?interest=qart", "#contact?interest=burned"), {
     contact: true,
-    interest: "pond",
+    interest: "burned",
   });
-  assert.deepEqual(parse("?interest=pond", "#contact?interest=bogus"), {
+  assert.deepEqual(parse("?interest=burned", "#contact?interest=bogus"), {
     contact: true,
     interest: "all",
   });
@@ -90,18 +93,18 @@ test("an invalid topic is the general letter", () => {
 
 test("a non-contact fragment never opens or seeds the letter", () => {
   for (const hash of [
-    "#contact-us?interest=pond",
+    "#contact-us?interest=burned",
     "#contact-us",
     "#portfolio",
-    "#contactx?interest=pond",
+    "#contactx?interest=burned",
     "",
   ]) {
-    assert.deepEqual(parse("?interest=pond", hash), {
+    assert.deepEqual(parse("?interest=burned", hash), {
       contact: false,
       interest: "all",
     });
   }
-  assert.deepEqual(parse("?interest=pond", "#other"), {
+  assert.deepEqual(parse("?interest=burned", "#other"), {
     contact: false,
     interest: "all",
   });
@@ -111,14 +114,14 @@ test("the canonical tagged address keeps the topic in the fragment", () => {
   assert.equal(
     contactLocationUrl(at("", "#contact"), {
       contact: true,
-      interest: "pond",
+      interest: "burned",
     }),
-    "/#contact?interest=pond",
+    "/#contact?interest=burned",
   );
   assert.equal(
-    contactLocationUrl(at("", "#contact?interest=pond"), {
+    contactLocationUrl(at("", "#contact?interest=burned"), {
       contact: true,
-      interest: "pond",
+      interest: "burned",
     }),
     null,
   );
@@ -133,14 +136,14 @@ test("the canonical tagged address keeps the topic in the fragment", () => {
 
 test("the contact address drops the legacy query copy of the topic", () => {
   assert.equal(
-    contactLocationUrl(at("?interest=pond&utm=home", "#contact"), {
+    contactLocationUrl(at("?interest=burned&utm=home", "#contact"), {
       contact: true,
-      interest: "pond",
+      interest: "burned",
     }),
-    "/?utm=home#contact?interest=pond",
+    "/?utm=home#contact?interest=burned",
   );
   assert.equal(
-    contactLocationUrl(at("?interest=pond", "#contact"), {
+    contactLocationUrl(at("?interest=burned", "#contact"), {
       contact: true,
       interest: "all",
     }),
@@ -150,7 +153,7 @@ test("the contact address drops the legacy query copy of the topic", () => {
 
 test("leaving the letter strips only the contact address", () => {
   assert.equal(
-    contactLocationUrl(at("?utm=home&interest=pond", "#contact?interest=pond"), {
+    contactLocationUrl(at("?utm=home&interest=burned", "#contact?interest=burned"), {
       contact: false,
       interest: "all",
     }),
@@ -167,21 +170,21 @@ test("leaving the letter strips only the contact address", () => {
 
 test("unrelated hashes and stray query topics are left alone", () => {
   assert.equal(
-    contactLocationUrl(at("?interest=pond", "#contact-us?interest=pond"), {
+    contactLocationUrl(at("?interest=burned", "#contact-us?interest=burned"), {
       contact: false,
       interest: "all",
     }),
     null,
   );
   assert.equal(
-    contactLocationUrl(at("?interest=pond", "#portfolio"), {
+    contactLocationUrl(at("?interest=burned", "#portfolio"), {
       contact: false,
       interest: "all",
     }),
     null,
   );
   assert.equal(
-    contactLocationUrl(at("?interest=pond", ""), {
+    contactLocationUrl(at("?interest=burned", ""), {
       contact: false,
       interest: "all",
     }),
@@ -190,13 +193,13 @@ test("unrelated hashes and stray query topics are left alone", () => {
 });
 
 test("a tagged visit decays to a general letter and keeps unrelated params", () => {
-  const tagged = at("?utm=home", "#contact?interest=pond");
+  const tagged = at("?utm=home", "#contact?interest=burned");
   assert.deepEqual(
     parseContactLocation(
       { search: tagged.search, hash: tagged.hash },
       field,
     ),
-    { contact: true, interest: "pond" },
+    { contact: true, interest: "burned" },
   );
 
   const heroUrl = contactLocationUrl(tagged, {
@@ -219,7 +222,7 @@ test("a tagged visit decays to a general letter and keeps unrelated params", () 
 });
 
 test("the same-tab topic switch rewrites only the fragment topic", () => {
-  const first = at("", "#contact?interest=pond");
+  const first = at("", "#contact?interest=burned");
   const second = contactLocationUrl(first, {
     contact: true,
     interest: "bloxs",

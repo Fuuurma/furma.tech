@@ -3,9 +3,12 @@ import { HOME_PROJECTS, type HomeProject } from "./home-projects";
 export type PortfolioExampleId =
   | "tic-tac-toe"
   | "gambit-deck"
-  | "pond"
+  | "burned"
+  | "benxer"
+  | "triail"
   | "qart"
   | "bloxs"
+  | "linkup"
   | "putarenfe";
 
 export const PORTFOLIO_EXAMPLES_INDEX_HREF = "/portfolio#examples";
@@ -13,9 +16,12 @@ export const PORTFOLIO_EXAMPLES_INDEX_HREF = "/portfolio#examples";
 const EXAMPLE_ACTIONS: Record<PortfolioExampleId, string> = {
   "tic-tac-toe": "choose the fourth move",
   "gambit-deck": "draw a card",
-  pond: "move a saved note",
+  burned: "see what stays private",
+  benxer: "weigh the benchmarks",
+  triail: "grade two answers",
   qart: "check a print size",
   bloxs: "inspect a provenance record",
+  linkup: "check the consent gate",
   putarenfe: "check a delay",
 };
 

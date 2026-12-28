@@ -18,6 +18,48 @@ const SCREENS: Record<string, ProductScreen> = {
     height: 680,
     alt: "Gambit Deck local game: a chess board with both armies in place, the player's revealed hand of numbered move cards and STRIP and SKIP cards, the deck and discard piles, and the status panel showing GrumpyMaster's turn to play a card.",
   },
+  burned: {
+    src: "/showcase/burned-screen.jpg",
+    width: 1040,
+    height: 680,
+    alt: "Burned start page: the question How many tokens did you burn? set in coloured blocks, a Copy the prompt button, and the chat apps whose exports it reads.",
+  },
+  benxer: {
+    src: "/showcase/benxer-screen.jpg",
+    width: 1040,
+    height: 680,
+    alt: "Benxer rankings: AI models listed by index score with bars, beside a chart of score against cost per task.",
+  },
+  triail: {
+    src: "/showcase/triail-screen.jpg",
+    width: 1040,
+    height: 680,
+    alt: "Triail start page asking What do you need AI to get right?, with a box for the question and three ready examples.",
+  },
+  qart: {
+    src: "/showcase/qart-screen.jpg",
+    width: 1040,
+    height: 680,
+    alt: "QArt start page: a QR code drawn into Hokusai's South Wind, Clear Sky beside a field for the link to encode.",
+  },
+  bloxs: {
+    src: "/showcase/bloxs-screen.jpg",
+    width: 1040,
+    height: 680,
+    alt: "Bloxs home page: Copy-owned React components for agent interfaces, beside a working prompt box and its source code.",
+  },
+  linkup: {
+    src: "/showcase/linkup-screen.jpg",
+    width: 1040,
+    height: 680,
+    alt: "LinkUp start page: Strangers for a second, beside a form to choose text, voice or video and a topic.",
+  },
+  putarenfe: {
+    src: "/showcase/puta-renfe-screen.jpg",
+    width: 1040,
+    height: 680,
+    alt: "puta.renfe home page in Spanish: 52,8 % of Murcia/Alicante trains under five minutes late in November 2026, beside punctuality for 13 commuter networks.",
+  },
 };
 
 export const PRODUCT_SCREENS: Record<string, ProductScreen> = SCREENS;

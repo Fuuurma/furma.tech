@@ -60,11 +60,11 @@ test("token matching hits the right products/routes for typos and legacy-like pa
   assert.ok(ids(renfe).includes("putarenfe"), "renfe should suggest the Renfe project");
   assert.equal(renfe[0]?.href, "/portfolio/putarenfe");
 
-  const pondNotes = suggestRoutesForPath("/portfolio/pond-notes");
-  assert.ok(ids(pondNotes).includes("pond"), "pond-notes should suggest Pond");
+  const triailNotes = suggestRoutesForPath("/portfolio/triail-notes");
+  assert.ok(ids(triailNotes).includes("triail"), "triail-notes should suggest Triail");
   assert.ok(
-    hrefs(pondNotes).includes("/portfolio/pond"),
-    "pond-notes should link to the Pond case page",
+    hrefs(triailNotes).includes("/portfolio/triail"),
+    "triail-notes should link to the Triail case page",
   );
 
   const ticTac = suggestRoutesForPath("/tic-tac");
@@ -82,7 +82,7 @@ test("archived project paths never suggest archived routes", async () => {
   const archivedHrefs = new Set(ARCHIVED_PROJECTS.map((project) => project.href));
   const archivedIds = new Set(ARCHIVED_PROJECTS.map((project) => project.id));
 
-  for (const pathname of ["/portfolio/aitlas", "/financehub"]) {
+  for (const pathname of ["/portfolio/aitlas", "/financehub", "/portfolio/pond-notes"]) {
     const suggestions = suggestRoutesForPath(pathname);
     for (const suggestion of suggestions) {
       assert.ok(!archivedHrefs.has(suggestion.href), `${pathname} must not suggest ${suggestion.href}`);
@@ -103,10 +103,10 @@ test("unrelated paths return []", async () => {
 
 test("max limit is enforced", async () => {
   const { suggestRoutesForPath } = await loadSuggestions();
-  const limited = suggestRoutesForPath("/portfolio/pond-notes", 1);
+  const limited = suggestRoutesForPath("/portfolio/triail-notes", 1);
   assert.equal(limited.length, 1);
 
-  const capped = suggestRoutesForPath("/portfolio/pond-notes", 2);
+  const capped = suggestRoutesForPath("/portfolio/triail-notes", 2);
   assert.ok(capped.length <= 2);
 
   const defaults = suggestRoutesForPath("/tic-tac-toe-vanish");
@@ -125,7 +125,7 @@ test("suggestions only reference live catalogue routes", async () => {
   ]);
   const samples = [
     "/renfe",
-    "/portfolio/pond-notes",
+    "/portfolio/triail-notes",
     "/tic-tac",
     "/contact",
     "/showcase",

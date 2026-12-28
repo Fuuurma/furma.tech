@@ -214,7 +214,7 @@ test("the case page mounts the local demonstration in place of the static featur
   assert.match(page, /label="State"/);
   assert.match(page, /title="In development"/);
   assert.match(page, /primaryHref="\/#contact\?interest=putarenfe"/);
-  assert.match(page, /primaryLabel="Write about Renfe"/);
+  assert.match(page, /primaryLabel="Write about Puta Renfe"/);
   assert.match(page, /secondaryHref="\/portfolio"/);
 });
 

@@ -212,9 +212,9 @@ test("the case page mounts the week-plan panel inside the example section", () =
   );
   const exampleAt = page.indexOf('<ProjectSection id="example"');
   const weekAt = page.indexOf("<PondWeekPlan />");
-  const continuationAt = page.indexOf("<PortfolioExampleContinuation");
-  assert.ok(exampleAt !== -1 && weekAt !== -1 && continuationAt !== -1);
-  assert.ok(exampleAt < weekAt && weekAt < continuationAt);
+  const sectionEnd = page.indexOf("</ProjectSection>", exampleAt);
+  assert.ok(exampleAt !== -1 && weekAt !== -1);
+  assert.ok(exampleAt < weekAt && weekAt < sectionEnd);
 });
 
 test("the week-plan panel wires parse, move, remove and download without persisting", () => {

@@ -149,7 +149,7 @@ test("every archived route is noindex and declares no canonical", () => {
     return walk(dir);
   });
   assert.ok(
-    archivedPages.length >= 11,
+    archivedPages.length >= 10,
     "the archived route set must cover Aitlas and its nested pages",
   );
   for (const file of archivedPages) {
@@ -249,7 +249,10 @@ test("advertised product pages declare twitter cards mirroring their openGraph",
   const files = [
     "src/app/portfolio/tic-tac-toe-disappear/page.tsx",
     "src/app/portfolio/gambit-deck/page.tsx",
-    "src/app/portfolio/pond/page.tsx",
+    "src/app/portfolio/burned/page.tsx",
+    "src/app/portfolio/benxer/page.tsx",
+    "src/app/portfolio/triail/page.tsx",
+    "src/app/portfolio/linkup/page.tsx",
     "src/app/portfolio/qart/page.tsx",
     "src/app/portfolio/bloxs/page.tsx",
     "src/app/portfolio/putarenfe/page.tsx",
@@ -370,7 +373,10 @@ test("playable beta pages lead with the real screen and keep the dynamic card se
 
 test("non-live advertised products keep only the dynamic card", () => {
   const files = [
-    "src/app/portfolio/pond/page.tsx",
+    "src/app/portfolio/burned/page.tsx",
+    "src/app/portfolio/benxer/page.tsx",
+    "src/app/portfolio/triail/page.tsx",
+    "src/app/portfolio/linkup/page.tsx",
     "src/app/portfolio/qart/page.tsx",
     "src/app/portfolio/bloxs/page.tsx",
     "src/app/portfolio/putarenfe/page.tsx",

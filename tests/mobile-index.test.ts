@@ -68,6 +68,22 @@ test("the still kind sentence stays one compact line on a phone", () => {
   );
 });
 
+test("compact seats drop the resting tilt so small names stay legible", () => {
+  assert.match(field, /const restTilt = compact \? 0 : 1/);
+  assert.match(field, /placement\.rotateY \* restTilt/);
+  assert.match(field, /placement\.rotateX \* restTilt/);
+});
+
+test("the narrow card keeps its name clear of the open invitation", () => {
+  const narrow = css.match(/@media \(max-width: 760px\) \{[\s\S]*?\n\}/);
+  assert.ok(narrow, "the narrow media block exists");
+  assert.match(
+    narrow[0],
+    /\.plastic-float-no,\s*\n\s*\.plastic-float-open\s*\{\s*display:\s*none/,
+    "the absolute Open label would print across a narrow project's name",
+  );
+});
+
 test("a narrow card still names its project and opens it", () => {
   assert.match(field, /className="plastic-float-name">\{project\.name\}/);
   assert.match(field, /\{project\.category\}/);

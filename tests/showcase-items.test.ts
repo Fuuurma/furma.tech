@@ -30,8 +30,8 @@ function itemFor(id: string): ShowcaseItem {
   return item;
 }
 
-test("the showcase lists all six advertised products in HOME_PROJECTS order", () => {
-  assert.equal(SHOWCASE_ITEMS.length, 6);
+test("the showcase lists all nine advertised products in HOME_PROJECTS order", () => {
+  assert.equal(SHOWCASE_ITEMS.length, 9);
   assert.equal(SHOWCASE_ITEMS.length, HOME_PROJECTS.length);
   assert.deepEqual(
     SHOWCASE_ITEMS.map((item) => item.id),
@@ -74,7 +74,7 @@ test("the three filmed products keep slug, label, summary, mp4 and poster", () =
 
 test("non-film entries door to the case-page example with honest copy", () => {
   const doors = SHOWCASE_ITEMS.filter((item) => item.film === undefined);
-  assert.equal(doors.length, 3);
+  assert.equal(doors.length, 6);
   for (const item of doors) {
     const project = HOME_PROJECTS.find((p) => p.id === item.id);
     assert.ok(project, `no HOME_PROJECTS row for ${item.id}`);
@@ -88,13 +88,14 @@ test("non-film entries door to the case-page example with honest copy", () => {
   }
 });
 
-test("the pond door reuses the portfolio-examples action verb", () => {
-  const pond = itemFor("pond");
-  const catalogue = portfolioExampleFor("pond");
-  assert.ok(catalogue, "pond must have a portfolio-examples entry");
-  assert.ok(pond.example);
-  assert.equal(pond.example.action, catalogue.action);
-  assert.equal(pond.example.href, catalogue.href);
+test("every non-film door reuses the portfolio-examples action verb", () => {
+  for (const item of SHOWCASE_ITEMS.filter((entry) => entry.film === undefined)) {
+    const catalogue = portfolioExampleFor(item.id);
+    assert.ok(catalogue, `${item.id} must have a portfolio-examples entry`);
+    assert.ok(item.example);
+    assert.equal(item.example.action, catalogue.action);
+    assert.equal(item.example.href, catalogue.href);
+  }
 });
 
 test("no archived project appears in the showcase", () => {

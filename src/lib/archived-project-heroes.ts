@@ -2,12 +2,12 @@ import {
   AitlasHero,
   FinanceHubHero,
   GuideToursHero,
-  LinkUpHero,
   OneToManyHero,
   OpenGovernHero,
   PicksTrackerHero,
   RestauManagerHero,
 } from "@/components/heroes";
+import { PondHero } from "@/components/heroes/PondHero";
 import {
   PROJECT_HERO_MAP,
   type ProjectHeroVisual,
@@ -19,7 +19,7 @@ export const ARCHIVED_PROJECT_HERO_MAP: Record<string, ProjectHeroVisual> = {
   guidetours: GuideToursHero,
   financehub: FinanceHubHero,
   pickstracker: PicksTrackerHero,
-  linkup: LinkUpHero,
+  pond: PondHero,
   onetomany: OneToManyHero,
   opengovern: OpenGovernHero,
 };

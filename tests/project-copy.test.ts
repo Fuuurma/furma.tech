@@ -160,11 +160,11 @@ const tttDetail = readFileSync(
   "utf8",
 );
 
-test("the product-screen catalogue covers exactly the playable betas", () => {
-  const liveIds = HOME_PROJECTS.filter((p) => p.live)
-    .map((p) => p.id)
-    .sort();
-  assert.deepEqual(Object.keys(PRODUCT_SCREENS).sort(), liveIds);
+test("every advertised product shows a real screen, and nothing else does", () => {
+  assert.deepEqual(
+    Object.keys(PRODUCT_SCREENS).sort(),
+    HOME_PROJECTS.map((p) => p.id).sort(),
+  );
   for (const screen of Object.values(PRODUCT_SCREENS)) {
     assert.equal(screen.width, 1040);
     assert.equal(screen.height, 680);
@@ -255,6 +255,11 @@ test("QArt detail states the not-public state like its in-dev siblings", () => {
   assert.match(qartDetail, /not public yet/i);
 });
 
+test("QArt metadata names the studio, not a shipped generator", () => {
+  assert.doesNotMatch(qartDetail, /AI QR Code Generator/);
+  assert.match(qartDetail, /QArt — QR Studio/);
+});
+
 test("QArt copy frames scannability and brand fit as the bar being built", () => {
   assert.match(qartDetail, /quality bar/i);
 });
@@ -277,25 +282,37 @@ test("Renfe metadata description carries a real apostrophe, not an entity", () =
 });
 
 const EXPECTED_HOME_DESCRIPTIONS: Record<string, string> = {
-  pond:
-    "Capture-first library and planner being built around one loop: save it now, keep it readable, and give it a day when the time comes.",
+  burned:
+    "See your whole year with AI in one place. Burned reads the logs of the AI tools on your own computer and turns them into a story, a card and a short reel. Nothing is uploaded.",
+  benxer:
+    "Which AI model is best for what you do? One index built from published benchmark results, with every source shown, that you can reweigh around what matters to you.",
+  triail:
+    "Find out which AI gets your questions right. Write a question that matters in your work, test the setups you already use, and grade the answers side by side.",
   qart:
-    "AI-generated QR code art being built with one acceptance test: the code stays machine-readable while the visual treatment carries the brand.",
+    "QR codes drawn into a picture and scanned in the browser before you download them, so the art never costs you the scan. Links you can change after print are being built.",
   bloxs:
-    "A prototype component library built the other way round: each piece is studied from a named source, rebuilt from scratch, and keeps its provenance.",
+    "A React component library you copy into your project and own, including the parts agent interfaces need: prompts, approvals, traces and review.",
+  linkup:
+    "Talk to a stranger or a small group by text, voice or video without a public profile. Temporary names, consent before any camera or microphone, and an easy way out.",
   putarenfe:
-    "A civic dashboard in development for measuring Renfe service from open feeds — cancellations, delays and the routes that quietly stop running.",
+    "How late Renfe trains really run, measured from official data: delays, cancellations, public money and safety, each figure with its source.",
 };
 
 const EXPECTED_V2_NOTES: Record<string, string> = {
-  pond:
-    "Capture-first library and planner — being built so saved things can be read later and given a day.",
+  burned:
+    "Your year with AI in one place, read from the logs on your own computer. Nothing is uploaded.",
+  benxer:
+    "AI models ranked from published benchmark results, with an index you can reweigh around your own work.",
+  triail:
+    "Write the questions you need answered correctly, test the setups you already use, and grade the answers.",
   qart:
-    "AI-generated QR art — being built with scannability as the acceptance test.",
+    "QR codes drawn into a picture and scanned in the browser before you download them.",
   bloxs:
-    "Prototype component library — rebuilt from named sources, with provenance kept beside each piece.",
+    "React components you copy into your project and own, including the parts agent interfaces need.",
+  linkup:
+    "Talk to someone new by text, voice or video, with temporary names and consent before any camera.",
   putarenfe:
-    "Civic dashboard in development for measuring Renfe service from open feeds.",
+    "How late Renfe trains really run, measured from official data, each figure with its source.",
 };
 
 for (const [id, expected] of Object.entries(EXPECTED_HOME_DESCRIPTIONS)) {
