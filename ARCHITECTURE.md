@@ -18,8 +18,11 @@ the visual contract.
 - `src/lib/` — `server-actions.ts` (contact truthfulness contract:
   validate, rate-limit, success only on provider receipt — never fabricated),
   `contact-provider.ts`, `contact-idempotency.ts` (deterministic send key),
-  `rate-limit.ts` (in-memory sliding window, fails
-  closed; single-instance exact, shared store needed across replicas),
+  `rate-limit.ts` (in-memory sliding window, fails closed; the
+  local and outside-the-Worker path), `worker-rate-limit.ts` (in the
+  deployed Worker the two contact throttles run through Cloudflare
+  `ratelimits` bindings — approximate and per-location, not a strict
+  global limit; a missing binding inside the Worker fails closed),
   `schemas.ts` (Zod), `metadata.ts`, `home-projects.ts`, `v2-projects.ts`,
   `halftone.ts` (the house screen: the ordered threshold, the ink ceiling,
   the measured dot radii and glyph ladder, the reserve model),

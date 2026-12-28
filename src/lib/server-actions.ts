@@ -17,6 +17,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { contactFormSchema, validateForm } from "./schemas";
 import { checkScopedRateLimit } from "./rate-limit";
+import { checkWorkerRateLimitBindings } from "./worker-rate-limit";
 import {
   resolveContactProvider,
   submitToProvider,
@@ -121,14 +122,20 @@ export async function submitContactForm(
     return { success: false, error: "Please check the form and try again." };
   }
 
-  const scope = checkScopedRateLimit(
-    contactScopes(
-      "contact",
-      rateLimitIdentifier(formData),
-      await callerScope(),
-    ),
+  const scopes = contactScopes(
+    "contact",
+    rateLimitIdentifier(formData),
+    await callerScope(),
   );
-  if (!scope.allowed) {
+  const [emailEntry, callerEntry] = scopes;
+  const gate = await checkWorkerRateLimitBindings([
+    { name: "CONTACT_CALLER_RATE_LIMITER", key: callerEntry.key },
+    { name: "CONTACT_EMAIL_RATE_LIMITER", key: emailEntry.key },
+  ]);
+  const rateLimited =
+    gate === "denied" ||
+    (gate === "fallback" && !checkScopedRateLimit(scopes).allowed);
+  if (rateLimited) {
     return { success: false, error: RATE_LIMIT_MESSAGE };
   }
 

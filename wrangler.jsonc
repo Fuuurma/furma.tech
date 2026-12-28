@@ -5,6 +5,24 @@
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": true,
+  "ratelimits": [
+    {
+      "name": "CONTACT_EMAIL_RATE_LIMITER",
+      "namespace_id": "9102601",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    },
+    {
+      "name": "CONTACT_CALLER_RATE_LIMITER",
+      "namespace_id": "9102602",
+      "simple": {
+        "limit": 15,
+        "period": 60
+      }
+    }
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

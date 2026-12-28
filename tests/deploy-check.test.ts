@@ -169,6 +169,24 @@ test("the Worker deployment contract is the furma-tech workers.dev service", () 
   assert.ok(wrangler.compatibility_flags.includes("nodejs_compat"));
 });
 
+test("the Worker declares exactly the two contact rate-limit bindings", () => {
+  const wrangler = JSON.parse(
+    readFileSync(join(ROOT, "wrangler.jsonc"), "utf8"),
+  );
+  assert.deepEqual(wrangler.ratelimits, [
+    {
+      name: "CONTACT_EMAIL_RATE_LIMITER",
+      namespace_id: "9102601",
+      simple: { limit: 5, period: 60 },
+    },
+    {
+      name: "CONTACT_CALLER_RATE_LIMITER",
+      namespace_id: "9102602",
+      simple: { limit: 15, period: 60 },
+    },
+  ]);
+});
+
 test("deploy commands, dependencies, ignores and build approvals are wired", () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   assert.equal(pkg.scripts["deploy:check"], "node scripts/deploy-check.mjs");

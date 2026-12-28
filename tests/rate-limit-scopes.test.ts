@@ -30,8 +30,47 @@ import {
   __resetRateLimiterForTests,
 } from "../src/lib/rate-limit.ts";
 import * as rateLimiter from "../src/lib/rate-limit.ts";
+import {
+  checkWorkerRateLimitBindings,
+  resolveWorkerRateLimitBinding,
+  workerRateLimitAllows,
+} from "../src/lib/worker-rate-limit.ts";
 
 test.beforeEach(() => __resetRateLimiterForTests());
+
+test.afterEach(() => removeWorkerEnv());
+
+const CF_CONTEXT = Symbol.for("__cloudflare-context__");
+
+function installWorkerEnv(env: Record<string, unknown>): void {
+  (globalThis as unknown as Record<symbol, unknown>)[CF_CONTEXT] = {
+    env,
+    cf: undefined,
+    ctx: {},
+  };
+}
+
+function removeWorkerEnv(): void {
+  delete (globalThis as unknown as Record<symbol, unknown>)[CF_CONTEXT];
+}
+
+function recordingBinding(
+  events: string[],
+  name: string,
+  success = true,
+) {
+  return {
+    async limit({ key }: { key: string }) {
+      events.push(`${name} ${key}`);
+      return { success };
+    },
+  };
+}
+
+const CONTACT_CHECKS = [
+  { name: "CONTACT_CALLER_RATE_LIMITER", key: "contact:caller:203.0.113.7" },
+  { name: "CONTACT_EMAIL_RATE_LIMITER", key: "contact:visitor@x.test" },
+] as const;
 
 const bucketCount = (): number =>
   rateLimiter.__rateLimiterBucketCountForTests?.() ?? Number.POSITIVE_INFINITY;
@@ -177,4 +216,123 @@ test("both actions scope the contact and caller keys together", () => {
   assert.match(source, /checkScopedRateLimit\(/);
   assert.match(source, /\$\{channel\}:\$\{email/);
   assert.match(source, /\$\{channel\}:caller:\$\{caller\}/);
+});
+
+test("the Worker gate is consulted caller-first and passes the scope keys through", async () => {
+  const events: string[] = [];
+  installWorkerEnv({
+    CONTACT_CALLER_RATE_LIMITER: recordingBinding(events, "caller"),
+    CONTACT_EMAIL_RATE_LIMITER: recordingBinding(events, "email"),
+  });
+  const verdict = await checkWorkerRateLimitBindings(CONTACT_CHECKS);
+  assert.equal(verdict, "allowed");
+  assert.deepEqual(events, [
+    "caller contact:caller:203.0.113.7",
+    "email contact:visitor@x.test",
+  ]);
+});
+
+test("a denied caller binding short-circuits before the email binding", async () => {
+  const events: string[] = [];
+  installWorkerEnv({
+    CONTACT_CALLER_RATE_LIMITER: recordingBinding(events, "caller", false),
+    CONTACT_EMAIL_RATE_LIMITER: recordingBinding(events, "email"),
+  });
+  const verdict = await checkWorkerRateLimitBindings(CONTACT_CHECKS);
+  assert.equal(verdict, "denied");
+  assert.deepEqual(events, ["caller contact:caller:203.0.113.7"]);
+});
+
+test("a throwing binding call denies rather than silently allowing", async () => {
+  const events: string[] = [];
+  installWorkerEnv({
+    CONTACT_CALLER_RATE_LIMITER: {
+      async limit(): Promise<{ success: boolean }> {
+        throw new Error("binding unavailable");
+      },
+    },
+    CONTACT_EMAIL_RATE_LIMITER: recordingBinding(events, "email"),
+  });
+  const verdict = await checkWorkerRateLimitBindings(CONTACT_CHECKS);
+  assert.equal(verdict, "denied");
+  assert.deepEqual(events, []);
+  const throwing = {
+    async limit(): Promise<{ success: boolean }> {
+      throw new Error("binding unavailable");
+    },
+  };
+  assert.equal(await workerRateLimitAllows(throwing, "k"), false);
+});
+
+test("a missing contact binding inside the Worker context fails closed", async () => {
+  const events: string[] = [];
+  installWorkerEnv({
+    CONTACT_CALLER_RATE_LIMITER: recordingBinding(events, "caller"),
+    CONTACT_EMAIL_RATE_LIMITER: "not-a-binding",
+  });
+  const verdict = await checkWorkerRateLimitBindings(CONTACT_CHECKS);
+  assert.equal(verdict, "denied");
+  assert.deepEqual(events, []);
+});
+
+test("with no Cloudflare context the gate falls back to the in-memory limiter", async () => {
+  removeWorkerEnv();
+  const verdict = await checkWorkerRateLimitBindings(CONTACT_CHECKS);
+  assert.equal(verdict, "fallback");
+});
+
+test("resolveWorkerRateLimitBinding distinguishes the three states", async () => {
+  removeWorkerEnv();
+  assert.deepEqual(await resolveWorkerRateLimitBinding("CONTACT_EMAIL_RATE_LIMITER"), {
+    kind: "outside-worker",
+  });
+
+  installWorkerEnv({});
+  try {
+    assert.deepEqual(
+      await resolveWorkerRateLimitBinding("CONTACT_EMAIL_RATE_LIMITER"),
+      { kind: "missing" },
+    );
+    assert.deepEqual(await resolveWorkerRateLimitBinding("UNRELATED"), {
+      kind: "missing",
+    });
+  } finally {
+    removeWorkerEnv();
+  }
+
+  const binding = {
+    async limit({ key }: { key: string }) {
+      return { success: key === "ok" };
+    },
+  };
+  installWorkerEnv({ CONTACT_EMAIL_RATE_LIMITER: binding });
+  try {
+    const resolution = await resolveWorkerRateLimitBinding(
+      "CONTACT_EMAIL_RATE_LIMITER",
+    );
+    assert.equal(resolution.kind, "bound");
+    if (resolution.kind === "bound") {
+      assert.equal(await workerRateLimitAllows(resolution.binding, "ok"), true);
+      assert.equal(await workerRateLimitAllows(resolution.binding, "no"), false);
+    }
+  } finally {
+    removeWorkerEnv();
+  }
+});
+
+test("server-actions wires the caller binding before the email binding", () => {
+  const source = readFileSync(
+    join(fileURLToPath(new URL(".", import.meta.url)), "../src/lib/server-actions.ts"),
+    "utf8",
+  );
+  const gateIdx = source.indexOf("checkWorkerRateLimitBindings(");
+  const callerIdx = source.indexOf('"CONTACT_CALLER_RATE_LIMITER"');
+  const emailIdx = source.indexOf('"CONTACT_EMAIL_RATE_LIMITER"');
+  assert.ok(gateIdx >= 0, "server-actions must call checkWorkerRateLimitBindings");
+  assert.ok(callerIdx > gateIdx, "the caller binding must be named in the gate call");
+  assert.ok(emailIdx > callerIdx, "the email binding must follow the caller binding");
+  assert.ok(
+    source.indexOf("checkScopedRateLimit(scopes)") > gateIdx,
+    "the in-memory limiter must remain the fallback after the gate",
+  );
 });
