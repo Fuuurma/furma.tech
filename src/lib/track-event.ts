@@ -131,7 +131,6 @@ export const TRACKED_EVENTS: Record<string, readonly string[]> = {
   byo_piece_checked: ["product", "verdict"],
   byo_qart_text_checked: ["product", "version"],
   byo_times_checked: ["product", "kind", "verdict"],
-  commission_brief_used: ["interest"],
   contact_form_submit: ["interest", "hasTried", "hasBrief", "hasShortlist"],
   contact_letter_seeded: ["interest", "hasTried", "hasBrief", "hasShortlist"],
   fit_try_inline_open: ["product"],

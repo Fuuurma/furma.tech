@@ -1,207 +1,125 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { registerHooks } from "node:module";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+const read = (path: string) =>
+  readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
 
-const { placeCommissionBrief } = await import(
-  "../src/lib/commission-brief-placement.ts"
-);
-
-function read(relative: string): string {
-  return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
-}
-
-function between(source: string, start: string, end: string): string {
-  const from = source.indexOf(start);
-  assert.ok(from >= 0, `expected to find ${start}`);
-  const to = source.indexOf(end, from + start.length);
-  assert.ok(to > from, `expected to find ${end} after ${start}`);
-  return source.slice(from, to);
-}
-
-const multiParagraphBrief = [
-  "I am making a planning tool for a small studio.",
-  "",
-  "Closest proof I looked at: Pond — capture a note (/portfolio/pond)",
-  "Timing on my side: next month",
-].join("\n");
-
-test("a blank message becomes the brief", () => {
-  for (const message of ["", "   \n\t  "]) {
-    assert.deepEqual(placeCommissionBrief(message, multiParagraphBrief, null), {
-      message: multiParagraphBrief,
-      outcome: "placed",
-    });
-  }
-});
-
-test("a previous brief is replaced in place without losing the letter around it", () => {
-  const previous = [
-    "First version of the brief.",
-    "",
-    "It has several paragraphs.",
-  ].join("\n");
-  const next = "Replacement brief with a literal $& sign.\n\nSecond paragraph.";
-  const message = `My own opening.\n\n${previous}\n\nMy own closing with a literal $& sign.`;
-  assert.deepEqual(placeCommissionBrief(message, next, previous), {
-    message: `My own opening.\n\n${next}\n\nMy own closing with a literal $& sign.`,
-    outcome: "replaced",
-  });
-});
-
-test("replacing a previous brief with the same text leaves the letter unchanged", () => {
-  const message = `A sentence I typed.\n\n${multiParagraphBrief}\n\nA second sentence.`;
-  assert.deepEqual(
-    placeCommissionBrief(message, multiParagraphBrief, multiParagraphBrief),
-    { message, outcome: "unchanged" },
+test("commission-brief-placement lib is deleted", () => {
+  assert.equal(
+    existsSync(
+      fileURLToPath(
+        new URL("../src/lib/commission-brief-placement.ts", import.meta.url),
+      ),
+    ),
+    false,
   );
 });
 
-test("a repeated previous brief is ambiguous, so both copies stay and the new brief appends", () => {
-  const previous = "Brief copy that appears twice.";
-  const next = "The edited brief.";
-  const message = `${previous}\n\nMy middle paragraph.\n\n${previous}`;
-  assert.deepEqual(placeCommissionBrief(message, next, previous), {
-    message: `${message}\n\n${next}`,
-    outcome: "placed",
-  });
-});
-
-test("an edited previous brief counts as the visitor's words and stays", () => {
-  const previous = "Original brief wording.";
-  const edited = "Original brief wording, edited by me.";
-  const next = "A replacement brief.";
-  const message = `My opening.\n\n${edited}\n\nMy closing.`;
-  assert.deepEqual(placeCommissionBrief(message, next, previous), {
-    message: `${message}\n\n${next}`,
-    outcome: "placed",
-  });
-});
-
-test("a carried shortlist remains untouched when the brief is appended", () => {
-  const shortlist = [
-    "Products I picked from the Furma.tech portfolio:",
-    "- Pond (In Development): capture a note — /portfolio/pond",
-    "- QArt (In Development): scan-check a code — /portfolio/qart",
-  ].join("\n");
-  const message = `I typed this first.\n\n${shortlist}`;
-  assert.deepEqual(placeCommissionBrief(message, multiParagraphBrief, null), {
-    message: `${message}\n\n${multiParagraphBrief}`,
-    outcome: "placed",
-  });
-});
-
-test("append results of exactly 2000 characters fit and 2001 characters overflow", () => {
-  const message = "x".repeat(1000);
-  const fitting = "y".repeat(998);
-  const placed = placeCommissionBrief(message, fitting, null);
-  assert.equal(placed.outcome, "placed");
-  assert.equal(placed.message.length, 2000);
-  assert.equal(placed.message, `${message}\n\n${fitting}`);
-
-  const tooLong = "y".repeat(999);
-  assert.deepEqual(placeCommissionBrief(message, tooLong, null), {
-    message,
-    outcome: "overflow",
-  });
-});
-
-test("replacement overflow returns the original letter untouched", () => {
-  const previous = "short brief";
-  const message = `typed\n\n${previous}\n\nmore`;
-  const tooLong = "z".repeat(2000);
-  assert.deepEqual(placeCommissionBrief(message, tooLong, previous), {
-    message,
-    outcome: "overflow",
-  });
-});
-
-test("blank brief text leaves the original message unchanged", () => {
-  for (const text of ["", "  \n\t "]) {
-    assert.deepEqual(placeCommissionBrief("Already typed.", text, null), {
-      message: "Already typed.",
-      outcome: "unchanged",
-    });
-    assert.deepEqual(placeCommissionBrief("", text, null), {
-      message: "",
-      outcome: "unchanged",
-    });
-  }
-});
-
-test("PlasticHome carries no commission brief wiring", () => {
-  const source = read("../src/components/home/PlasticHome.tsx");
-  assert.doesNotMatch(
-    source,
-    /CommissionBrief|placeCommissionBrief|placedBriefText|handleUseBrief/,
+test("CommissionBrief component is deleted", () => {
+  assert.equal(
+    existsSync(
+      fileURLToPath(
+        new URL("../src/components/home/CommissionBrief.tsx", import.meta.url),
+      ),
+    ),
+    false,
   );
 });
 
-test("CommissionBrief uses the returned outcome for tracking and blank previews do nothing", () => {
-  const source = read("../src/components/home/CommissionBrief.tsx");
-  assert.match(
-    source,
-    /import type \{ CommissionBriefPlacementOutcome \} from "@\/lib\/commission-brief-placement"/,
-  );
-  assert.match(
-    source,
-    /onUseBrief: \(text: string, interest: ContactInterest\) => CommissionBriefPlacementOutcome/,
-  );
-
-  const handleUse = between(source, "function handleUse()", "const useTopicLabel");
-  assert.match(handleUse, /previewText\.trim\(\) === ""/);
-  assert.match(handleUse, /const outcome = onUseBrief\(previewText, composed\.interest\)/);
-  assert.match(handleUse, /outcome === "placed" \|\| outcome === "replaced"/);
-  assert.match(handleUse, /trackEvent\("commission_brief_used", \{ interest: composed\.interest \}\)/);
-  assert.match(handleUse, /setUseResult\(\{ outcome, interest: composed\.interest \}\)/);
-
-  const blankGuard = handleUse.indexOf('previewText.trim() === ""');
-  const callback = handleUse.indexOf("onUseBrief(previewText, composed.interest)");
-  assert.ok(blankGuard >= 0 && callback > blankGuard, "the blank-preview guard must precede the callback");
-  const tracking = handleUse.indexOf('trackEvent("commission_brief_used"');
-  assert.ok(tracking > callback, "tracking must wait for the outcome");
+test("PlasticHome no longer imports or calls the brief placement seam", () => {
+  const source = read("src/components/home/PlasticHome.tsx");
+  assert.doesNotMatch(source, /commission-brief-placement/);
+  assert.doesNotMatch(source, /placeCommissionBrief/);
+  assert.doesNotMatch(source, /placedBriefText/);
+  assert.doesNotMatch(source, /handleUseBrief/);
+  assert.doesNotMatch(source, /CommissionBrief/);
 });
 
-test("CommissionBrief reports each placement outcome and start over clears it", () => {
-  const source = read("../src/components/home/CommissionBrief.tsx");
-  for (const sentence of [
-    "Your brief is in the letter — edit it freely before sending.",
-    "Your brief is updated in the letter — edit it freely before sending.",
-    "This brief is already in your letter.",
-    "There isn't room for this brief in a 2000-character letter. Make space, then add it again.",
-  ]) {
-    assert.ok(source.includes(sentence), `missing status copy: ${sentence}`);
-  }
-  assert.match(source, /role="status"/);
-  assert.match(source, /aria-live="polite"/);
-  assert.match(source, /useResult\.outcome !== "overflow"/);
-  assert.match(source, /Topic: \$\{useTopicLabel\}\./);
-
-  const startOver = between(
-    source,
-    "function handleStartOver()",
-    "function handleExcerptGoal",
-  );
-  assert.match(startOver, /setUseResult\(null\)/);
+test("PlasticHome keeps the contact draft editable without the placement seam", () => {
+  const source = read("src/components/home/PlasticHome.tsx");
+  assert.match(source, /id="contact-message"/);
+  assert.match(source, /name="message"/);
+  assert.match(source, /value=\{letter\.message\}/);
+  assert.match(source, /onChange=\{\(e\) => onFieldChange\("message", e\.target\.value\)\}/);
+  assert.match(source, /updateContactLetter/);
 });
 
-test("the contact letter still renders in the non-sent branch without a brief", () => {
-  const source = read("../src/components/home/PlasticHome.tsx");
-  assert.doesNotMatch(source, /<CommissionBrief/);
+test("track-event no longer references commission brief placement outcomes", () => {
+  const source = read("src/lib/track-event.ts");
+  assert.doesNotMatch(source, /commission_brief_used/);
+  assert.doesNotMatch(source, /CommissionBrief/);
+});
+
+test("contact letter form still sits in the non-sent branch", () => {
+  const source = read("src/components/home/PlasticHome.tsx");
   const sentIndex = source.indexOf('status === "sent"');
   const formIndex = source.indexOf("<form", sentIndex);
-  assert.ok(sentIndex >= 0 && formIndex > sentIndex, "the contact form must sit in the non-sent branch");
+  assert.ok(sentIndex >= 0);
+  assert.ok(formIndex > sentIndex);
+});
+
+test("contact draft store and contact link remain the live letter path", () => {
+  const home = read("src/components/home/PlasticHome.tsx");
+  assert.match(home, /readContactDraft/);
+  assert.match(home, /writeContactDraft/);
+  assert.match(home, /clearContactDraft/);
+  assert.match(home, /contactDraftMailto/);
+});
+
+test("contact letter still carries interest and tried context without brief state", () => {
+  const source = read("src/components/home/PlasticHome.tsx");
+  assert.match(source, /ContactTopic/);
+  assert.match(source, /interest=/);
+  assert.match(source, /triedLine/);
+  assert.match(source, /contactLetterDraft/);
+});
+
+test("PlasticHome does not render a brief status copy block", () => {
+  const source = read("src/components/home/PlasticHome.tsx");
+  assert.doesNotMatch(source, /Your brief is in the letter/);
+  assert.doesNotMatch(source, /This brief is already in your letter/);
+  assert.doesNotMatch(source, /There isn't room for this brief/);
+});
+
+test("no source file imports the placement seam", () => {
+  const files = [
+    "src/components/home/PlasticHome.tsx",
+    "src/lib/track-event.ts",
+  ];
+  for (const file of files) {
+    const source = read(file);
+    assert.doesNotMatch(source, /commission-brief-placement/);
+    assert.doesNotMatch(source, /CommissionBriefPlacement/);
+  }
+});
+
+test("contact topic choice remains present in the letter form", () => {
+  const source = read("src/components/home/PlasticHome.tsx");
+  assert.match(source, /<ContactTopic/);
+  assert.match(source, /interest=\{interest\}/);
+  assert.match(source, /onInterestChange=\{onInterestChange\}/);
+});
+
+test("contact message field remains the editable letter without the brief stack", () => {
+  const source = read("src/components/home/PlasticHome.tsx");
+  assert.match(source, /id="contact-message"/);
+  assert.match(source, /name="message"/);
+  assert.doesNotMatch(source, /commission-brief/);
+});
+
+test("contact form still submits through the real send action without a brief composer", () => {
+  const source = read("src/components/home/PlasticHome.tsx");
+  assert.match(source, /submitContactForm/);
+  assert.match(source, /trackEvent\("contact_form_submit"/);
+  assert.doesNotMatch(source, /CommissionBrief/);
+  assert.doesNotMatch(source, /composeCommissionBrief/);
+});
+
+test("contact success state still clears the draft without the brief stack", () => {
+  const source = read("src/components/home/PlasticHome.tsx");
+  assert.match(source, /clearContactDraft\(\)/);
+  assert.match(source, /setStatus\("sent"\)/);
+  assert.doesNotMatch(source, /placedBriefText/);
 });
