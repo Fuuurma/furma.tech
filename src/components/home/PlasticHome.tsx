@@ -5,6 +5,7 @@
 // outcomes hand focus to the field, alert or sent panel, and scroll lock.
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 
 import { submitContactForm } from "@/lib/server-actions";
@@ -62,7 +63,6 @@ import { HOME_RESET_EVENT } from "@/components/home/PlasticBrandLink";
 import { SectionReelBar } from "@/components/home/SectionReelBar";
 import { StudioChrome } from "@/components/studio/StudioChrome";
 import ThemeToggle from "@/components/ThemeToggle";
-import { StudioWaterFooter } from "@/components/studio/StudioWaterFooter";
 import { ScrollProgress } from "@/components/home/ScrollProgress";
 import { ContactTopic } from "@/components/home/ContactTopic";
 import {
@@ -76,14 +76,31 @@ import { PlasticProjectSlide } from "@/components/home/PlasticProjectSlide";
 import { PROJECT_HERO_MAP } from "@/lib/project-heroes";
 import { SlideReveal } from "@/components/motion/SlideReveal";
 import { SplitReveal } from "@/components/motion/SplitReveal";
-import { DitherWave } from "@/components/dither-wave-tw";
-import { FloatingProjectCards } from "@/components/home/FloatingProjectCards";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 import {
   useSmoothSectionScroll,
   type GoToOptions,
 } from "@/components/home/useSmoothSectionScroll";
 import { cn } from "@/lib/utils";
+
+const DitherWave = dynamic(
+  () => import("@/components/dither-wave-tw").then((mod) => mod.DitherWave),
+  { ssr: false },
+);
+const FloatingProjectCards = dynamic(
+  () =>
+    import("@/components/home/FloatingProjectCards").then(
+      (mod) => mod.FloatingProjectCards,
+    ),
+  { ssr: false },
+);
+const StudioWaterFooter = dynamic(
+  () =>
+    import("@/components/studio/StudioWaterFooter").then(
+      (mod) => mod.StudioWaterFooter,
+    ),
+  { ssr: false },
+);
 
 const SECTIONS = [
   { id: "hero", type: "hero" as const },

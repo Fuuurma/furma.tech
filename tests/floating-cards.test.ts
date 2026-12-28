@@ -107,3 +107,26 @@ test("the panel mounts the field behind the title", () => {
   assert.ok(heading > index, "the title comes after the field in the panel");
   assert.match(home, /<FloatingProjectCards\s+projects=\{HOME_PROJECTS\}\s+isActive=\{isActive\}/);
 });
+
+test("the decorative layers are dynamic chunks, not static imports", () => {
+  const layers = [
+    ["DitherWave", "@/components/dither-wave-tw"],
+    ["FloatingProjectCards", "@/components/home/FloatingProjectCards"],
+    ["StudioWaterFooter", "@/components/studio/StudioWaterFooter"],
+  ] as const;
+  assert.match(home, /import dynamic from "next\/dynamic"/);
+  for (const [name, specifier] of layers) {
+    assert.doesNotMatch(
+      home,
+      new RegExp(`\\bimport\\s+(?!type\\b)[^;]*?["']${specifier}["']`),
+      `${name} must not ride the home bundle as a static import`,
+    );
+    assert.match(
+      home,
+      new RegExp(
+        `const ${name} = dynamic\\([\\s\\S]*?import\\(["']${specifier}["']\\)[\\s\\S]*?ssr:\\s*false`,
+      ),
+      `${name} must render on the client after its chunk loads`,
+    );
+  }
+});
