@@ -158,7 +158,7 @@ test("the Worker deployment contract is the furma-tech workers.dev service", () 
     readFileSync(join(ROOT, "wrangler.jsonc"), "utf8"),
   );
   assert.equal(wrangler.name, "furma-tech");
-  assert.equal(wrangler.main, ".open-next/worker.js");
+  assert.equal(wrangler.main, "./src/worker.mjs");
   assert.equal(wrangler.workers_dev, true);
   assert.equal(wrangler.route, undefined);
   assert.equal(wrangler.routes, undefined);
