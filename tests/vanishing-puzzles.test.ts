@@ -144,23 +144,6 @@ test("every puzzle punishes classic intuition: a mirage line breaks on eviction"
   }
 });
 
-test("the case page mounts the trainer inside the example section", () => {
-  const page = read("../src/app/portfolio/tic-tac-toe-disappear/page.tsx");
-  assert.match(
-    page,
-    /import \{ VanishingPuzzles \} from "@\/components\/portfolio\/VanishingPuzzles";/,
-  );
-  assert.match(page, /<VanishingPuzzles \/>/);
-  const turnIdx = page.indexOf("<VanishingTurn />");
-  const puzzlesIdx = page.indexOf("<VanishingPuzzles />");
-  const gameIdx = page.indexOf("<VanishingGame />");
-  assert.ok(turnIdx >= 0, "VanishingTurn must stay mounted");
-  assert.ok(puzzlesIdx > turnIdx, "VanishingPuzzles mounts below VanishingTurn");
-  assert.ok(gameIdx > puzzlesIdx, "VanishingPuzzles mounts above VanishingGame");
-  const exampleIdx = page.indexOf('id="example"');
-  assert.ok(exampleIdx >= 0 && exampleIdx < puzzlesIdx);
-});
-
 test("the trainer component is a client module wired to the puzzle engine", () => {
   const component = read("../src/components/portfolio/VanishingPuzzles.tsx");
   assert.match(component, /"use client";/);

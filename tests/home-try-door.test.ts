@@ -186,47 +186,47 @@ const EXPECTED_TRY_DOORS = [
   {
     id: "tic-tac-toe",
     href: "/portfolio/tic-tac-toe-disappear#example",
-    action: "choose the fourth move",
+    action: "make the fourth move",
   },
   {
     id: "gambit-deck",
     href: "/portfolio/gambit-deck#example",
-    action: "draw a card",
+    action: "play a card",
   },
   {
     id: "burned",
     href: "/portfolio/burned#example",
-    action: "see what stays private",
+    action: "burn a word",
   },
   {
     id: "benxer",
     href: "/portfolio/benxer#example",
-    action: "weigh the benchmarks",
+    action: "choose what matters",
   },
   {
     id: "triail",
     href: "/portfolio/triail#example",
-    action: "grade two answers",
+    action: "pick the right answer",
   },
   {
     id: "qart",
     href: "/portfolio/qart#example",
-    action: "check a print size",
+    action: "scan a painting",
   },
   {
     id: "bloxs",
     href: "/portfolio/bloxs#example",
-    action: "inspect a provenance record",
+    action: "approve a change",
   },
   {
     id: "linkup",
     href: "/portfolio/linkup#example",
-    action: "check the consent gate",
+    action: "meet a stranger",
   },
   {
     id: "putarenfe",
     href: "/portfolio/putarenfe#example",
-    action: "check a delay",
+    action: "send a train",
   },
 ] as const;
 

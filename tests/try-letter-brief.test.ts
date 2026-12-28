@@ -267,7 +267,7 @@ test("edits before, after and inside move or retire the tracked span", () => {
   const afterEdit = `Before.\n\n${brief}\n\nMuch longer after.`;
   assert.deepEqual(briefSpanAfterEdit(prior, afterEdit, span), span);
 
-  const insideEdit = prior.replace("see what stays private", "inspect my private payload");
+  const insideEdit = prior.replace("burn a word", "inspect my private payload");
   assert.equal(briefSpanAfterEdit(prior, insideEdit, span), null);
   assert.equal(briefSpanInMessage(insideEdit, brief), null);
 

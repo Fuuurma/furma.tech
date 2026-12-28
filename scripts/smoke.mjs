@@ -57,7 +57,7 @@ function must(condition, message) {
  * honest list; only each page's heading string lives here.
  */
 const CATALOGUE_HEADINGS = {
-  "/portfolio/tic-tac-toe-disappear": "Tic-Tac-Toe Disappear",
+  "/portfolio/tic-tac-toe-disappear": "Tic-Tac-Toe",
   "/portfolio/gambit-deck": "Gambit Deck",
   "/portfolio/burned": "Burned",
   "/portfolio/benxer": "Benxer",
@@ -112,7 +112,9 @@ for (const route of REQUIRED_ROUTES) {
     // elsewhere. Strict routes pin the h1's accessible name itself.
     if (route.strictHeading) {
       must(
-        new RegExp(`<h1[^>]*aria-label="${headingPattern(route.heading)}"`).test(text),
+        new RegExp(
+          `<h1[^>]*(?:aria-label="${headingPattern(route.heading)}"|>${headingPattern(route.heading)}</h1>)`,
+        ).test(text),
         `${route.path} missing h1 heading "${route.heading}"`,
       );
     } else {

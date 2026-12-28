@@ -222,21 +222,6 @@ test("the lib and component use no randomness, storage or network", () => {
   assert.match(lib, /export function drawCard\(/);
 });
 
-test("the case page mounts the exercise without changing the live door or CTA", () => {
-  const page = read("../src/app/portfolio/gambit-deck/page.tsx");
-  assert.match(
-    page,
-    /import \{ GambitTurn \} from "@\/components\/portfolio\/GambitTurn";/,
-  );
-  assert.equal(page.match(/<GambitTurn \/>/g)?.length, 1);
-  assert.match(page, /<ProjectSection id="example" className="scroll-mt-24">/);
-  assert.match(page, /not the live game/);
-  assert.match(page, /liveUrlFor\("gambit-deck"\)/);
-  assert.match(page, /Play it — beta/);
-  assert.match(page, /primaryLabel="Play Gambit Deck"/);
-  assert.match(page, /title="Take a hand"/);
-});
-
 test("the component wires the pure transitions behind hydration-gated buttons", () => {
   const component = read("../src/components/portfolio/GambitTurn.tsx");
   assert.match(component, /from "@\/lib\/gambit-turn"/);
@@ -357,4 +342,3 @@ test("the hydrated ended view announces the played from-to move in the status li
   assert.match(markup, /Reset the Gambit example/);
   assert.equal(markup.match(/<button/g)?.length ?? 0, 2);
 });
-

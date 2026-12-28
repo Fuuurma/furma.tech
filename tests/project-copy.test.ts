@@ -20,11 +20,6 @@ import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
 const indexNote = V2_PROJECTS.find((p) => p.id === "tic-tac-toe")?.note ?? "";
 const homeDescription =
   HOME_PROJECTS.find((p) => p.id === "tic-tac-toe")?.description ?? "";
-const detailPage = readFileSync(
-  new URL("../src/app/portfolio/tic-tac-toe-disappear/page.tsx", import.meta.url),
-  "utf8",
-);
-
 test("index note states the 3-piece rule", () => {
   assert.match(indexNote, /3 pieces?/i);
   assert.doesNotMatch(indexNote, /vanish(es)? after each turn/i);
@@ -33,22 +28,6 @@ test("index note states the 3-piece rule", () => {
 test("home card description states the 3-piece rule", () => {
   assert.match(homeDescription, /3-piece/i);
   assert.doesNotMatch(homeDescription, /vanish after each turn/i);
-});
-
-test("Detail hero states the 3-piece rule, not turn-based vanishing", () => {
-  assert.doesNotMatch(detailPage, /vanish after a set number of turns/i);
-  assert.match(detailPage, /three pieces each/i);
-  assert.match(detailPage, /place a fourth and your oldest one vanishes/i);
-});
-
-test("detail CTA matches the live beta (the door is the game)", () => {
-  // It is playable in public, so the page's action is the game itself — not a
-  // mailing list for a product a stranger can already open.
-  assert.match(detailPage, /status=\{\{ label: "Beta"/);
-  assert.match(detailPage, /const LIVE = liveUrlFor\("tic-tac-toe"\)/);
-  assert.match(detailPage, /primaryHref=\{LIVE\}/);
-  assert.match(detailPage, /primaryLabel="Play Tic-Tac-Toe Disappear"/);
-  assert.doesNotMatch(detailPage, /Get updates/);
 });
 
 // FT-CONTENT-02: QArt is stage=building, so index/home/detail must all
@@ -71,12 +50,6 @@ test("QArt index badge says in-dev", () => {
 
 test("QArt home card says In Development", () => {
   assert.equal(qartHome?.status, "In Development");
-});
-
-test("QArt detail badge says In Development with no expired date", () => {
-  assert.doesNotMatch(qartDetail, /Q2 2026/);
-  assert.doesNotMatch(qartDetail, /Coming Soon/);
-  assert.match(qartDetail, /label: "In Development", variant: "soon"/);
 });
 
 // FT-CONTENT-03: numeric marketing claims must not stand as bare facts.
@@ -155,11 +128,6 @@ const listItem = readFileSync(
   new URL("../src/components/portfolio/PortfolioListItem.tsx", import.meta.url),
   "utf8",
 );
-const tttDetail = readFileSync(
-  new URL("../src/app/portfolio/tic-tac-toe-disappear/page.tsx", import.meta.url),
-  "utf8",
-);
-
 test("every advertised product shows a real screen, and nothing else does", () => {
   assert.deepEqual(
     Object.keys(PRODUCT_SCREENS).sort(),
@@ -223,12 +191,6 @@ test("Portfolio list preview resolves a real screen before concept art", () => {
   assert.match(listItem, /Product screen/);
 });
 
-test("Tic-tac-toe detail links the live game as inspectable proof", () => {
-  assert.match(tttDetail, /liveUrlFor\("tic-tac-toe"\)/);
-  assert.match(tttDetail, /href=\{LIVE\}/);
-  assert.match(tttDetail, /Play a game/);
-});
-
 const putarenfeDetail = readFileSync(
   new URL("../src/app/portfolio/putarenfe/page.tsx", import.meta.url),
   "utf8",
@@ -249,24 +211,9 @@ test("QArt detail drops launch-page slogans and guarantees", () => {
   }
 });
 
-test("QArt detail states the not-public state like its in-dev siblings", () => {
-  assert.match(qartDetail, /label="State"/);
-  assert.match(qartDetail, /title="In development"/);
-  assert.match(qartDetail, /not public yet/i);
-});
-
 test("QArt metadata names the studio, not a shipped generator", () => {
   assert.doesNotMatch(qartDetail, /AI QR Code Generator/);
   assert.match(qartDetail, /QArt — QR Studio/);
-});
-
-test("QArt copy frames scannability and brand fit as the bar being built", () => {
-  assert.match(qartDetail, /quality bar/i);
-});
-
-test("QArt CTA keeps the interest link and asks for a letter", () => {
-  assert.match(qartDetail, /primaryHref="\/#contact\?interest=qart"/);
-  assert.match(qartDetail, /primaryLabel="Write about QArt"/);
 });
 
 test("Renfe metadata description carries a real apostrophe, not an entity", () => {

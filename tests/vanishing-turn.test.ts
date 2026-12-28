@@ -132,24 +132,6 @@ test("tryMove is pure and never mutates the starting position", () => {
   assert.equal(start.choice, null);
 });
 
-test("the case page mounts the worked example in place of the three blocks", () => {
-  const page = read("../src/app/portfolio/tic-tac-toe-disappear/page.tsx");
-  assert.match(page, /import \{ VanishingTurn \} from "@\/components\/portfolio\/VanishingTurn";/);
-  assert.match(page, /<VanishingTurn \/>/);
-  assert.doesNotMatch(page, /The fourth evicts/);
-  assert.doesNotMatch(page, /The line reopens/);
-  assert.match(page, /label="The rule"/);
-  assert.match(page, /title="Hold three\. Lose one to place another\."/);
-  assert.match(page, /Play a game/);
-  assert.match(page, /primaryLabel="Play Tic-Tac-Toe Disappear"/);
-  assert.match(page, /secondaryLabel="Write about Tic-Tac-Toe"/);
-  assert.equal(page.match(/<VanishingTurn \/>/g)?.length, 1);
-  assert.ok(
-    page.indexOf('label="The rule"') < page.indexOf("<VanishingTurn />"),
-    "the worked example mounts inside The rule section",
-  );
-});
-
 test("the example wires the production transition into accessible controls", () => {
   const component = read("../src/components/portfolio/VanishingTurn.tsx");
   assert.match(component, /from "@\/lib\/vanishing-turn"/);

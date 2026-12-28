@@ -167,7 +167,6 @@ test("delayText and verdictSentence format the shared pattern verdict", () => {
 });
 
 const component = read("../src/components/portfolio/RenfeTimesPattern.tsx");
-const page = read("../src/app/portfolio/putarenfe/page.tsx");
 
 test("the component uses the pure module and tracks the pattern verdict", () => {
   assert.match(component, /"use client"/);
@@ -191,21 +190,4 @@ test("the component states its honest limits", () => {
   assert.match(component, /no live feed/i);
   assert.match(component, /no service claim/i);
   assert.match(component, /nothing persisted/i);
-});
-
-test("the case page mounts the pattern check after the own-times check", () => {
-  assert.match(
-    page,
-    /import \{ RenfeTimesPattern \} from "@\/components\/portfolio\/RenfeTimesPattern";/,
-  );
-  assert.equal(page.match(/<RenfeTimesPattern \/>/g)?.length, 1);
-  const ownTimesIndex = page.indexOf("<RenfeOwnTimes />");
-  const patternIndex = page.indexOf("<RenfeTimesPattern />");
-  const continuationIndex = page.indexOf("<PortfolioExampleContinuation");
-  assert.notEqual(ownTimesIndex, -1);
-  assert.notEqual(patternIndex, -1);
-  assert.ok(
-    ownTimesIndex < patternIndex && patternIndex < continuationIndex,
-    "RenfeTimesPattern must render immediately after RenfeOwnTimes",
-  );
 });

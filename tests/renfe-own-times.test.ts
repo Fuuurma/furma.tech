@@ -52,7 +52,6 @@ function read(relative: string): string {
   return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
 }
 
-const page = read("../src/app/portfolio/putarenfe/page.tsx");
 const component = read("../src/components/portfolio/RenfeOwnTimes.tsx");
 const calculation = read("../src/lib/renfe-own-times.ts");
 
@@ -304,24 +303,7 @@ test("a second copy cannot overlap and invalidation silences stale outcomes", as
   assert.deepEqual(outcomes, ["copied"]);
 });
 
-const pageSource = page;
 const componentSource = component;
-
-test("the case page mounts the own-times check right after the fixed example", () => {
-  assert.match(
-    pageSource,
-    /import \{ RenfeOwnTimes \} from "@\/components\/portfolio\/RenfeOwnTimes";/,
-  );
-  assert.equal(pageSource.match(/<RenfeOwnTimes \/>/g)?.length, 1);
-  const measurementIndex = pageSource.indexOf("<RenfeMeasurement />");
-  const ownTimesIndex = pageSource.indexOf("<RenfeOwnTimes />");
-  const continuationIndex = pageSource.indexOf("<PortfolioExampleContinuation");
-  assert.notEqual(measurementIndex, -1);
-  assert.ok(
-    measurementIndex < ownTimesIndex && ownTimesIndex < continuationIndex,
-    "RenfeOwnTimes must render immediately after RenfeMeasurement",
-  );
-});
 
 test("the component wires the pure evaluation, tracking and the guarded handoff", () => {
   assert.match(componentSource, /from "@\/lib\/renfe-own-times"/);

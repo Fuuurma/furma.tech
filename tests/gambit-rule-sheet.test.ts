@@ -57,16 +57,6 @@ test("the builder takes card copy from GAMBIT_CARDS instead of restating it", ()
   }
 });
 
-test("the case page mounts the sheet once, directly after the turn example", () => {
-  const page = read("../src/app/portfolio/gambit-deck/page.tsx");
-  assert.equal(page.match(/<GambitRuleSheet \/>/g)?.length, 1);
-  assert.match(page, /<GambitTurn \/>\s*<GambitRuleSheet \/>/);
-  assert.match(
-    page,
-    /import \{ GambitRuleSheet \} from "@\/components\/portfolio\/GambitRuleSheet";/,
-  );
-});
-
 test("the download button builds the sheet into a Markdown blob and tracks it", () => {
   const component = read("../src/components/portfolio/GambitRuleSheet.tsx");
   assert.match(component, /new Blob\(\[buildGambitRuleSheet\(\)\]/);

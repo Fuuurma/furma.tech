@@ -103,24 +103,6 @@ test("the handout carries at least two blank practice grids", () => {
   assert.match(handout, /practice/i);
 });
 
-test("the case page mounts the handout directly after the worked example", () => {
-  const page = read("../src/app/portfolio/tic-tac-toe-disappear/page.tsx");
-  assert.match(
-    page,
-    /import \{ TttHandout \} from "@\/components\/portfolio\/TttHandout";/,
-  );
-  assert.equal(page.match(/<TttHandout \/>/g)?.length, 1);
-  assert.ok(
-    page.indexOf("<VanishingTurn />") < page.indexOf("<TttHandout />"),
-    "the handout mounts directly after VanishingTurn",
-  );
-  assert.ok(
-    page.indexOf("<TttHandout />") <
-      page.indexOf("<PortfolioExampleContinuation"),
-    "the handout stays inside the example block, before the continuation",
-  );
-});
-
 test("the handout component downloads markdown and reports the event", () => {
   const component = read("../src/components/portfolio/TttHandout.tsx");
   assert.match(component, /"use client"/);

@@ -1,18 +1,15 @@
 import type { Metadata } from "next";
-import { BookOpen, Boxes, ShieldCheck } from "lucide-react";
-import { BloxsOwnPiece } from "@/components/portfolio/BloxsOwnPiece";
-import { BloxsPieceSource } from "@/components/portfolio/BloxsPieceSource";
-import { BloxsProvenance } from "@/components/portfolio/BloxsProvenance";
-import { PortfolioExampleContinuation, TryWriteLink } from "@/components/portfolio/PortfolioExamples";
-import {
-  ProjectLayout,
-  ProjectHero,
-  ProjectSection,
-  ProjectSectionHeader,
-  ProjectFeatures,
-  ProjectCTA,
-} from "@/components/ui/ProjectLayout";
+import localFont from "next/font/local";
+import { PeekPage } from "@/components/peek/PeekPage";
+import { StackScene } from "@/components/peek/scenes/StackScene";
 import { getOgImageUrl } from "@/lib/metadata";
+
+const geistDisplay = localFont({
+  src: "../../fonts/peek/geist.woff2",
+  variable: "--peek-display",
+  weight: "100 900",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/bloxs" },
@@ -46,77 +43,15 @@ export const metadata: Metadata = {
   },
 };
 
-const features = [
-  {
-    icon: BookOpen,
-    title: "Studied, then rebuilt",
-    desc: "Every piece starts from a named source with its licence recorded. Nothing is copied wholesale; the mechanics are learned and the code is written again.",
-  },
-  {
-    icon: Boxes,
-    title: "Provenance is part of the piece",
-    desc: "A component without its source is a component nobody can trust. The record travels with the code, including what was deliberately not taken.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "One authored moment",
-    desc: "Each piece carries one motion idea rather than a pile of effects — the same discipline the rest of the studio's work is held to.",
-  },
-];
-
-export default function BloxsPage() {
+export default function Page() {
   return (
-    <ProjectLayout>
-      <ProjectHero
-        label="Design Tools"
-        title="Bloxs"
-        description="A React component library you copy into your project and own, including the parts agent interfaces need: prompts, approvals, traces and review. A prototype, running locally."
-        status={{ label: "Prototype", variant: "soon" }}
-        projectId="bloxs"
-      />
-
-      <ProjectSection>
-        <ProjectFeatures
-          label="Method"
-          title="How a blox is made"
-          features={features}
-        />
-      </ProjectSection>
-
-      <ProjectSection id="example" className="scroll-mt-24">
-        <ProjectSectionHeader
-          label="Provenance"
-          title="One record, in full"
-          description="A sample record shows what travels with a piece: where it was studied from, which licence applies, what was learned, and what was deliberately left behind."
-        />
-        <BloxsProvenance />
-        <BloxsOwnPiece />
-        <BloxsPieceSource />
-        <PortfolioExampleContinuation exampleId="bloxs" />
-        <TryWriteLink exampleId="bloxs" />
-      </ProjectSection>
-
-      <ProjectSection variant="muted">
-        <ProjectSectionHeader
-          label="State"
-          title="Prototype"
-          description="The library runs and the catalogue is real; it is not published yet. The pieces that are ready are the ones that survived being rebuilt rather than copied."
-        />
-        <p className="plastic-paragraph max-w-[62ch]">
-          The catalogue is deliberately private while the provenance and rights
-          work is unfinished: a public library has to be able to say where every
-          line came from.
-        </p>
-      </ProjectSection>
-
-      <ProjectCTA
-        title="Not published yet"
-        description="Bloxs is a prototype. Write if you want to ask about the catalogue or its provenance work."
-        primaryHref="/#contact?interest=bloxs"
-        primaryLabel="Write about Bloxs"
-        secondaryHref="/portfolio"
-        secondaryLabel="Back to Portfolio"
-      />
-    </ProjectLayout>
+    <PeekPage
+      projectId="bloxs"
+      line="Interface parts for AI agents. Copy them, own them."
+      state="The library runs. It stays private until we can say where every line came from."
+      fontClassName={geistDisplay.variable}
+    >
+      <StackScene />
+    </PeekPage>
   );
 }

@@ -14,15 +14,15 @@ export type PortfolioExampleId =
 export const PORTFOLIO_EXAMPLES_INDEX_HREF = "/portfolio#examples";
 
 const EXAMPLE_ACTIONS: Record<PortfolioExampleId, string> = {
-  "tic-tac-toe": "choose the fourth move",
-  "gambit-deck": "draw a card",
-  burned: "see what stays private",
-  benxer: "weigh the benchmarks",
-  triail: "grade two answers",
-  qart: "check a print size",
-  bloxs: "inspect a provenance record",
-  linkup: "check the consent gate",
-  putarenfe: "check a delay",
+  "tic-tac-toe": "make the fourth move",
+  "gambit-deck": "play a card",
+  burned: "burn a word",
+  benxer: "choose what matters",
+  triail: "pick the right answer",
+  qart: "scan a painting",
+  bloxs: "approve a change",
+  linkup: "meet a stranger",
+  putarenfe: "send a train",
 };
 
 export interface PortfolioExampleNext {

@@ -311,18 +311,3 @@ test("the hydrated view offers the choices and the download control", async () =
   assert.match(markup, />\s*Download SVG spec\s*</);
   assert.match(markup, /type="button"/);
 });
-
-test("the qart page mounts the print sheet immediately after the scan check", () => {
-  const page = read("../src/app/portfolio/qart/page.tsx");
-  assert.match(
-    page,
-    /import \{ QArtPrintSheet \} from "@\/components\/portfolio\/QArtPrintSheet";/,
-  );
-  assert.equal(page.match(/<QArtPrintSheet \/>/g)?.length, 1);
-  const scan = page.indexOf("<QArtScanCheck />");
-  const sheet = page.indexOf("<QArtPrintSheet />");
-  const continuation = page.indexOf("<PortfolioExampleContinuation");
-  assert.ok(scan > -1, "scan check mount missing");
-  assert.ok(sheet > scan, "print sheet must mount after the scan check");
-  assert.ok(continuation > sheet, "print sheet must mount before the continuation");
-});

@@ -15,26 +15,11 @@ const root = (path: string) =>
 
 const read = (path: string) => readFileSync(root(path), "utf8");
 
-const DETAIL_PAGES = HOME_PROJECTS.filter((p) => !p.live).map((p) => ({
-  path: `src/app${p.href}/page.tsx`,
-  id: p.id,
-}));
-
 const VALID_CONTACT = {
   name: "Ada Lovelace",
   email: "ada@example.com",
   message: "Hello — I would like to talk about a collaboration.",
 };
-
-test("each in-development detail CTA carries its own interest", () => {
-  for (const { path, id } of DETAIL_PAGES) {
-    assert.match(
-      read(path),
-      new RegExp(`primaryHref="/#contact\\?interest=${id}"`),
-      `${path} must point at /#contact?interest=${id}`,
-    );
-  }
-});
 
 test("PlasticHome carries a validated interest into the contact form", () => {
   const source = read("src/components/home/PlasticHome.tsx");

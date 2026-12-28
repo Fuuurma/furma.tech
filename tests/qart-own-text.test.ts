@@ -115,15 +115,3 @@ test("the component fires the BYO event through the shared scan-check path", () 
   assert.doesNotMatch(component, /localStorage|sessionStorage/);
   assert.doesNotMatch(component, /fetch\(|XMLHttpRequest|sendBeacon/);
 });
-
-test("the QArt page mounts the own-text check beside the manual check", () => {
-  const page = read("../src/app/portfolio/qart/page.tsx");
-  assert.match(
-    page,
-    /import \{ QArtOwnText \} from "@\/components\/portfolio\/QArtOwnText";/,
-  );
-  const manualAt = page.indexOf("<QArtScanCheck />");
-  const ownAt = page.indexOf("<QArtOwnText />");
-  assert.ok(manualAt !== -1 && ownAt !== -1);
-  assert.ok(manualAt < ownAt);
-});

@@ -149,17 +149,3 @@ test("VanishingGame component mirrors VanishingTurn patterns and fires vanishing
   );
   assert.match(source, /finishedRef\.current/);
 });
-
-test("Tic-Tac-Toe case page mounts VanishingGame below VanishingTurn under its own heading", () => {
-  const page = read("../src/app/portfolio/tic-tac-toe-disappear/page.tsx");
-  assert.match(
-    page,
-    /import \{ VanishingGame \} from "@\/components\/portfolio\/VanishingGame";/,
-  );
-  const turnIdx = page.indexOf("<VanishingTurn />");
-  const gameIdx = page.indexOf("<VanishingGame />");
-  assert.ok(turnIdx >= 0, "VanishingTurn must stay mounted");
-  assert.ok(gameIdx > turnIdx, "VanishingGame must mount below VanishingTurn");
-  const between = page.slice(turnIdx, gameIdx);
-  assert.match(between, /<h3\b[^>]*>\s*Play a full game\s*<\/h3>/);
-});

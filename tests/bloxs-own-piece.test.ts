@@ -65,7 +65,6 @@ function read(relative: string): string {
 }
 
 const componentSource = read("../src/components/portfolio/BloxsOwnPiece.tsx");
-const pageSource = read("../src/app/portfolio/bloxs/page.tsx");
 
 test("a complete record is ready with no gaps", () => {
   assert.deepEqual(checkBloxsOwnPiece(COMPLETE), {
@@ -222,15 +221,6 @@ test("the copy is acknowledged only after the clipboard resolves", () => {
     "both copy outcomes must settle from the write promise",
   );
   assert.match(componentSource, /disabled=\{[^}]*ready[^}]*\}/);
-});
-
-test("the bloxs page mounts the own-piece record directly after the inspector", () => {
-  assert.match(
-    pageSource,
-    /import \{ BloxsOwnPiece \} from "@\/components\/portfolio\/BloxsOwnPiece";/,
-  );
-  assert.equal(pageSource.match(/<BloxsOwnPiece \/>/g)?.length, 1);
-  assert.match(pageSource, /<BloxsProvenance \/>\s*<BloxsOwnPiece \/>/);
 });
 
 type CopyState = "idle" | "copied" | "error";

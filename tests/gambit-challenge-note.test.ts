@@ -113,15 +113,6 @@ test("the note names Gambit Deck, the felt rule and the live beta URL", async ()
   assert.ok(note.includes(liveUrlFor("gambit-deck")));
 });
 
-test("the rule line reuses the case page's own wording", async () => {
-  const { lib } = await modules();
-  const page = read("../src/app/portfolio/gambit-deck/page.tsx");
-  assert.ok(
-    page.includes(lib.GAMBIT_CHALLENGE_RULE),
-    "the rule must be the wording the case page already uses",
-  );
-});
-
 test("the builder derives the live URL from the catalogue, not a second source", () => {
   const lib = read("../src/lib/gambit-challenge-note.ts");
   assert.match(lib, /HOME_PROJECTS/);
@@ -217,27 +208,4 @@ test("the component stays monochrome and on the type ladder", () => {
   );
   assert.doesNotMatch(component, /text-\[\d/, "no ad-hoc pixel type sizes");
   assert.match(component, /plastic-label|text-small|text-meta|text-body|text-label/);
-});
-
-test("the case page mounts the note after the example section, before the beta section", () => {
-  const page = read("../src/app/portfolio/gambit-deck/page.tsx");
-  assert.match(
-    page,
-    /import \{ GambitChallengeNote \} from "@\/components\/portfolio\/GambitChallengeNote";/,
-  );
-  assert.equal(page.match(/<GambitChallengeNote \/>/g)?.length, 1);
-  const exampleStart = page.indexOf('<ProjectSection id="example"');
-  const exampleClose = page.indexOf("</ProjectSection>", exampleStart);
-  const noteIndex = page.indexOf("<GambitChallengeNote />");
-  const betaStart = page.indexOf('<ProjectSection variant="muted">');
-  assert.ok(exampleStart > -1 && exampleClose > exampleStart);
-  assert.ok(noteIndex > page.indexOf("<GambitTurn />"));
-  assert.ok(
-    noteIndex > exampleClose,
-    "the note must sit directly after the local example section",
-  );
-  assert.ok(
-    noteIndex < betaStart,
-    "the note must sit before the live-beta section",
-  );
 });

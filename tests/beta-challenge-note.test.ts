@@ -152,27 +152,3 @@ test("failure is visible and success is not announced before the write settles",
   assert.match(component, /Copy failed/);
   assert.match(component, /Copied/);
 });
-
-test("both beta case pages mount the note under the local example", () => {
-  const ticTacToe = read("../src/app/portfolio/tic-tac-toe-disappear/page.tsx");
-  assert.match(
-    ticTacToe,
-    /import \{ BetaChallengeNote \} from "@\/components\/portfolio\/BetaChallengeNote";/,
-  );
-  assert.equal(ticTacToe.match(/<BetaChallengeNote productId="tic-tac-toe" \/>/g)?.length, 1);
-  assert.ok(
-    ticTacToe.indexOf("<BetaChallengeNote") > ticTacToe.indexOf("<VanishingTurn />"),
-    "the tic-tac-toe note must sit under the local example",
-  );
-
-  const gambitDeck = read("../src/app/portfolio/gambit-deck/page.tsx");
-  assert.match(
-    gambitDeck,
-    /import \{ BetaChallengeNote \} from "@\/components\/portfolio\/BetaChallengeNote";/,
-  );
-  assert.equal(gambitDeck.match(/<BetaChallengeNote productId="gambit-deck" \/>/g)?.length, 1);
-  assert.ok(
-    gambitDeck.indexOf("<BetaChallengeNote") > gambitDeck.indexOf("<GambitTurn />"),
-    "the gambit-deck note must sit under the local example",
-  );
-});

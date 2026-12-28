@@ -27,7 +27,6 @@ function read(relative: string): string {
   return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
 }
 
-const page = read("../src/app/portfolio/putarenfe/page.tsx");
 const component = read("../src/components/portfolio/RenfeMeasurement.tsx");
 const calculation = read("../src/lib/renfe-measurement.ts");
 
@@ -199,35 +198,6 @@ test("the calculation compares clock minutes without Date, timezone or inferred 
   assert.doesNotMatch(calculation, /\bDate\b|getTimezoneOffset|toISOString/);
   assert.doesNotMatch(calculation, /cancel|skipped stop|fetch|localStorage/i);
   assert.equal(calculation.match(/export function evaluateArrival/g)?.length, 1);
-});
-
-test("the case page mounts the local demonstration in place of the static feature grid", () => {
-  assert.match(page, /import \{ RenfeMeasurement \} from "@\/components\/portfolio\/RenfeMeasurement";/);
-  assert.equal(page.match(/<RenfeMeasurement \/>/g)?.length, 1);
-  assert.doesNotMatch(page, /ProjectFeatures|const features/);
-  assert.doesNotMatch(page, /Activity|Clock|Radio/);
-  assert.match(page, /label="Method"/);
-  assert.match(page, /Local and illustrative/);
-  assert.match(page, /operator's own open-data feeds and Adif infrastructure data/);
-  assert.match(page, /projectId="putarenfe"/);
-  assert.doesNotMatch(page, /RenfeHero|visual=|Concept visual/);
-  assert.match(page, /label="State"/);
-  assert.match(page, /title="In development"/);
-  assert.match(page, /primaryHref="\/#contact\?interest=putarenfe"/);
-  assert.match(page, /primaryLabel="Write about Puta Renfe"/);
-  assert.match(page, /secondaryHref="\/portfolio"/);
-});
-
-test("metadata, Open Graph and hero agree the dashboard is still being built", () => {
-  const metadata = page.slice(
-    page.indexOf("export const metadata"),
-    page.indexOf("};", page.indexOf("export const metadata")),
-  );
-  assert.doesNotMatch(metadata, /&apos;/);
-  assert.match(metadata, /operator's own open-data feeds/);
-  assert.match(metadata, /being built/);
-  assert.match(metadata, /In development/);
-  assert.match(page, /being built from the operator&apos;s own open-data feeds/);
 });
 
 test("the production component wires every outcome through the pure calculation", () => {

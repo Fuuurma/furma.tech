@@ -23,55 +23,55 @@ const EXPECTED = [
   {
     id: "tic-tac-toe",
     name: "Tic-Tac-Toe",
-    action: "choose the fourth move",
+    action: "make the fourth move",
     nextHref: "/portfolio/gambit-deck#example",
   },
   {
     id: "gambit-deck",
     name: "Gambit Deck",
-    action: "draw a card",
+    action: "play a card",
     nextHref: "/portfolio/burned#example",
   },
   {
     id: "burned",
     name: "Burned",
-    action: "see what stays private",
+    action: "burn a word",
     nextHref: "/portfolio/benxer#example",
   },
   {
     id: "benxer",
     name: "Benxer",
-    action: "weigh the benchmarks",
+    action: "choose what matters",
     nextHref: "/portfolio/triail#example",
   },
   {
     id: "triail",
     name: "Triail",
-    action: "grade two answers",
+    action: "pick the right answer",
     nextHref: "/portfolio/qart#example",
   },
   {
     id: "qart",
     name: "QArt",
-    action: "check a print size",
+    action: "scan a painting",
     nextHref: "/portfolio/bloxs#example",
   },
   {
     id: "bloxs",
     name: "Bloxs",
-    action: "inspect a provenance record",
+    action: "approve a change",
     nextHref: "/portfolio/linkup#example",
   },
   {
     id: "linkup",
     name: "LinkUp",
-    action: "check the consent gate",
+    action: "meet a stranger",
     nextHref: "/portfolio/putarenfe#example",
   },
   {
     id: "putarenfe",
     name: "Puta Renfe",
-    action: "check a delay",
+    action: "send a train",
     nextHref: "/portfolio#examples",
   },
 ] as const;
@@ -291,7 +291,7 @@ test("the write door uses canonical catalogue copy and rejects invalid tried val
   } as { projectId: string });
   assert.ok(hostile);
   assert.equal(hostile.projectName, "Gambit Deck");
-  assert.equal(hostile.line, "I tried the Gambit Deck example: draw a card.");
+  assert.equal(hostile.line, "I tried the Gambit Deck example: play a card.");
   assert.doesNotMatch(hostile.line, /script|elsewhere/);
 
   const invalid = [
@@ -407,7 +407,7 @@ test("the tried value survives switching and clearing the topic through contactL
 
 test("the canonical tried line is prepended once without overwriting typed text", async () => {
   const { view } = await modules();
-  const line = "I tried the Burned example: see what stays private.";
+  const line = "I tried the Burned example: burn a word.";
   const typed = "I already wrote this paragraph.";
   assert.equal(view.triedLineMessage("", line), line);
   assert.equal(view.triedLineMessage(typed, line), `${line}\n\n${typed}`);

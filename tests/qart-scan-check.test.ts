@@ -229,17 +229,3 @@ test("the hydrated view names the verdict, the module size and the pixel size", 
 
   assert.doesNotMatch(render(createScanCheckState()), /Reset the check/);
 });
-
-test("the qart page mounts the checker in an example section between features and state", () => {
-  const page = read("../src/app/portfolio/qart/page.tsx");
-  assert.match(page, /import \{ QArtScanCheck \} from "@\/components\/portfolio\/QArtScanCheck";/);
-  assert.equal(page.match(/<QArtScanCheck \/>/g)?.length, 1);
-  assert.match(page, /<ProjectSection id="example" className="scroll-mt-24">/);
-  const example = page.indexOf('<ProjectSection id="example"');
-  assert.ok(example > page.indexOf("<ProjectFeatures"));
-  assert.ok(example < page.indexOf('variant="muted"'));
-  assert.match(page, /<ProjectHero/);
-  assert.match(page, /<ProjectCTA/);
-  assert.match(page, /label="State"/);
-  assert.doesNotMatch(page, /https?:\/\//);
-});

@@ -148,23 +148,6 @@ test("the production component follows the local hydration pattern without persi
   assert.doesNotMatch(component, /localStorage|sessionStorage|document\.cookie/);
 });
 
-test("the bloxs page slots the inspector between features and state and keeps the rest", () => {
-  const page = read("../src/app/portfolio/bloxs/page.tsx");
-  assert.match(
-    page,
-    /import \{ BloxsProvenance \} from "@\/components\/portfolio\/BloxsProvenance";/,
-  );
-  assert.match(page, /<BloxsProvenance \/>/);
-  assert.equal(page.match(/<BloxsProvenance \/>/g)?.length, 1);
-  assert.match(page, /<ProjectSection id="example" className="scroll-mt-24">/);
-  const featuresAt = page.indexOf("label=\"Method\"");
-  const exampleAt = page.indexOf('id="example"');
-  const stateAt = page.indexOf('label="State"');
-  assert.ok(featuresAt !== -1 && exampleAt > featuresAt && stateAt > exampleAt);
-  assert.match(page, /projectId="bloxs"/);
-  assert.match(page, /primaryLabel="Write about Bloxs"/);
-});
-
 test("the bloxs page and the inspector keep the closed door with no http literal", () => {
   assert.doesNotMatch(read("../src/app/portfolio/bloxs/page.tsx"), /https?:\/\//);
   assert.doesNotMatch(

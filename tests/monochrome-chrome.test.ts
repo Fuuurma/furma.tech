@@ -155,7 +155,7 @@ test("the status tag is one treatment, and it is neutral", () => {
 test("the page says where the colour is allowed to be", () => {
   const design = readFileSync(join(ROOT, "DESIGN.md"), "utf8");
   assert.ok(
-    /the page is monochrome/i.test(design),
+    /the studio is monochrome/i.test(design),
     "DESIGN.md must state the monochrome rule",
   );
   assert.ok(

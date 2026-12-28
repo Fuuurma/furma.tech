@@ -11,7 +11,6 @@ import {
   transpileModule,
 } from "typescript";
 import {
-  ARCHIVED_PROJECTS,
   HOME_PROJECTS,
 } from "../src/lib/home-projects.ts";
 
@@ -135,17 +134,6 @@ const PAGE_PATHS: Record<string, string> = {
   putarenfe: "src/app/portfolio/putarenfe/page.tsx",
 };
 
-const ARCHIVED_PAGE_PATHS = [
-  "src/app/portfolio/aitlas/page.tsx",
-  "src/app/portfolio/pond/page.tsx",
-  "src/app/portfolio/restauramanager/page.tsx",
-  "src/app/portfolio/guidetours/page.tsx",
-  "src/app/portfolio/financehub/page.tsx",
-  "src/app/portfolio/pickstracker/page.tsx",
-  "src/app/portfolio/onetomany/page.tsx",
-  "src/app/portfolio/opengovern/page.tsx",
-] as const;
-
 test("TryWriteLink renders one write anchor per advertised example id and rejects unknown ids", async () => {
   const { lib, view } = await modules();
   const ids = HOME_PROJECTS.map((project) => project.id);
@@ -201,48 +189,5 @@ test("PortfolioExampleContinuation renders no tried= anchor for advertised examp
       !markup.includes("Write about"),
       `${project.id} continuation must not render the write link`,
     );
-  }
-});
-
-test("advertised case pages mount TryWriteLink once after the continuation; archived pages do not", () => {
-  for (const project of HOME_PROJECTS) {
-    const path = PAGE_PATHS[project.id];
-    assert.ok(path, `${project.id} must have a page path`);
-    const source = read(path);
-    const mount = `<TryWriteLink exampleId="${project.id}" />`;
-    const continuation = `<PortfolioExampleContinuation exampleId="${project.id}" />`;
-    assert.equal(
-      source.split(mount).length - 1,
-      1,
-      `${project.id} must mount TryWriteLink exactly once`,
-    );
-    const continuationIndex = source.indexOf(continuation);
-    const mountIndex = source.indexOf(mount);
-    assert.ok(continuationIndex >= 0, `${project.id} must keep the continuation`);
-    assert.ok(mountIndex > continuationIndex, `${project.id} mount must follow continuation`);
-    const sectionStart = source.indexOf('<ProjectSection id="example"');
-    const sectionEnd = source.indexOf("</ProjectSection>", sectionStart);
-    assert.ok(sectionStart >= 0 && sectionEnd > sectionStart, `${project.id} must have an example section`);
-    const section = source.slice(sectionStart, sectionEnd);
-    assert.equal(section.split(mount).length - 1, 1, `${project.id} mount must be in the example section`);
-  }
-
-  assert.deepEqual(
-    ARCHIVED_PROJECTS.map((project) => project.id).sort(),
-    [
-      "aitlas",
-      "financehub",
-      "guidetours",
-      "onetomany",
-      "opengovern",
-      "pickstracker",
-      "pond",
-      "restauramanager",
-    ],
-  );
-  for (const path of ARCHIVED_PAGE_PATHS) {
-    const source = read(path);
-    assert.doesNotMatch(source, /TryWriteLink/);
-    assert.doesNotMatch(source, /PortfolioExampleContinuation/);
   }
 });

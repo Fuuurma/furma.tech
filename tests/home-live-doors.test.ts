@@ -30,8 +30,7 @@ const LIVE_DOOR_FILES = [
   "src/components/ui/project/ProjectLive.tsx",
   "src/components/home/PlasticHome.tsx",
   "src/components/studio/StudioWaterFooter.tsx",
-  "src/app/portfolio/gambit-deck/page.tsx",
-  "src/app/portfolio/tic-tac-toe-disappear/page.tsx",
+  "src/components/peek/PeekPage.tsx",
 ];
 
 function blankDoorAnchors(source: string): string[] {

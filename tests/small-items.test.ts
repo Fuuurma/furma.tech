@@ -15,9 +15,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 const FRAMER_MOTION_IMPORT =
   /(?:\bfrom|\bimport)\s*\(?\s*["']framer-motion["']/;
-const V2_DIRS = ["app/v2/", "components/v2/"];
+const MOTION_DIRS = ["app/v2/", "components/v2/", "components/peek/"];
 
-test("AnimatedNumber is deleted and framer-motion stays inside /v2", () => {
+test("AnimatedNumber is deleted and framer-motion stays off the home", () => {
   assert.ok(
     !existsSync("src/components/motion/AnimatedNumber.tsx"),
     "src/components/motion/AnimatedNumber.tsx still exists",
@@ -30,7 +30,7 @@ test("AnimatedNumber is deleted and framer-motion stays inside /v2", () => {
       if (entry.isDirectory()) {
         walk(path);
       } else if (/\.(ts|tsx)$/.test(entry.name)) {
-        if (V2_DIRS.some((v2) => path.startsWith(`src/${v2}`))) continue;
+        if (MOTION_DIRS.some((v2) => path.startsWith(`src/${v2}`))) continue;
         if (FRAMER_MOTION_IMPORT.test(readFileSync(path, "utf8"))) {
           offenders.push(path);
         }
@@ -38,7 +38,7 @@ test("AnimatedNumber is deleted and framer-motion stays inside /v2", () => {
     }
   };
   walk("src");
-  assert.deepEqual(offenders, [], "framer-motion imported outside /v2");
+  assert.deepEqual(offenders, [], "framer-motion imported outside /v2 and the product scenes");
 });
 
 test(".gitignore carries no merge-conflict markers", () => {

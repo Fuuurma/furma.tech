@@ -28,8 +28,9 @@ not the default public face until a deliberate cutover.
   Tailwind arbitrary value.
 - No text below 55% of the opposite colour. No text below 60% of the
   theme's foreground, because that colour has to clear both surfaces.
-- The page is monochrome; the product keeps its colours inside its own
-  picture
+- The studio is monochrome; the product keeps its colours inside its own
+  picture. A product page is that picture: it wears the product's palette and
+  display face, and the chrome above it stays the studio's
 - The chrome carries no hue: no colour literal in a component rule, and
   none in a house file. The theme's own warm dark paper is the exception,
   and it is a theme, not a hue on the page
@@ -57,6 +58,17 @@ not the default public face until a deliberate cutover.
   a caption with a picture attached. The home's plate is the picture's own box
   (520:340) with one even margin of paper; no bar on any side
 - Invoke `design-arsenal` + `impeccable` on UI passes
+
+### Product pages
+
+A product page is a sneak peek, not a landing page. It has one stage where the
+product's own idea performs and the reader can touch it, the real screen
+growing into view on the smooth scroll, and the next product. Text is the
+name, one line, one sentence on where the product is, and one door. A live
+product's door opens it; the others ask for an early look. Never add feature
+grids, second sections or a second call to action. A scene plays once and then
+waits for the reader; nothing loops. A scene that shows invented data says so.
+The palettes live in `src/components/peek/peek.css`.
 
 ### Public opening
 

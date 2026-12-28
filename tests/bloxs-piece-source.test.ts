@@ -162,18 +162,3 @@ test("the download control reports the event and names the file by record id", (
   assert.match(component, /BLOXS_PROVENANCE_SAMPLES\.map/);
   assert.doesNotMatch(component, /localStorage|sessionStorage|document\.cookie/);
 });
-
-test("the bloxs page mounts the source download once after the provenance inspector", () => {
-  const page = read("../src/app/portfolio/bloxs/page.tsx");
-  assert.match(
-    page,
-    /import \{ BloxsPieceSource \} from "@\/components\/portfolio\/BloxsPieceSource";/,
-  );
-  assert.equal(page.match(/<BloxsPieceSource \/>/g)?.length, 1);
-  const provenanceAt = page.indexOf("<BloxsProvenance />");
-  const sourceAt = page.indexOf("<BloxsPieceSource />");
-  assert.ok(
-    provenanceAt !== -1 && sourceAt > provenanceAt,
-    "the source download must stay after the provenance inspector",
-  );
-});

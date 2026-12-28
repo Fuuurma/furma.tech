@@ -136,21 +136,6 @@ test("the verdict line names the card, the piece and both squares without a ches
 });
 
 const component = read("../src/components/portfolio/GambitOwnPosition.tsx");
-const page = read("../src/app/portfolio/gambit-deck/page.tsx");
-
-test("the case page mounts the studio below the fixed turn example", () => {
-  assert.match(
-    page,
-    /import \{ GambitOwnPosition \} from "@\/components\/portfolio\/GambitOwnPosition";/,
-  );
-  assert.equal(page.match(/<GambitOwnPosition \/>/g)?.length, 1);
-  const turnAt = page.indexOf("<GambitTurn />");
-  const ownAt = page.indexOf("<GambitOwnPosition />");
-  assert.notEqual(turnAt, -1);
-  assert.notEqual(ownAt, -1);
-  assert.ok(turnAt < ownAt, "the studio must render below the turn example");
-  assert.match(page, /<GambitTurn \/>\s*<GambitRuleSheet \/>/);
-});
 
 test("the component wires the pure board, one tracked move and no storage", () => {
   assert.match(component, /from "@\/lib\/gambit-own-position"/);

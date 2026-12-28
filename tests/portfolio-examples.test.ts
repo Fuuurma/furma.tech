@@ -122,55 +122,55 @@ const ORDER = [
   {
     id: "tic-tac-toe",
     name: "Tic-Tac-Toe",
-    action: "choose the fourth move",
+    action: "make the fourth move",
     href: "/portfolio/tic-tac-toe-disappear#example",
   },
   {
     id: "gambit-deck",
     name: "Gambit Deck",
-    action: "draw a card",
+    action: "play a card",
     href: "/portfolio/gambit-deck#example",
   },
   {
     id: "burned",
     name: "Burned",
-    action: "see what stays private",
+    action: "burn a word",
     href: "/portfolio/burned#example",
   },
   {
     id: "benxer",
     name: "Benxer",
-    action: "weigh the benchmarks",
+    action: "choose what matters",
     href: "/portfolio/benxer#example",
   },
   {
     id: "triail",
     name: "Triail",
-    action: "grade two answers",
+    action: "pick the right answer",
     href: "/portfolio/triail#example",
   },
   {
     id: "qart",
     name: "QArt",
-    action: "check a print size",
+    action: "scan a painting",
     href: "/portfolio/qart#example",
   },
   {
     id: "bloxs",
     name: "Bloxs",
-    action: "inspect a provenance record",
+    action: "approve a change",
     href: "/portfolio/bloxs#example",
   },
   {
     id: "linkup",
     name: "LinkUp",
-    action: "check the consent gate",
+    action: "meet a stranger",
     href: "/portfolio/linkup#example",
   },
   {
     id: "putarenfe",
     name: "Puta Renfe",
-    action: "check a delay",
+    action: "send a train",
     href: "/portfolio/putarenfe#example",
   },
 ] as const;
@@ -422,49 +422,49 @@ test("each rendered continuation points to the next example or back to the index
       projectId: "tic-tac-toe",
       href: "/portfolio/gambit-deck#example",
       name: "Gambit Deck",
-      action: "draw a card",
+      action: "play a card",
     },
     {
       projectId: "gambit-deck",
       href: "/portfolio/burned#example",
       name: "Burned",
-      action: "see what stays private",
+      action: "burn a word",
     },
     {
       projectId: "burned",
       href: "/portfolio/benxer#example",
       name: "Benxer",
-      action: "weigh the benchmarks",
+      action: "choose what matters",
     },
     {
       projectId: "benxer",
       href: "/portfolio/triail#example",
       name: "Triail",
-      action: "grade two answers",
+      action: "pick the right answer",
     },
     {
       projectId: "triail",
       href: "/portfolio/qart#example",
       name: "QArt",
-      action: "check a print size",
+      action: "scan a painting",
     },
     {
       projectId: "qart",
       href: "/portfolio/bloxs#example",
       name: "Bloxs",
-      action: "inspect a provenance record",
+      action: "approve a change",
     },
     {
       projectId: "bloxs",
       href: "/portfolio/linkup#example",
       name: "LinkUp",
-      action: "check the consent gate",
+      action: "meet a stranger",
     },
     {
       projectId: "linkup",
       href: "/portfolio/putarenfe#example",
       name: "Puta Renfe",
-      action: "check a delay",
+      action: "send a train",
     },
   ] as const;
   for (const entry of cases) {
@@ -551,119 +551,4 @@ test("the portfolio index places the example navigation inside the list after th
     /PortfolioExamplesNav/,
     "the nav must not live inside the rows list",
   );
-});
-
-test("each case page provides one example target with scroll margin and its continuation around the exercise", async () => {
-  const { components } = await modules();
-  const pages = [
-    {
-      path: "../src/app/portfolio/tic-tac-toe-disappear/page.tsx",
-      exercise: "VanishingTurn",
-      projectId: "tic-tac-toe",
-      label: "The rule",
-      nextHref: "/portfolio/gambit-deck#example",
-    },
-    {
-      path: "../src/app/portfolio/gambit-deck/page.tsx",
-      exercise: "GambitTurn",
-      projectId: "gambit-deck",
-      label: "Try the rule",
-      nextHref: "/portfolio/burned#example",
-    },
-    {
-      path: "../src/app/portfolio/burned/page.tsx",
-      exercise: "BurnedPrivacyCheck",
-      projectId: "burned",
-      label: "Privacy",
-      nextHref: "/portfolio/benxer#example",
-    },
-    {
-      path: "../src/app/portfolio/benxer/page.tsx",
-      exercise: "BenxerWeigh",
-      projectId: "benxer",
-      label: "Your index",
-      nextHref: "/portfolio/triail#example",
-    },
-    {
-      path: "../src/app/portfolio/triail/page.tsx",
-      exercise: "TriailAnswerSheet",
-      projectId: "triail",
-      label: "Answer sheet",
-      nextHref: "/portfolio/qart#example",
-    },
-    {
-      path: "../src/app/portfolio/qart/page.tsx",
-      exercise: "QArtScanCheck",
-      projectId: "qart",
-      label: "Print check",
-      nextHref: "/portfolio/bloxs#example",
-    },
-    {
-      path: "../src/app/portfolio/bloxs/page.tsx",
-      exercise: "BloxsProvenance",
-      projectId: "bloxs",
-      label: "Provenance",
-      nextHref: "/portfolio/linkup#example",
-    },
-    {
-      path: "../src/app/portfolio/linkup/page.tsx",
-      exercise: "LinkUpConsentGate",
-      projectId: "linkup",
-      label: "Consent",
-      nextHref: "/portfolio/putarenfe#example",
-    },
-    {
-      path: "../src/app/portfolio/putarenfe/page.tsx",
-      exercise: "RenfeMeasurement",
-      projectId: "putarenfe",
-      label: "Method",
-      nextHref: "/portfolio#examples",
-    },
-  ] as const;
-  for (const page of pages) {
-    const source = read(page.path);
-    assert.match(
-      source,
-      /import \{ PortfolioExampleContinuation, TryWriteLink \} from "@\/components\/portfolio\/PortfolioExamples";/,
-    );
-    assert.equal(
-      source.match(/id="example"/g)?.length,
-      1,
-      `${page.path} must have exactly one example target`,
-    );
-    const openTag = source.match(
-      /<ProjectSection id="example" className="([^"]+)">/,
-    );
-    assert.ok(openTag, `${page.path} must mark its exercise section`);
-    const scrollMargin = Number(openTag[1].match(/scroll-mt-(\d+)/)?.[1] ?? 0);
-    assert.ok(
-      scrollMargin * 4 >= 56,
-      `${page.path} needs scroll margin to clear the navigation`,
-    );
-    const sectionStart = source.indexOf('<ProjectSection id="example"');
-    const sectionEnd = source.indexOf("</ProjectSection>", sectionStart);
-    assert.ok(sectionEnd > sectionStart);
-    const section = source.slice(sectionStart, sectionEnd);
-    assert.ok(section.includes(`label="${page.label}"`));
-    assert.match(section, /<ProjectSectionHeader/);
-    assert.match(section, /description="/);
-    const exerciseTag = `<${page.exercise} />`;
-    const continuationTag = `<PortfolioExampleContinuation exampleId="${page.projectId}" />`;
-    assert.equal(section.split(exerciseTag).length - 1, 1);
-    assert.equal(section.split(continuationTag).length - 1, 1);
-    assert.ok(section.indexOf("<ProjectSectionHeader") < section.indexOf(exerciseTag));
-    assert.ok(section.indexOf(exerciseTag) < section.indexOf(continuationTag));
-    assert.equal(
-      source.split(continuationTag).length - 1,
-      1,
-      `${page.path} must render one continuation`,
-    );
-    assert.match(source, /<ProjectCTA/);
-    const markup = renderToStaticMarkup(
-      createElement(components.PortfolioExampleContinuation, {
-        exampleId: page.projectId,
-      }),
-    );
-    assert.match(markup, new RegExp(`href="${page.nextHref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
-  }
 });

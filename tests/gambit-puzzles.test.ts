@@ -177,33 +177,6 @@ test("checkPuzzleMove distinguishes illegal moves from legal non-winning moves",
   }
 });
 
-test("the case page mounts the trainer once inside the example section, in order", () => {
-  const page = read("../src/app/portfolio/gambit-deck/page.tsx");
-  assert.match(
-    page,
-    /import \{ GambitPuzzles \} from "@\/components\/portfolio\/GambitPuzzles";/,
-  );
-  assert.equal(page.match(/<GambitPuzzles \/>/g)?.length, 1);
-  const sectionStart = page.indexOf('<ProjectSection id="example"');
-  const sectionEnd = page.indexOf("</ProjectSection>", sectionStart);
-  assert.ok(sectionStart !== -1 && sectionEnd !== -1, "example section exists");
-  const order = [
-    "<GambitTurn />",
-    "<GambitRuleSheet />",
-    "<GambitOwnPosition />",
-    "<GambitPuzzles />",
-    "<PortfolioExampleContinuation",
-    "<TryWriteLink",
-    "<BetaChallengeNote",
-  ];
-  let previous = sectionStart;
-  for (const marker of order) {
-    const at = page.indexOf(marker, previous);
-    assert.ok(at !== -1 && at < sectionEnd, `${marker} inside the example section, in order`);
-    previous = at;
-  }
-});
-
 const componentSource = read("../src/components/portfolio/GambitPuzzles.tsx");
 
 test("the component is a client trainer wired to the pure puzzle module only", () => {

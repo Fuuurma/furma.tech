@@ -107,8 +107,8 @@ test("composeShortlistLetter writes the header and one catalogue-ordered line pe
   assert.equal(
     composeShortlistLetter(["putarenfe", "burned", "bogus", "burned", ...ARCHIVED]),
     "Products I picked from the Furma.tech portfolio:\n" +
-      "- Burned (In Development): see what stays private — /portfolio/burned#example\n" +
-      "- Puta Renfe (In Development): check a delay — /portfolio/putarenfe#example",
+      "- Burned (In Development): burn a word — /portfolio/burned#example\n" +
+      "- Puta Renfe (In Development): send a train — /portfolio/putarenfe#example",
   );
 });
 

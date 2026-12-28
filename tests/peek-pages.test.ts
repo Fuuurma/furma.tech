@@ -1,0 +1,88 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
+
+const read = (path: string) =>
+  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+const shell = read("src/components/peek/PeekPage.tsx");
+const styles = read("src/components/peek/peek.css");
+const pages = HOME_PROJECTS.map((project) => ({
+  project,
+  source: read(`src/app${project.href}/page.tsx`),
+}));
+
+const prop = (source: string, name: string) =>
+  source.match(new RegExp(`\\n\\s+${name}="([^"]*)"`))?.[1] ?? "";
+
+test("every advertised product has its own peek, palette and scene", () => {
+  const scenes = new Set<string>();
+  for (const { project, source } of pages) {
+    assert.equal(prop(source, "projectId"), project.id);
+    assert.match(styles, new RegExp(`\\.peek--${project.id} \\{ --paper:`));
+    const scene = source.match(/@\/components\/peek\/scenes\/(\w+)"/)?.[1];
+    assert.ok(scene, `${project.id} needs a scene`);
+    scenes.add(scene);
+  }
+  assert.equal(scenes.size, HOME_PROJECTS.length);
+});
+
+test("a peek stays short", () => {
+  for (const { project, source } of pages) {
+    const line = prop(source, "line");
+    const state = prop(source, "state");
+    assert.ok(line.length > 0 && line.length <= 60, `${project.id} line`);
+    assert.ok(state.length > 0 && state.length <= 90, `${project.id} state`);
+    assert.doesNotMatch(source, /ProjectSection|ProjectFeatures|ProjectCTA/);
+  }
+});
+
+test("a live product opens; the others only offer a letter", () => {
+  assert.match(shell, /project\.live \?/);
+  assert.match(shell, /href=\{project\.live\}/);
+  assert.match(shell, /rel="noopener noreferrer"/);
+  assert.match(shell, /\/#contact\?interest=\$\{project\.id\}/);
+});
+
+test("old example links still land on the stage", () => {
+  assert.match(shell, /<section id="example"/);
+});
+
+test("product pages keep the smooth scroll", () => {
+  const chrome = read("src/components/LayoutChrome.tsx");
+  assert.match(chrome, /useSiteMotion = !isImmersiveHome && !isV2/);
+  assert.match(chrome, /<SiteSmoothScroll>/);
+});
+
+test("scenes that show invented data say so", () => {
+  const scene = (name: string) =>
+    read(`src/components/peek/scenes/${name}.tsx`);
+  assert.match(scene("WeighScene"), /Invented models/);
+  assert.match(scene("MeetScene"), /scripted stranger/i);
+  assert.match(scene("RailScene"), /A joke on the real map\. Track data: Adif/);
+});
+
+test("every image a scene names exists", () => {
+  for (const name of ["fuji", "shower", "adeline"]) {
+    assert.ok(existsSync(`public/peek/qart-${name}.webp`));
+    assert.ok(existsSync(`public/peek/thumb-${name}.webp`));
+  }
+  const list = read("src/components/peek/PeekScreen.tsx").match(
+    /new Set\(\[([\s\S]*?)\]\)/,
+  )?.[1];
+  for (const [, id] of (list ?? "").matchAll(/"([^"]+)"/g)) {
+    assert.ok(existsSync(`public/peek/${id}-screen.webp`), id);
+  }
+});
+
+test("two different fonts never share a generated family name", () => {
+  const files = new Map<string, string>();
+  for (const { source } of pages) {
+    const name = source.match(/const (\w+) = localFont/)?.[1];
+    const file = source.match(/fonts\/peek\/([\w-]+)\.woff2/)?.[1];
+    if (!name || !file) continue;
+    assert.equal(files.get(name) ?? file, file, `${name} names two fonts`);
+    files.set(name, file);
+  }
+});
