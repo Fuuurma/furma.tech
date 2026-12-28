@@ -35,12 +35,7 @@ const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 const FIXTURE_H1_HEADINGS = [
   "Current work, in motion",
-  "Tic-Tac-Toe Disappear",
-  "Gambit Deck",
-  "Pond",
-  "QArt",
-  "Bloxs",
-  "Renfe",
+  ...HOME_PROJECTS.map((project) => project.name),
 ];
 
 const FIXTURE_PAGE = `<!doctype html>
