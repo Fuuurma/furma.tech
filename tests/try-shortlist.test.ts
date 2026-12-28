@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { registerHooks } from "node:module";
-import { TRACKED_EVENTS } from "../src/lib/track-event.ts";
+import { TRACKED_EVENTS } from "../src/lib/analytics-events.ts";
 import {
   ARCHIVED_PROJECTS,
   HOME_PROJECTS,

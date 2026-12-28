@@ -4,8 +4,6 @@
  */
 import { TRACKED_EVENTS } from "./analytics-events.ts";
 
-export { TRACKED_EVENTS };
-
 type EventData = Record<string, string | number | boolean | null>;
 
 const EVENT_ENDPOINT = "/api/events";

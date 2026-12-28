@@ -13,7 +13,7 @@ import {
   contactLocationUrl,
   parseContactLocation,
 } from "../src/lib/contact-link.ts";
-import { TRACKED_EVENTS } from "../src/lib/track-event.ts";
+import { TRACKED_EVENTS } from "../src/lib/analytics-events.ts";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {

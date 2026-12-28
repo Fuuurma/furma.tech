@@ -47,7 +47,7 @@ const { CONTACT_MESSAGE_LIMIT, insertBriefIntoMessage } = await import(
 );
 const { evaluateOwnArrival } = await import("../src/lib/renfe-own-times.ts");
 const { briefFor, tryLetterBriefHref } = await import("../src/lib/try-takeaway.ts");
-const { TRACKED_EVENTS } = await import("../src/lib/track-event.ts");
+const { TRACKED_EVENTS } = await import("../src/lib/analytics-events.ts");
 const { encodeBloxsVerdict, composeBloxsVerdictParagraph } = await import(
   "../src/lib/bloxs-verdict-travel.ts"
 );

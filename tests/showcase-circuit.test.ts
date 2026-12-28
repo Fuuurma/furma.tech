@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { registerHooks } from "node:module";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
-import { TRACKED_EVENTS } from "../src/lib/track-event.ts";
+import { TRACKED_EVENTS } from "../src/lib/analytics-events.ts";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {

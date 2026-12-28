@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { TRACKED_EVENTS, trackEvent } from "../src/lib/track-event.ts";
+import { TRACKED_EVENTS } from "../src/lib/analytics-events.ts";
+import { trackEvent } from "../src/lib/track-event.ts";
 
 const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
 
