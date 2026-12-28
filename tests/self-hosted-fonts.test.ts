@@ -80,6 +80,31 @@ test("the nine latin woff2 faces ship under src/app/fonts", () => {
   }
 });
 
+test("the root layout defers preload only for faces that are not the LCP text", () => {
+  const src = readFileSync(ROOT_LAYOUT, "utf8");
+  const fontBlock = (name: string) => {
+    const match = new RegExp(
+      `const ${name} = localFont\\(\\{[\\s\\S]*?\\}\\);`,
+    ).exec(src);
+    assert.ok(match, `const ${name} localFont block not found in ${ROOT_LAYOUT}`);
+    return match[0];
+  };
+  for (const name of ["jetbrainsMono", "cormorantItalic"]) {
+    assert.match(
+      fontBlock(name),
+      /preload:\s*false/,
+      `${name} must set preload: false`,
+    );
+  }
+  for (const name of ["instrument", "cormorant"]) {
+    assert.doesNotMatch(
+      fontBlock(name),
+      /preload:\s*false/,
+      `${name} carries the headline/body text and must keep preloading`,
+    );
+  }
+});
+
 test("every fonts/*.woff2 path referenced by the layouts exists", () => {
   const FONT_REF = /["']((?:\.\/|\.\.\/)fonts\/[^"']+\.woff2)["']/g;
   for (const file of LAYOUTS) {

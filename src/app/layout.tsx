@@ -40,6 +40,7 @@ const jetbrainsMono = localFont({
   weight: "100 800",
   variable: "--font-mono",
   display: "swap",
+  preload: false,
 });
 
 const configuredOrigin = siteOrigin();
