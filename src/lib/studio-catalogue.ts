@@ -29,6 +29,7 @@ export interface StudioCatalogue {
   studio: {
     name: string;
     url: string;
+    contactUrl: string;
     legalEntity: string;
     description: string;
   };
@@ -48,6 +49,7 @@ export function buildStudioCatalogue(
     studio: {
       name: STUDIO_NAME,
       url: base,
+      contactUrl: `${base}/#contact`,
       legalEntity: STUDIO_LEGAL_ENTITY,
       description: STUDIO_DESCRIPTION,
     },
@@ -81,6 +83,7 @@ export function renderStudioCatalogueMarkdown(
     `- URL: ${catalogue.studio.url}`,
     `- Legal entity: ${catalogue.studio.legalEntity}`,
     `- JSON catalogue: ${catalogue.studio.url}/catalogue.json`,
+    `- Contact: ${catalogue.studio.contactUrl}`,
     "",
     "## Products",
   ];

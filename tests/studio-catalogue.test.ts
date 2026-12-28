@@ -79,6 +79,7 @@ test("buildStudioCatalogue pins schema version and studio identity", () => {
   assert.equal(catalogue.schemaVersion, 1);
   assert.equal(catalogue.studio.name, "Furma.tech");
   assert.equal(catalogue.studio.url, TEST_ORIGIN);
+  assert.equal(catalogue.studio.contactUrl, `${TEST_ORIGIN}/#contact`);
   assert.equal(catalogue.studio.legalEntity, "Furma.tech OÜ");
   assert.equal(catalogue.studio.description, STUDIO_DESCRIPTION);
 });
@@ -155,6 +156,7 @@ test("origin parameter rewrites absolute URLs", () => {
   const catalogue = buildStudioCatalogue("https://example.com/");
 
   assert.equal(catalogue.studio.url, "https://example.com");
+  assert.equal(catalogue.studio.contactUrl, "https://example.com/#contact");
   assert.equal(
     catalogue.products[0].caseUrl,
     "https://example.com/portfolio/tic-tac-toe-disappear",
@@ -183,6 +185,7 @@ test("no configured origin emits relative URLs and never furma.tech", () => {
   withSiteOrigin(undefined, () => {
     const catalogue = buildStudioCatalogue();
     assert.equal(catalogue.studio.url, "");
+    assert.equal(catalogue.studio.contactUrl, "/#contact");
     for (const product of catalogue.products) {
       assert.ok(product.caseUrl.startsWith("/"), product.caseUrl);
       assert.ok(!product.caseUrl.includes("furma.tech"), product.caseUrl);
@@ -199,6 +202,11 @@ test("renderStudioCatalogueMarkdown renders studio header and every product", ()
   assert.ok(markdown.includes("# Furma.tech"));
   assert.ok(markdown.includes(STUDIO_DESCRIPTION));
   assert.ok(markdown.includes(TEST_ORIGIN));
+  assert.ok(markdown.includes(`- Contact: ${TEST_ORIGIN}/#contact`));
+  assert.ok(
+    markdown.indexOf("- Contact:") < markdown.indexOf("## Products"),
+    "the contact door belongs to the studio header, before the product list",
+  );
 
   for (const project of HOME_PROJECTS) {
     assert.ok(markdown.includes(project.name), `${project.name} missing`);
@@ -244,6 +252,7 @@ test("GET /catalogue.json returns JSON with honest cache headers", async () => {
 
   const body = await response.json();
   assert.equal(body.schemaVersion, CATALOGUE_SCHEMA_VERSION);
+  assert.equal(body.studio.contactUrl, `${body.studio.url}/#contact`);
   assert.equal(body.products.length, HOME_PROJECTS.length);
   assert.deepEqual(
     body.products.map((product: { id: string }) => product.id),
@@ -258,6 +267,7 @@ test("catalogue routes emit NEXT_PUBLIC_SITE_ORIGIN", async () => {
   );
   const json = await jsonResponse.json();
   assert.equal(json.studio.url, "https://env.example.com");
+  assert.equal(json.studio.contactUrl, "https://env.example.com/#contact");
   assert.equal(
     json.products[0].caseUrl,
     `https://env.example.com${HOME_PROJECTS[0].href}`,
@@ -269,6 +279,7 @@ test("catalogue routes emit NEXT_PUBLIC_SITE_ORIGIN", async () => {
   );
   const md = await mdResponse.text();
   assert.ok(md.includes("https://env.example.com"), md);
+  assert.ok(md.includes("- Contact: https://env.example.com/#contact"), md);
   assert.ok(!md.includes("furma.tech"), md);
 });
 
@@ -285,6 +296,7 @@ test("GET /catalogue.md returns markdown with honest cache headers", async () =>
   const body = await response.text();
   assert.ok(body.includes("# Furma.tech"));
   assert.ok(body.includes(STUDIO_DESCRIPTION));
+  assert.match(body, /- Contact: \S*\/#contact/);
   for (const project of HOME_PROJECTS) {
     assert.ok(body.includes(project.name), `${project.name} missing`);
   }

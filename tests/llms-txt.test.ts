@@ -94,6 +94,22 @@ test("buildLlmsTxt omits every archived project", () => {
   }
 });
 
+test("buildLlmsTxt names the contact door exactly once", () => {
+  const absolute = buildLlmsTxt(BASE, HOME_PROJECTS, portfolioExampleFor);
+  assert.equal(
+    absolute.split(`\n- ${BASE}/#contact\n`).length - 1,
+    1,
+    "the contact door should appear once beside the core routes",
+  );
+
+  const relative = buildLlmsTxt("", HOME_PROJECTS, portfolioExampleFor);
+  assert.equal(
+    relative.split("\n- /#contact\n").length - 1,
+    1,
+    "the contact door should stay root-relative without an origin",
+  );
+});
+
 test("GET /llms.txt returns plain text with cache headers", async () => {
   const response = await GET();
   assert.equal(response.status, 200);
@@ -117,6 +133,7 @@ test("GET /llms.txt returns plain text with cache headers", async () => {
 test("GET /llms.txt emits NEXT_PUBLIC_SITE_ORIGIN and never furma.tech", async () => {
   const body = await getLlmsTxtWithOrigin("https://origin.example.com");
   assert.ok(body.includes("https://origin.example.com/portfolio"), body);
+  assert.ok(body.includes("https://origin.example.com/#contact"), body);
   assert.ok(
     body.includes(`https://origin.example.com${HOME_PROJECTS[0].href}`),
     "product case URLs carry the configured origin",
@@ -127,6 +144,7 @@ test("GET /llms.txt emits NEXT_PUBLIC_SITE_ORIGIN and never furma.tech", async (
 test("GET /llms.txt emits relative doors and never furma.tech when no origin is configured", async () => {
   const body = await getLlmsTxtWithOrigin(undefined);
   assert.ok(body.includes("\n- /portfolio\n"), body);
+  assert.ok(body.includes("\n- /#contact\n"), body);
   assert.ok(
     body.includes(`- Canonical case URL: ${HOME_PROJECTS[0].href}`),
     "case URLs stay relative without a configured origin",

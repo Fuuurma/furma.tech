@@ -4,6 +4,7 @@ import type { PortfolioExample } from "./portfolio-examples.ts";
 
 const CORE_ROUTES = [
   "/",
+  "/#contact",
   "/portfolio",
   "/portfolio#examples",
   "/showcase",
