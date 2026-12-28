@@ -145,8 +145,6 @@ export const TRACKED_EVENTS: Record<string, readonly string[]> = {
   pond_own_note_download: ["product"],
   qart_print_sheet_download: ["printWidthMm", "verdict"],
   renfe_route_brief_copy: ["product"],
-  showcase_circuit_complete: ["product"],
-  showcase_circuit_step_open: ["product"],
   try_link_copy: ["product"],
   try_verdict_letter_open: ["product", "kind"],
   ttt_handout_download: ["product"],
