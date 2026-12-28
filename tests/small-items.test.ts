@@ -57,3 +57,8 @@ test("robots.ts does not allow the nonexistent /og/ path", () => {
   const src = readFileSync("src/app/robots.ts", "utf8");
   assert.ok(!src.includes("'/og/'"), "robots.ts still allows /og/");
 });
+
+test("optimizePackageImports includes lucide-react", () => {
+  const src = readFileSync("next.config.ts", "utf8");
+  assert.match(src, /optimizePackageImports:\s*\[[^\]]*"lucide-react"/);
+});

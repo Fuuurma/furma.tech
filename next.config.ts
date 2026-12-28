@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 import { SECURITY_HEADERS } from "./src/lib/security-headers.ts";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    optimizePackageImports: ["lucide-react"],
+  },
+
   logging: {
     browserToTerminal: "error",
   },
