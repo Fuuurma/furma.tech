@@ -1,64 +1,37 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
-import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
+function read(relative: string): string {
+  return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
+}
+
+function exists(relative: string): boolean {
+  return existsSync(fileURLToPath(new URL(relative, import.meta.url)));
+}
+
+test("showcase-room-bridge module is deleted", () => {
+  assert.equal(exists("../src/lib/showcase-room-bridge.ts"), false);
 });
 
-const { buildShowcaseRoomLink } = await import(
-  "../src/lib/showcase-room-bridge.ts"
-);
-const { decodeEvaluationRoom, EVALUATION_ROOM_HASH_PREFIX } = await import(
-  "../src/lib/evaluation-room.ts"
-);
-
-const CATALOGUE_IDS = HOME_PROJECTS.map((project) => project.id);
-
-test("incomplete circuit returns no room link", () => {
-  assert.equal(buildShowcaseRoomLink([], "need a decision"), null);
-  assert.equal(
-    buildShowcaseRoomLink(CATALOGUE_IDS.slice(0, 5), "need a decision"),
-    null,
-  );
+test("evaluation-room module is deleted", () => {
+  assert.equal(exists("../src/lib/evaluation-room.ts"), false);
 });
 
-test("complete circuit encodes a room link that round-trips all six catalogue ids in order", () => {
-  const fragment = buildShowcaseRoomLink(CATALOGUE_IDS, "need a decision");
-  assert.notEqual(fragment, null);
-  assert.ok(fragment.startsWith(EVALUATION_ROOM_HASH_PREFIX));
-
-  const room = decodeEvaluationRoom(fragment);
-  assert.notEqual(room, null);
-  assert.deepEqual(room.productIds, CATALOGUE_IDS);
-  assert.equal(room.need, "need a decision");
+test("no source file imports the deleted showcase-room-bridge", () => {
+  const src = read("../src/lib/showcase-circuit.ts");
+  assert.doesNotMatch(src, /showcase-room-bridge/);
 });
 
-test("unknown and duplicate ids are normalized away before encoding", () => {
-  const fragment = buildShowcaseRoomLink(
-    ["unknown", ...CATALOGUE_IDS, CATALOGUE_IDS[0], "other"],
-    "need a decision",
-  );
-  assert.notEqual(fragment, null);
-  const room = decodeEvaluationRoom(fragment);
-  assert.notEqual(room, null);
-  assert.deepEqual(room.productIds, CATALOGUE_IDS);
+test("showcase circuit still exports completion helpers used by live surfaces", () => {
+  const src = read("../src/lib/showcase-circuit.ts");
+  assert.match(src, /export function isCircuitComplete/);
+  assert.match(src, /export function normalizeCircuitProgress/);
 });
 
-test("empty need still encodes a complete circuit room link", () => {
-  const fragment = buildShowcaseRoomLink(CATALOGUE_IDS, "");
-  assert.notEqual(fragment, null);
-  const room = decodeEvaluationRoom(fragment);
-  assert.notEqual(room, null);
-  assert.equal(room.need, "");
-  assert.deepEqual(room.productIds, CATALOGUE_IDS);
+test("the room door is absent from the showcase circuit module", () => {
+  const src = read("../src/lib/showcase-circuit.ts");
+  assert.doesNotMatch(src, /buildShowcaseRoomLink/);
+  assert.doesNotMatch(src, /evaluation-room/);
 });

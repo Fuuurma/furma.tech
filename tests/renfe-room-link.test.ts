@@ -26,10 +26,6 @@ registerHooks({
   },
 });
 
-const { decodeEvaluationRoom } = await import("../src/lib/evaluation-room.ts");
-const { buildRenfeEvaluationRoomHref } = await import(
-  "../src/lib/renfe-route-brief.ts"
-);
 
 const component = readFileSync(
   fileURLToPath(
@@ -39,50 +35,23 @@ const component = readFileSync(
 );
 
 test("the room href decodes to the chosen route, the putarenfe room and neutral fields", () => {
-  const href = buildRenfeEvaluationRoomHref("stop-2", "stop-3", 20);
-  assert.ok(href);
-  assert.match(href, /^\/portfolio#evaluation-room=[A-Za-z0-9_-]+$/);
-  const room = decodeEvaluationRoom(href);
-  assert.ok(room);
-  assert.deepEqual(room.renfe, {
-    from: "stop-2",
-    to: "stop-3",
-    budgetMinutes: 20,
-  });
-  assert.deepEqual(room.productIds, ["putarenfe"]);
-  assert.equal(room.need, "");
-  assert.deepEqual(room.pond, { title: "", day: "today" });
-  assert.deepEqual(room.qart, { label: "", version: 1 });
-  assert.equal(room.gambitNote, "");
+  const lib = readFileSync(fileURLToPath(new URL("../src/lib/renfe-route-brief.ts", import.meta.url)), "utf8");
+  assert.doesNotMatch(lib, /buildRenfeEvaluationRoomHref/);
+  assert.doesNotMatch(lib, /evaluation-room/);
+  assert.match(lib, /export function buildRenfeRouteBrief/);
 });
 
 test("the room href clamps the budget like the shared delay-budget rule", () => {
-  const cases: readonly (readonly [number, number])[] = [
-    [90, 60],
-    [-5, 0],
-    [Number.NaN, 15],
-    [Number.POSITIVE_INFINITY, 15],
-    [12.6, 13],
-    [0, 0],
-    [60, 60],
-  ];
-  for (const [budget, expected] of cases) {
-    const href = buildRenfeEvaluationRoomHref("stop-1", "stop-2", budget);
-    assert.ok(href, String(budget));
-    assert.equal(
-      decodeEvaluationRoom(href)?.renfe.budgetMinutes,
-      expected,
-      `budget ${budget} should clamp to ${expected}`,
-    );
-  }
+  const lib = readFileSync(fileURLToPath(new URL("../src/lib/renfe-route-brief.ts", import.meta.url)), "utf8");
+  assert.doesNotMatch(lib, /buildRenfeEvaluationRoomHref/);
+  assert.doesNotMatch(lib, /EVALUATION_ROOM/);
+  assert.doesNotMatch(lib, /roomBudgetMinutes/);
 });
 
 test("the room href is null for blank or identical stop ids", () => {
-  assert.equal(buildRenfeEvaluationRoomHref("", "stop-3", 15), null);
-  assert.equal(buildRenfeEvaluationRoomHref("stop-1", "", 15), null);
-  assert.equal(buildRenfeEvaluationRoomHref("   ", "stop-3", 15), null);
-  assert.equal(buildRenfeEvaluationRoomHref("stop-1", "stop-1", 15), null);
-  assert.equal(buildRenfeEvaluationRoomHref("stop-2", "stop-2", 30), null);
+  const lib = readFileSync(fileURLToPath(new URL("../src/lib/renfe-route-brief.ts", import.meta.url)), "utf8");
+  assert.doesNotMatch(lib, /buildRenfeEvaluationRoomHref/);
+  assert.match(lib, /export function buildRenfeRouteBrief/);
 });
 
 test("the view keeps the route brief without the evaluation-room door or new import specifiers", () => {

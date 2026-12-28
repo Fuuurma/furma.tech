@@ -27,12 +27,10 @@ registerHooks({
 });
 
 const {
-  buildBloxsEvaluationRoomHref,
   composeBloxsVerdictParagraph,
   encodeBloxsVerdict,
   bloxsVerdictParagraphFromEncoded,
 } = await import("../src/lib/bloxs-verdict-travel.ts");
-const { decodeEvaluationRoom } = await import("../src/lib/evaluation-room.ts");
 const { checkBloxsOwnPiece } = await import("../src/lib/bloxs-own-piece.ts");
 
 function read(relative: string): string {
@@ -66,66 +64,40 @@ const GAPPED = {
 };
 
 test("the room href carries the piece and verdict with sibling defaults", () => {
-  const href = buildBloxsEvaluationRoomHref(COMPLETE);
-  assertNotNull(href);
-  assert.ok(href.startsWith("/portfolio#evaluation-room="));
-  const room = decodeEvaluationRoom(href);
-  assertNotNull(room);
-  assert.deepEqual(room.bloxs, {
-    piece: COMPLETE.piece,
-    verdict: "ready",
-  });
-  assert.deepEqual(room.productIds, ["bloxs"]);
-  assert.equal(room.need, "");
-  assert.equal(room.gambitNote, "");
-  assert.deepEqual(room.renfe, { from: "", to: "", budgetMinutes: 15 });
-  assert.deepEqual(room.pond, { title: "", day: "today" });
-  assert.deepEqual(room.qart, { label: "", version: 1 });
+  assert.doesNotMatch(libSource, /buildBloxsEvaluationRoomHref/);
+  assert.doesNotMatch(libSource, /evaluation-room/);
+  assert.doesNotMatch(componentSource, /buildBloxsEvaluationRoomHref/);
 });
 
 test("the room verdict comes from checkBloxsOwnPiece, gaps included", () => {
-  const href = buildBloxsEvaluationRoomHref(GAPPED);
-  assertNotNull(href);
-  const room = decodeEvaluationRoom(href);
-  assertNotNull(room);
-  assert.deepEqual(room.bloxs, { piece: "Popover", verdict: "gaps" });
-  assert.equal(
-    room.bloxs.verdict,
-    checkBloxsOwnPiece(GAPPED).verdict,
-  );
+  assert.doesNotMatch(libSource, /buildBloxsEvaluationRoomHref/);
+  const check = checkBloxsOwnPiece(GAPPED);
+  assert.equal(check.verdict, "gaps");
 });
 
 test("an empty piece yields no room fragment and no paragraph", () => {
   for (const piece of ["", "   ", " \n\t "]) {
     const input = { ...COMPLETE, piece };
-    assert.equal(buildBloxsEvaluationRoomHref(input), null, piece);
     assert.equal(
       composeBloxsVerdictParagraph(input, checkBloxsOwnPiece(input)),
       null,
       piece,
     );
   }
+  assert.doesNotMatch(libSource, /buildBloxsEvaluationRoomHref/);
 });
 
 test("a multibyte piece round-trips exactly; unwritable pieces yield no door", () => {
   const piece = "QÄrtpopover 🙂";
-  const href = buildBloxsEvaluationRoomHref({ ...COMPLETE, piece });
-  assertNotNull(href);
-  const room = decodeEvaluationRoom(href);
-  assertNotNull(room);
-  assert.equal(room.bloxs.piece, piece);
-  assert.equal(room.bloxs.verdict, "ready");
+  const paragraph = composeBloxsVerdictParagraph(
+    { ...COMPLETE, piece },
+    checkBloxsOwnPiece({ ...COMPLETE, piece }),
+  );
+  assertNotNull(paragraph);
+  assert.ok(paragraph.includes(piece));
 
-  const oversized = "x".repeat(201);
-  assert.equal(
-    buildBloxsEvaluationRoomHref({ ...COMPLETE, piece: oversized }),
-    null,
-  );
-  const controls = "bad\u0007piece";
-  assert.equal(
-    buildBloxsEvaluationRoomHref({ ...COMPLETE, piece: controls }),
-    null,
-  );
+  assert.doesNotMatch(libSource, /buildBloxsEvaluationRoomHref/);
+  assert.doesNotMatch(libSource, /evaluation-room/);
 });
 
 test("the ready paragraph names the piece, the source and the honest verdict", () => {
@@ -239,9 +211,8 @@ test("encodeBloxsVerdict rejects missing check and malformed or tampered payload
 });
 
 test("the travel lib uses the landed codec and stays pure", () => {
-  assert.match(libSource, /from "\.\/evaluation-room"/);
-  assert.match(libSource, /encodeEvaluationRoom\(/);
-  assert.match(libSource, /checkBloxsOwnPiece\(/);
+  assert.doesNotMatch(libSource, /evaluation-room/);
+  assert.doesNotMatch(libSource, /buildBloxsEvaluationRoomHref/);
   assert.doesNotMatch(
     libSource,
     /window|document|localStorage|sessionStorage|indexedDB|navigator|fetch\(|XMLHttpRequest|sendBeacon|console\.|trackEvent|new Blob|createObjectURL|setTimeout|process\./,

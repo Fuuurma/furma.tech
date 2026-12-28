@@ -1,17 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { registerHooks } from "node:module";
-import {
-  ARCHIVED_PROJECTS,
-  HOME_PROJECTS,
-} from "../src/lib/home-projects.ts";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
+    if (specifier.startsWith("@/")) {
+      return {
+        url: new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href,
+        shortCircuit: true,
+      };
+    }
+    if (
+      (specifier.startsWith("./") || specifier.startsWith("../")) &&
+      context.parentURL !== undefined &&
+      !/\.[a-zA-Z]+$/.test(specifier)
+    ) {
       return {
         url: new URL(`${specifier}.ts`, context.parentURL).href,
         shortCircuit: true,
@@ -21,29 +27,18 @@ registerHooks({
   },
 });
 
-const { decodeEvaluationRoom, encodeEvaluationRoom } = await import(
-  "../src/lib/evaluation-room.ts"
-);
-
 const read = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
-
-const codecSource = read("src/lib/evaluation-room.ts");
-const chromeSource = read("src/components/studio/StudioChrome.tsx");
-
-const ADVERTISED = HOME_PROJECTS.map((project) => project.id);
-const ARCHIVED = ARCHIVED_PROJECTS.map((project) => project.id);
 
 function collectSources(): [string, string][] {
   const sources: [string, string][] = [];
   const walk = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(path);
-      } else if (/\.(ts|tsx)$/.test(entry.name)) {
+      if (entry.isDirectory()) walk(path);
+      else if (/\.(ts|tsx)$/.test(entry.name)) {
         sources.push([relative(SRC_DIR, path), readFileSync(path, "utf8")]);
       }
     }
@@ -59,198 +54,120 @@ function srcFiles(): [string, string][] {
 }
 
 function offenders(matching: (source: string) => boolean): string[] {
-  return srcFiles()
-    .filter(([, source]) => matching(source))
-    .map(([path]) => path);
+  return srcFiles().filter(([, source]) => matching(source)).map(([path]) => path);
 }
 
-function sampleRoom(overrides = {}) {
-  return {
-    need: "A planner that keeps a captured note readable",
-    productIds: ["pond", "putarenfe"],
-    renfe: { from: "stop-1", to: "stop-3", budgetMinutes: 15 },
-    pond: { title: "Call the printer", day: "today" as const },
-    qart: { label: "furma.tech", version: 1 },
-    gambitNote: "Knight from d4 to f5 after the card draw",
-    ...overrides,
-  };
-}
-
-const validPayload = encodeEvaluationRoom(sampleRoom());
-assert.ok(validPayload);
-const tamperedPayload = `${validPayload.slice(0, -1)}!`;
+const { composeBloxsVerdictParagraph, encodeBloxsVerdict, bloxsVerdictParagraphFromEncoded } = await import(
+  "../src/lib/bloxs-verdict-travel.ts"
+);
+const { composeQArtVerdictParagraph } = await import("../src/lib/qart-verdict-travel.ts");
+const { composePondVerdictParagraph } = await import("../src/lib/pond-own-note.ts");
 
 test("the evaluation-room store module is deleted", () => {
-  assert.equal(
-    existsSync(
-      fileURLToPath(new URL("../src/lib/evaluation-room-store.ts", import.meta.url)),
-    ),
-    false,
-  );
+  assert.equal(existsSync(fileURLToPath(new URL("../src/lib/evaluation-room-store.ts", import.meta.url))), false);
 });
 
 test("the EvaluationRoomResume door component is deleted", () => {
-  assert.equal(
-    existsSync(
-      fileURLToPath(
-        new URL(
-          "../src/components/portfolio/EvaluationRoomResume.tsx",
-          import.meta.url,
-        ),
-      ),
-    ),
-    false,
-  );
+  assert.equal(existsSync(fileURLToPath(new URL("../src/components/portfolio/EvaluationRoomResume.tsx", import.meta.url))), false);
+});
+
+test("the evaluation-room codec module is deleted", () => {
+  assert.equal(existsSync(fileURLToPath(new URL("../src/lib/evaluation-room.ts", import.meta.url))), false);
+});
+
+test("the evaluation-room-fork module is deleted", () => {
+  assert.equal(existsSync(fileURLToPath(new URL("../src/lib/evaluation-room-fork.ts", import.meta.url))), false);
+});
+
+test("the showcase-room-bridge module is deleted", () => {
+  assert.equal(existsSync(fileURLToPath(new URL("../src/lib/showcase-room-bridge.ts", import.meta.url))), false);
+});
+
+test("EvaluationRoom component is deleted", () => {
+  assert.equal(existsSync(fileURLToPath(new URL("../src/components/portfolio/EvaluationRoom.tsx", import.meta.url))), false);
+});
+
+test("EvaluationRoomFork component is deleted", () => {
+  assert.equal(existsSync(fileURLToPath(new URL("../src/components/portfolio/EvaluationRoomFork.tsx", import.meta.url))), false);
 });
 
 test("no source file imports the deleted store or resume door", () => {
-  const hits = offenders(
-    (source) =>
-      source.includes("evaluation-room-store") ||
-      source.includes("EvaluationRoomResume"),
-  );
-  assert.deepEqual(hits, []);
+  assert.deepEqual(offenders((source) => source.includes("evaluation-room-store") || source.includes("EvaluationRoomResume")), []);
 });
 
 test("the furma-evaluation-room storage key is gone from source", () => {
-  const hits = offenders((source) => source.includes("furma-evaluation-room"));
-  assert.deepEqual(hits, []);
+  assert.deepEqual(offenders((source) => source.includes("furma-evaluation-room")), []);
 });
 
 test("the evaluation-room change event name is gone from source", () => {
-  const hits = offenders((source) =>
-    source.includes("furma:evaluation-room-change"),
-  );
-  assert.deepEqual(hits, []);
+  assert.deepEqual(offenders((source) => source.includes("furma:evaluation-room-change")), []);
 });
 
-test("the store export names are gone from source", () => {
-  const storeExports = [
-    "EVALUATION_ROOM_STORAGE_KEY",
-    "EVALUATION_ROOM_CHANGE_EVENT",
-    "parseEvaluationRoomPayload",
-    "persistEvaluationRoom",
-    "readStoredEvaluationRoom",
-    "clearStoredEvaluationRoom",
-    "evaluationRoomResumeHref",
-  ];
-  for (const name of storeExports) {
-    assert.deepEqual(offenders((source) => source.includes(name)), [], name);
-  }
+test("no source file imports the deleted evaluation-room modules", () => {
+  assert.deepEqual(offenders((source) => /from\s+["'][^"']*evaluation-room/.test(source) || /from\s+["'][^"']*showcase-room-bridge/.test(source)), []);
 });
 
-test("the codec still encodes a sample room into a canonical fragment", () => {
-  assert.ok(validPayload.startsWith("#evaluation-room="));
-  assert.ok(validPayload.length <= 4096);
+test("no evaluation room event names remain in the track-event catalogue", () => {
+  const track = read("src/lib/track-event.ts");
+  assert.doesNotMatch(track, /evaluation_room_open/);
+  assert.doesNotMatch(track, /evaluation_room_copy/);
+  assert.doesNotMatch(track, /evaluation_room_letter_seed/);
 });
 
-test("the codec round-trips a sample room", () => {
-  assert.deepEqual(decodeEvaluationRoom(validPayload), {
-    need: "A planner that keeps a captured note readable",
-    productIds: ["pond", "putarenfe"],
-    renfe: { from: "stop-1", to: "stop-3", budgetMinutes: 15 },
-    pond: { title: "Call the printer", day: "today" },
-    qart: { label: "furma.tech", version: 1 },
-    gambitNote: "Knight from d4 to f5 after the card draw",
-    bloxs: { piece: "", verdict: "gaps" },
-    ttt: { outcome: null, moveCount: 0 },
-  });
+test("no EvaluationRoom symbol remains in source", () => {
+  assert.deepEqual(offenders((source) => source.includes("EvaluationRoom")), []);
 });
 
-test("the codec decodes a room carried by a full URL", () => {
-  assert.deepEqual(
-    decodeEvaluationRoom(`https://furma.tech/portfolio${validPayload}`),
-    decodeEvaluationRoom(validPayload),
-  );
+test("no evaluation_room token remains in source", () => {
+  assert.deepEqual(offenders((source) => source.includes("evaluation_room")), []);
 });
 
-test("the codec rejects tampered and foreign fragments", () => {
-  assert.equal(decodeEvaluationRoom(tamperedPayload), null);
-  assert.equal(decodeEvaluationRoom("#shortlist=pond"), null);
-  assert.equal(decodeEvaluationRoom(""), null);
-  assert.equal(decodeEvaluationRoom("#evaluation-room="), null);
+test("bloxs travel lib keeps the letter-path verdict composer", () => {
+  const lib = read("src/lib/bloxs-verdict-travel.ts");
+  assert.match(lib, /export function composeBloxsVerdictParagraph/);
+  assert.doesNotMatch(lib, /buildBloxsEvaluationRoomHref/);
+  assert.doesNotMatch(lib, /evaluation-room/);
 });
 
-test("the codec rejects unknown and archived product ids", () => {
-  assert.equal(
-    encodeEvaluationRoom(sampleRoom({ productIds: ["bogus"] })),
-    null,
-  );
-  for (const id of ARCHIVED) {
-    assert.equal(
-      encodeEvaluationRoom(sampleRoom({ productIds: [id] })),
-      null,
-      `archived id ${id} must be rejected`,
-    );
-  }
+test("qart travel lib keeps the letter-path verdict composer", () => {
+  const lib = read("src/lib/qart-verdict-travel.ts");
+  assert.match(lib, /export function composeQArtVerdictParagraph/);
+  assert.doesNotMatch(lib, /buildQArtEvaluationRoomHref/);
+  assert.doesNotMatch(lib, /evaluation-room/);
 });
 
-test("the codec canonicalises product ids to catalogue order without duplicates", () => {
-  const payload = encodeEvaluationRoom(
-    sampleRoom({ productIds: ["putarenfe", "pond", "pond", "tic-tac-toe"] }),
-  );
-  assert.ok(payload);
-  assert.deepEqual(decodeEvaluationRoom(payload)?.productIds, [
-    "tic-tac-toe",
-    "pond",
-    "putarenfe",
-  ]);
-  const empty = encodeEvaluationRoom(sampleRoom({ productIds: [] }));
-  assert.ok(empty);
-  assert.deepEqual(decodeEvaluationRoom(empty)?.productIds, []);
+test("pond own-note lib keeps the letter-path verdict composer", () => {
+  const lib = read("src/lib/pond-own-note.ts");
+  assert.match(lib, /export function composePondVerdictParagraph/);
+  assert.doesNotMatch(lib, /buildPondEvaluationRoomHref/);
+  assert.doesNotMatch(lib, /evaluation-room/);
 });
 
-test("the codec rejects non-object and incomplete input", () => {
-  assert.equal(encodeEvaluationRoom(null as never), null);
-  assert.equal(encodeEvaluationRoom("room" as never), null);
-  assert.equal(encodeEvaluationRoom(42 as never), null);
-  assert.equal(encodeEvaluationRoom({} as never), null);
+test("renfe route brief keeps the brief builder and drops the room href", () => {
+  const lib = read("src/lib/renfe-route-brief.ts");
+  assert.match(lib, /export function buildRenfeRouteBrief/);
+  assert.doesNotMatch(lib, /buildRenfeEvaluationRoomHref/);
+  assert.doesNotMatch(lib, /evaluation-room/);
 });
 
-test("the codec rejects malformed payloads and non-strings", () => {
-  assert.equal(decodeEvaluationRoom("not-a-room"), null);
-  assert.equal(decodeEvaluationRoom("#evaluation-room=!!!"), null);
-  assert.equal(decodeEvaluationRoom(42 as never), null);
-  assert.equal(decodeEvaluationRoom(null as never), null);
+test("bloxs letter verdict still encodes and composes", () => {
+  const input = { piece: "Popover", source: "Radix Primitives", licence: "MIT", mechanics: "panel", notTaken: "engine" };
+  const check = { verdict: "ready" as const, gaps: [] as string[] };
+  const encoded = encodeBloxsVerdict(input, check);
+  assert.ok(encoded !== null);
+  assert.equal(bloxsVerdictParagraphFromEncoded(encoded), composeBloxsVerdictParagraph(input, check));
 });
 
-test("the codec clamps oversized text to the stored limit", () => {
-  const payload = encodeEvaluationRoom(
-    sampleRoom({ need: "x".repeat(500), gambitNote: "y".repeat(500) }),
-  );
-  assert.ok(payload);
-  const decoded = decodeEvaluationRoom(payload);
-  assert.ok(decoded);
-  assert.equal(decoded.need, "x".repeat(200));
-  assert.equal(decoded.gambitNote, "y".repeat(200));
-});
-
-test("a decoded room re-encodes to the identical canonical fragment", () => {
-  const decoded = decodeEvaluationRoom(validPayload);
-  assert.ok(decoded);
-  assert.equal(encodeEvaluationRoom(decoded), validPayload);
-});
-
-test("the codec covers every advertised product id", () => {
-  assert.equal(ADVERTISED.length, HOME_PROJECTS.length);
-  for (const id of ADVERTISED) {
-    const payload = encodeEvaluationRoom(sampleRoom({ productIds: [id] }));
-    assert.ok(payload, id);
-    assert.deepEqual(decodeEvaluationRoom(payload)?.productIds, [id]);
-  }
-});
-
-test("the codec module stays free of DOM, storage and React", () => {
-  assert.doesNotMatch(
-    codecSource,
-    /window|document|localStorage|sessionStorage|indexedDB|navigator|React|fetch\(|sendBeacon|console\.|new Blob|createObjectURL/,
-  );
+test("qart and pond letter paragraphs still compose", () => {
+  const qart = composeQArtVerdictParagraph("furma.tech", { kind: "version", version: 1, versionModules: 21, bytes: 10, capacity: 14 } as never, { verdict: "comfortable", verdictLabel: "Comfortable", moduleMm: 1.2, statement: "This should scan.", printWidthMm: 25 } as never);
+  assert.ok(qart !== null);
+  assert.match(qart, /\/portfolio\/qart/);
+  const pond = composePondVerdictParagraph("Call the printer", "today");
+  assert.match(pond, /\/portfolio\/pond/);
 });
 
 test("StudioChrome does not import or render the evaluation-room resume door", () => {
-  assert.doesNotMatch(
-    chromeSource,
-    /import \{ EvaluationRoomResume \} from "@\/components\/portfolio\/EvaluationRoomResume";/,
-  );
-  assert.doesNotMatch(chromeSource, /<EvaluationRoomResume\b/);
+  const chromeSource = read("src/components/studio/StudioChrome.tsx");
+  assert.doesNotMatch(chromeSource, /EvaluationRoomResume/);
+  assert.doesNotMatch(chromeSource, /evaluation-room/);
 });
