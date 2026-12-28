@@ -57,6 +57,7 @@ const { composeQArtVerdictParagraph } = await import("../src/lib/qart-verdict-tr
 const { composePondVerdictParagraph } = await import("../src/lib/pond-own-note.ts");
 const { buildRenfeRouteBrief } = await import("../src/lib/renfe-route-brief.ts");
 const { verdictCodeFromContactHash, verdictLetterHref, insertVerdictIntoMessage } = await import("../src/lib/try-verdict-letter.ts");
+const { insertBriefIntoMessage } = await import("../src/lib/try-letter-brief.ts");
 
 test("EvaluationRoom component is deleted", () => {
   assert.equal(existsSync(fileURLToPath(new URL("../src/components/portfolio/EvaluationRoom.tsx", import.meta.url))), false);
@@ -97,26 +98,44 @@ test("track-event catalogue no longer declares evaluation room events", () => {
   }
 });
 
-test("bloxs verdict paragraph composes the ready letter", () => {
-  const paragraph = composeBloxsVerdictParagraph(
-    { piece: "Menu", source: "Radix Primitives", licence: "MIT", mechanics: "panel", notTaken: "engine" },
-    { verdict: "ready", gaps: [] },
-  );
+test("bloxs ready verdict paragraph seeds the letter draft through the contact hash", () => {
+  const input = { piece: "Menu", source: "Radix Primitives", licence: "MIT", mechanics: "panel", notTaken: "engine" };
+  const check = { verdict: "ready" as const, gaps: [] as string[] };
+  const paragraph = composeBloxsVerdictParagraph(input, check);
   assert.ok(paragraph !== null);
   assert.match(paragraph, /Menu/);
   assert.match(paragraph, /ready/);
   assert.match(paragraph, /\/portfolio\/bloxs/);
+  const encoded = encodeBloxsVerdict(input, check);
+  assert.ok(encoded !== null);
+  const href = verdictLetterHref("/#contact", "bloxs", encoded);
+  assert.ok(href !== null);
+  const code = verdictCodeFromContactHash(href.slice(href.indexOf("#")));
+  assert.equal(code, `bloxs:${encoded}`);
+  const draft = "Existing letter text about my component.";
+  const seeded = insertVerdictIntoMessage(draft, code);
+  assert.equal(seeded.overflow, false);
+  assert.equal(seeded.message, `${draft}\n\n${paragraph}`);
 });
 
-test("bloxs verdict paragraph composes the gaps letter", () => {
-  const paragraph = composeBloxsVerdictParagraph(
-    { piece: "Popover", source: "", licence: "unknown", mechanics: "", notTaken: "" },
-    { verdict: "gaps", gaps: ["Named source is missing", "Mechanics studied are missing"] },
-  );
+test("bloxs gaps verdict paragraph seeds the letter draft through the contact hash", () => {
+  const input = { piece: "Popover", source: "", licence: "unknown", mechanics: "", notTaken: "" };
+  const check = { verdict: "gaps" as const, gaps: ["Named source is missing", "Mechanics studied are missing"] };
+  const paragraph = composeBloxsVerdictParagraph(input, check);
   assert.ok(paragraph !== null);
   assert.match(paragraph, /gaps/i);
   assert.match(paragraph, /Named source is missing/);
   assert.match(paragraph, /Mechanics studied are missing/);
+  const encoded = encodeBloxsVerdict(input, check);
+  assert.ok(encoded !== null);
+  const href = verdictLetterHref("/#contact", "bloxs", encoded);
+  assert.ok(href !== null);
+  const code = verdictCodeFromContactHash(href.slice(href.indexOf("#")));
+  assert.equal(code, `bloxs:${encoded}`);
+  const draft = "Existing letter text about my component.";
+  const seeded = insertVerdictIntoMessage(draft, code);
+  assert.equal(seeded.overflow, false);
+  assert.equal(seeded.message, `${draft}\n\n${paragraph}`);
 });
 
 test("bloxs verdict encodes, decodes and seeds the letter end to end", () => {
@@ -139,18 +158,29 @@ test("bloxs verdict encodes, decodes and seeds the letter end to end", () => {
   assert.equal(seeded.message, `${draft}\n\n${paragraph}`);
 });
 
-test("qart verdict paragraph still composes for the letter", () => {
+test("qart verdict paragraph inserts into the letter draft without the room href builder", () => {
   const paragraph = composeQArtVerdictParagraph("furma.tech", { kind: "version", version: 1, versionModules: 21, bytes: 10, capacity: 14 } as never, { verdict: "comfortable", verdictLabel: "Comfortable", moduleMm: 1.2, statement: "This should scan.", printWidthMm: 25 } as never);
   assert.ok(paragraph !== null);
   assert.match(paragraph, /furma\.tech/);
   assert.match(paragraph, /version 1/);
   assert.match(paragraph, /\/portfolio\/qart/);
+  assert.doesNotMatch(read("src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
+  const draft = "Existing letter text about my QR code.";
+  const seeded = insertBriefIntoMessage(draft, paragraph);
+  assert.equal(seeded.overflow, false);
+  assert.equal(seeded.message, `${draft}\n\n${paragraph}`);
 });
 
-test("pond verdict paragraph still composes for the letter", () => {
+test("pond verdict paragraph inserts into the letter draft without the room encoder", () => {
   assert.match(composePondVerdictParagraph("Call the printer", "today"), /Today/);
   assert.match(composePondVerdictParagraph("Call the printer", "tomorrow"), /Tomorrow/);
   assert.match(composePondVerdictParagraph("Call the printer", null), /no day yet/);
+  assert.doesNotMatch(read("src/lib/pond-own-note.ts"), /evaluationBytesToBase64Url/);
+  const paragraph = composePondVerdictParagraph("Call the printer", "today");
+  const draft = "Existing letter text about my note.";
+  const seeded = insertBriefIntoMessage(draft, paragraph);
+  assert.equal(seeded.overflow, false);
+  assert.equal(seeded.message, `${draft}\n\n${paragraph}`);
 });
 
 test("renfe route brief builder remains the live path", () => {
@@ -160,6 +190,11 @@ test("renfe route brief builder remains the live path", () => {
   );
   assert.match(brief, /Renfe route brief/);
   assert.match(brief, /no live feed/);
+  assert.doesNotMatch(read("src/lib/renfe-route-brief.ts"), /buildRenfeEvaluationRoomHref/);
+  const draft = "Existing letter text about my journey.";
+  const seeded = insertBriefIntoMessage(draft, brief);
+  assert.equal(seeded.overflow, false);
+  assert.equal(seeded.message, `${draft}\n\n${brief}`);
 });
 
 test("dead href builders are absent from travel libs", () => {

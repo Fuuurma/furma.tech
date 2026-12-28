@@ -42,20 +42,29 @@ test("a planned own note travels as a decodable evaluation-room link", () => {
   assert.doesNotMatch(component, /buildPondEvaluationRoomHref/);
 });
 
-test("tomorrow and Unicode titles round-trip exactly", () => {
+test("tomorrow and Unicode titles compose the paragraph without the former room URL encoder", () => {
+  const lib = read("../src/lib/pond-own-note.ts");
+  assert.doesNotMatch(lib, /evaluationBytesToBase64Url/);
+  assert.doesNotMatch(lib, /buildPondEvaluationRoomHref/);
   const title = "“Õunad” & 🙂 Printer";
   const paragraph = composePondVerdictParagraph(title, "tomorrow");
   assert.ok(paragraph.includes(title));
   assert.match(paragraph, /Tomorrow/);
 });
 
-test("blank titles, no day and titles past 200 bytes produce no link", () => {
+test("blank titles, no day and titles past 200 bytes produce no link and keep no room encoder or byte-limit helper", () => {
   const lib = read("../src/lib/pond-own-note.ts");
   assert.doesNotMatch(lib, /buildPondEvaluationRoomHref/);
+  assert.doesNotMatch(lib, /evaluationBytesToBase64Url/);
+  assert.doesNotMatch(lib, /evaluationTextBytes/);
+  assert.doesNotMatch(lib, /EVALUATION_ROOM_TEXT_LIMIT/);
   assert.match(composePondVerdictParagraph("", null), /untitled/i);
 });
 
-test("the 200-byte boundary is accepted without truncation", () => {
+test("the 200-byte boundary composes without truncation and without the former byte-limit helper", () => {
+  const lib = read("../src/lib/pond-own-note.ts");
+  assert.doesNotMatch(lib, /evaluationTextBytes/);
+  assert.doesNotMatch(lib, /EVALUATION_ROOM_TEXT_LIMIT/);
   const exact = "🙂".repeat(50);
   assert.equal(new TextEncoder().encode(exact).length, 200);
   const paragraph = composePondVerdictParagraph(exact, "today");

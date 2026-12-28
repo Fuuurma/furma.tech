@@ -24,10 +24,12 @@ test("no source file imports the deleted showcase-room-bridge", () => {
   assert.doesNotMatch(src, /showcase-room-bridge/);
 });
 
-test("showcase circuit still exports completion helpers used by live surfaces", () => {
+test("showcase circuit still exports completion helpers used by live surfaces without room symbols", () => {
   const src = read("../src/lib/showcase-circuit.ts");
   assert.match(src, /export function isCircuitComplete/);
   assert.match(src, /export function normalizeCircuitProgress/);
+  assert.doesNotMatch(src, /evaluation_room/);
+  assert.doesNotMatch(src, /EvaluationRoom/);
 });
 
 test("the room door is absent from the showcase circuit module", () => {

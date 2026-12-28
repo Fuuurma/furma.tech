@@ -62,6 +62,8 @@ const { composeBloxsVerdictParagraph, encodeBloxsVerdict, bloxsVerdictParagraphF
 );
 const { composeQArtVerdictParagraph } = await import("../src/lib/qart-verdict-travel.ts");
 const { composePondVerdictParagraph } = await import("../src/lib/pond-own-note.ts");
+const { verdictCodeFromContactHash, verdictLetterHref, insertVerdictIntoMessage } = await import("../src/lib/try-verdict-letter.ts");
+const { insertBriefIntoMessage } = await import("../src/lib/try-letter-brief.ts");
 
 test("the evaluation-room store module is deleted", () => {
   assert.equal(existsSync(fileURLToPath(new URL("../src/lib/evaluation-room-store.ts", import.meta.url))), false);
@@ -165,20 +167,39 @@ test("renfe route brief keeps the brief builder and drops the room href", () => 
   assert.doesNotMatch(lib, /evaluation-room/);
 });
 
-test("bloxs letter verdict still encodes and composes", () => {
+test("bloxs letter verdict encodes, composes and seeds the draft through the contact hash", () => {
   const input = { piece: "Popover", source: "Radix Primitives", licence: "MIT", mechanics: "panel", notTaken: "engine" };
   const check = { verdict: "ready" as const, gaps: [] as string[] };
   const encoded = encodeBloxsVerdict(input, check);
   assert.ok(encoded !== null);
-  assert.equal(bloxsVerdictParagraphFromEncoded(encoded), composeBloxsVerdictParagraph(input, check));
+  const paragraph = composeBloxsVerdictParagraph(input, check);
+  assert.ok(paragraph !== null);
+  assert.equal(bloxsVerdictParagraphFromEncoded(encoded), paragraph);
+  const href = verdictLetterHref("/#contact", "bloxs", encoded);
+  assert.ok(href !== null);
+  const code = verdictCodeFromContactHash(href.slice(href.indexOf("#")));
+  assert.equal(code, `bloxs:${encoded}`);
+  const draft = "Existing letter text about my component.";
+  const seeded = insertVerdictIntoMessage(draft, code);
+  assert.equal(seeded.overflow, false);
+  assert.equal(seeded.message, `${draft}\n\n${paragraph}`);
 });
 
-test("qart and pond letter paragraphs still compose", () => {
+test("qart and pond letter paragraphs insert into the draft without the room builders", () => {
   const qart = composeQArtVerdictParagraph("furma.tech", { kind: "version", version: 1, versionModules: 21, bytes: 10, capacity: 14 } as never, { verdict: "comfortable", verdictLabel: "Comfortable", moduleMm: 1.2, statement: "This should scan.", printWidthMm: 25 } as never);
   assert.ok(qart !== null);
   assert.match(qart, /\/portfolio\/qart/);
   const pond = composePondVerdictParagraph("Call the printer", "today");
   assert.match(pond, /\/portfolio\/pond/);
+  assert.doesNotMatch(read("src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
+  assert.doesNotMatch(read("src/lib/pond-own-note.ts"), /evaluationBytesToBase64Url/);
+  const draft = "Existing letter text.";
+  const seededQart = insertBriefIntoMessage(draft, qart);
+  assert.equal(seededQart.overflow, false);
+  assert.equal(seededQart.message, `${draft}\n\n${qart}`);
+  const seededPond = insertBriefIntoMessage(draft, pond);
+  assert.equal(seededPond.overflow, false);
+  assert.equal(seededPond.message, `${draft}\n\n${pond}`);
 });
 
 test("StudioChrome does not import or render the evaluation-room resume door", () => {
