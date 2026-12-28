@@ -1,10 +1,8 @@
-import { decodeEvaluationRoom, encodeEvaluationRoom } from "./evaluation-room";
 import { CONTACT_MESSAGE_LIMIT } from "./try-letter-brief";
-import {
-  checkBloxsOwnPiece,
-  type BloxsOwnPieceCheck,
-  type BloxsOwnPieceInput,
-  type BloxsOwnPieceVerdict,
+import type {
+  BloxsOwnPieceCheck,
+  BloxsOwnPieceInput,
+  BloxsOwnPieceVerdict,
 } from "./bloxs-own-piece";
 
 const CASE_PAGE = "/portfolio/bloxs";
@@ -189,29 +187,3 @@ export function composeBloxsVerdictParagraph(
   );
 }
 
-export function buildBloxsEvaluationRoomHref(
-  input: BloxsOwnPieceInput,
-): string | null {
-  const piece = input.piece.trim();
-  if (piece === "") return null;
-  const verdict = checkBloxsOwnPiece(input).verdict;
-  const encoded = encodeEvaluationRoom({
-    need: "",
-    productIds: ["bloxs"],
-    renfe: { from: "", to: "", budgetMinutes: 15 },
-    pond: { title: "", day: "today" },
-    qart: { label: "", version: 1 },
-    gambitNote: "",
-    bloxs: { piece, verdict },
-  });
-  if (encoded === null) return null;
-  const room = decodeEvaluationRoom(encoded);
-  if (
-    room === null ||
-    room.bloxs.piece !== piece ||
-    room.bloxs.verdict !== verdict
-  ) {
-    return null;
-  }
-  return `/portfolio${encoded}`;
-}

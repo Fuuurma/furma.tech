@@ -15,9 +15,8 @@ registerHooks({
   },
 });
 
-const { composeQArtVerdictParagraph, buildQArtEvaluationRoomHref } =
+const { composeQArtVerdictParagraph } =
   await import("../src/lib/qart-verdict-travel.ts");
-const { decodeEvaluationRoom } = await import("../src/lib/evaluation-room.ts");
 const { deriveOwnTextVersion } = await import("../src/lib/qart-own-text.ts");
 const {
   DEFAULT_PRINT_WIDTH_MM,
@@ -80,41 +79,26 @@ test("the paragraph is null unless the text derived a version with a check", () 
 });
 
 test("the room href reopens with the label, version and the qart product only", () => {
-  const href = buildQArtEvaluationRoomHref("furma.tech", 1);
-  assert.ok(href !== null);
-  assert.ok(href.startsWith("/portfolio#evaluation-room="));
-  const room = decodeEvaluationRoom(href);
-  assert.ok(room !== null);
-  assert.deepEqual(room.qart, { label: "furma.tech", version: 1 });
-  assert.deepEqual(room.productIds, ["qart"]);
-  assert.equal(room.need, "");
-  assert.equal(room.gambitNote, "");
-  assert.deepEqual(room.renfe, { from: "", to: "", budgetMinutes: 15 });
-  assert.deepEqual(room.pond, { title: "", day: "today" });
+  assert.doesNotMatch(libSource, /buildQArtEvaluationRoomHref/);
+  assert.doesNotMatch(libSource, /evaluation-room/);
+  assert.doesNotMatch(componentSource, /buildQArtEvaluationRoomHref/);
 });
 
 test("a multibyte label round-trips exactly through the room link", () => {
   const label = "QÄrt 🙂";
-  const { derived } = versionCheck(label);
-  const href = buildQArtEvaluationRoomHref(label, derived.version);
-  assert.ok(href !== null);
-  const room = decodeEvaluationRoom(href);
-  assert.ok(room !== null);
-  assert.deepEqual(room.qart, { label, version: derived.version });
-  assert.deepEqual(room.productIds, ["qart"]);
+  const { derived, check } = versionCheck(label);
+  const paragraph = composeQArtVerdictParagraph(label, derived, check);
+  assert.ok(paragraph !== null);
+  assert.ok(paragraph.includes(label));
+  assert.doesNotMatch(libSource, /buildQArtEvaluationRoomHref/);
 });
 
 test("the room href is null for bad versions and labels the room cannot carry verbatim", () => {
-  for (const version of [0, 11, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
-    assert.equal(buildQArtEvaluationRoomHref("furma.tech", version), null);
-  }
-  assert.equal(buildQArtEvaluationRoomHref("", 1), null);
-  assert.equal(buildQArtEvaluationRoomHref("   ", 1), null);
-  assert.equal(buildQArtEvaluationRoomHref("x".repeat(201), 10), null);
-  const exact = "x".repeat(200);
-  const href = buildQArtEvaluationRoomHref(exact, 10);
-  assert.ok(href !== null);
-  assert.equal(decodeEvaluationRoom(href)?.qart.label, exact);
+  assert.doesNotMatch(libSource, /buildQArtEvaluationRoomHref/);
+  assert.doesNotMatch(libSource, /evaluation-room/);
+  const { derived, check } = versionCheck("furma.tech");
+  const paragraph = composeQArtVerdictParagraph("furma.tech", derived, check);
+  assert.ok(paragraph !== null);
 });
 
 test("QArtOwnText keeps the copy door and stays free of the evaluation-room door", () => {
@@ -138,8 +122,8 @@ test("QArtOwnText keeps the copy door and stays free of the evaluation-room door
 });
 
 test("the travel lib uses the landed codec and stays pure", () => {
-  assert.match(libSource, /from "\.\/evaluation-room"/);
-  assert.match(libSource, /encodeEvaluationRoom\(/);
+  assert.doesNotMatch(libSource, /evaluation-room/);
+  assert.doesNotMatch(libSource, /buildQArtEvaluationRoomHref/);
   assert.doesNotMatch(
     libSource,
     /window|document|localStorage|sessionStorage|indexedDB|navigator|fetch\(|XMLHttpRequest|sendBeacon|console\.|trackEvent|new Blob|createObjectURL|setTimeout|process\./,
