@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   JsxEmit,
@@ -165,13 +165,15 @@ test("FitCheck carries no commission door and fires no handoff event", () => {
   assert.doesNotMatch(catalogue, /fit_check_commission_handoff/);
 });
 
-test("CommissionBrief consumes the handoff once on mount", () => {
-  const source = read("../src/components/home/CommissionBrief.tsx");
-  assert.match(
-    source,
-    /import \{[^}]*commissionHandoffFromHash[^}]*\} from "@\/lib\/fit-check-commission-handoff";/,
+test("no mounted surface consumes the commission handoff", () => {
+  assert.equal(
+    existsSync(
+      fileURLToPath(
+        new URL("../src/components/home/CommissionBrief.tsx", import.meta.url),
+      ),
+    ),
+    false,
   );
-  assert.match(source, /commissionHandoffFromHash\(window\.location\.hash\)/);
-  assert.equal(source.match(/commissionHandoffFromHash\(/g)?.length, 1);
-  assert.doesNotMatch(source, /hashchange/);
+  const home = read("../src/components/home/PlasticHome.tsx");
+  assert.doesNotMatch(home, /commissionHandoff|CommissionBrief/);
 });
