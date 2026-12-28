@@ -78,6 +78,7 @@ export function FitRecommendationPanel({
                   href={recommendation.liveHref}
                   target="_blank"
                   rel="noreferrer"
+                  aria-label="Open the live beta (opens in a new tab)"
                   className={DOOR_CLASS}
                 >
                   Open the live beta <span aria-hidden="true">↗</span>

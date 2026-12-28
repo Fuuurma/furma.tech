@@ -93,6 +93,7 @@ export default function GambitDeckPage() {
             href={LIVE}
             target="_blank"
             rel="noreferrer"
+            aria-label="Play it — beta (opens in a new tab)"
             className="plastic-open"
           >
             <span>Play it — beta</span>

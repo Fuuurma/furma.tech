@@ -14,6 +14,7 @@ export function ProjectLive({ href, label }: { href: string; label: string }) {
       href={href}
       target="_blank"
       rel="noreferrer"
+      aria-label={`${label} (opens in a new tab)`}
       className="plastic-live"
       data-cursor-label="open"
     >

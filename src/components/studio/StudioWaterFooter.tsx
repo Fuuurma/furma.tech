@@ -172,6 +172,7 @@ export function StudioWaterFooter({
                     href="https://github.com/Fuuurma"
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label="GitHub (opens in a new tab)"
                     className="plastic-label studio-plate__ink"
                     data-screen-reserve
                   >
@@ -181,6 +182,7 @@ export function StudioWaterFooter({
                     href="https://twitter.com/fuuurma"
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label="Twitter (opens in a new tab)"
                     className="plastic-label studio-plate__ink"
                     data-screen-reserve
                   >

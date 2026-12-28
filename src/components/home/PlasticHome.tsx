@@ -1145,6 +1145,7 @@ function ContactSlide({
                     href="https://github.com/Fuuurma"
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label="github.com/Fuuurma (opens in a new tab)"
                     className="plastic-facts__link"
                   >
                     github.com/Fuuurma

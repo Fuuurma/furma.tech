@@ -23,6 +23,39 @@ const projectCopy = () =>
 const visualHeavy = () =>
   sliceBetween(slide, "function LayoutVisualHeavy(", "function LayoutStacked(");
 
+const NEW_TAB_NOTE = "(opens in a new tab)";
+
+const LIVE_DOOR_FILES = [
+  "src/components/home/PlasticProjectSlide.tsx",
+  "src/components/ui/project/ProjectLive.tsx",
+  "src/components/home/PlasticHome.tsx",
+  "src/components/studio/StudioWaterFooter.tsx",
+  "src/components/portfolio/FitCheck.tsx",
+  "src/app/portfolio/gambit-deck/page.tsx",
+  "src/app/portfolio/tic-tac-toe-disappear/page.tsx",
+];
+
+function blankDoorAnchors(source: string): string[] {
+  return [...source.matchAll(/<a\b[\s\S]*?<\/a>/g)]
+    .map((match) => match[0])
+    .filter((anchor) => anchor.includes('target="_blank"'));
+}
+
+const OPEN_TAG = /<a\b(?:[^>"']|"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\})*>/;
+
+function announcesNewTab(anchor: string): boolean {
+  const openTag = anchor.match(OPEN_TAG)?.[0] ?? "";
+  const label = openTag.match(
+    /aria-label=(\{(?:[^{}]|\{[^{}]*\})*\}|"[^"]*"|'[^']*')/,
+  );
+  if (label?.[1]?.includes(NEW_TAB_NOTE)) return true;
+  return (
+    /<span\b[^>]*className="[^"]*(?:sr-only|visually-hidden)[^"]*"[^>]*>[^<]*\(opens in a new tab\)/.test(
+      anchor,
+    )
+  );
+}
+
 test("the live set is exactly tic-tac-toe and gambit-deck", () => {
   const live = HOME_PROJECTS.filter((project) => project.live)
     .map((project) => project.id)
@@ -89,4 +122,24 @@ test("Play now is rendered only inside the live branch", () => {
     body.indexOf("Play now") > gate,
     "Play now must sit inside the live branch",
   );
+});
+
+test("every target=_blank door on the tour announces that it opens a new tab", () => {
+  for (const path of LIVE_DOOR_FILES) {
+    const source = readFileSync(
+      new URL(`../${path}`, import.meta.url),
+      "utf8",
+    );
+    const doors = blankDoorAnchors(source);
+    assert.ok(
+      doors.length > 0,
+      `${path} must keep at least one target="_blank" door`,
+    );
+    for (const door of doors) {
+      assert.ok(
+        announcesNewTab(door),
+        `${path}: target="_blank" door needs an accessible name containing "${NEW_TAB_NOTE}": ${door.slice(0, 160)}`,
+      );
+    }
+  }
 });

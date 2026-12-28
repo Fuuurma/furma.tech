@@ -133,6 +133,7 @@ function ProjectActions({
           >
             Play now
             <span aria-hidden>↗</span>
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
           <Link
             href={project.href}

@@ -103,6 +103,7 @@ export default function TicTacToePage() {
             href={LIVE}
             target="_blank"
             rel="noreferrer"
+            aria-label="Play a game (opens in a new tab)"
             className="plastic-open"
           >
             <span>Play a game</span>
