@@ -129,6 +129,10 @@ function modules(): Promise<{ slide: SlideModule; examples: ExamplesLib }> {
             `from "${examples}"`,
           )
           .replace(
+            /from\s+"@\/lib\/product-screens"/,
+            'from "../src/lib/product-screens.ts"',
+          )
+          .replace(
             /from\s+"@\/lib\/showcase-films"/,
             'from "../src/lib/showcase-films.ts"',
           )
@@ -279,6 +283,46 @@ test("live beta doors and case-page doors stay unchanged beside the try door", a
         all.filter((anchor) => anchor.href.includes("#example")).length,
         1,
       );
+    }
+  }
+});
+
+test("slides label real screens and concept films truthfully", async () => {
+  const cases: Record<string, { yes: string[]; no: string[] }> = {
+    "tic-tac-toe": {
+      yes: ["Product screen", "/showcase/tictactoe-screen.jpg"],
+      no: ["Concept film", "Concept visual", "Product preview"],
+    },
+    "gambit-deck": {
+      yes: ["Product screen", "/showcase/gambit-deck-screen.jpg"],
+      no: ["Concept film", "Concept visual", "Product preview"],
+    },
+    qart: {
+      yes: ["Concept film", "/showcase/qart.jpg"],
+      no: ["Product screen", "Product preview"],
+    },
+    putarenfe: {
+      yes: ["Concept film", "/showcase/puta-renfe.jpg"],
+      no: ["Product screen", "Product preview"],
+    },
+    pond: {
+      yes: [],
+      no: ["Product screen", "Concept film", "Product preview"],
+    },
+    bloxs: {
+      yes: [],
+      no: ["Product screen", "Concept film", "Product preview"],
+    },
+  };
+  for (const project of HOME_PROJECTS) {
+    const markup = await renderSlide(project);
+    const expected = cases[project.id];
+    assert.ok(expected, `${project.id} needs a label case`);
+    for (const needle of expected.yes) {
+      assert.ok(markup.includes(needle), `${project.id}: missing "${needle}"`);
+    }
+    for (const needle of expected.no) {
+      assert.ok(!markup.includes(needle), `${project.id}: unexpected "${needle}"`);
     }
   }
 });

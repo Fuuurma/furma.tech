@@ -6,6 +6,7 @@ import { ParallaxFrame } from "@/components/motion/ParallaxFrame";
 import { SlideReveal } from "@/components/motion/SlideReveal";
 import type { HomeProject, HomeProjectLayout } from "@/lib/home-projects";
 import { portfolioExampleFor } from "@/lib/portfolio-examples";
+import { getProductScreen } from "@/lib/product-screens";
 import { getShowcaseFilm } from "@/lib/showcase-films";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +34,7 @@ function ProjectCover({
   className?: string;
   isActive?: boolean;
 }) {
+  const screen = getProductScreen(projectId);
   const film = getShowcaseFilm(projectId);
   return (
     <div className={cn("plastic-cover min-h-0 bg-background relative overflow-hidden", className)}>
@@ -50,7 +52,17 @@ function ProjectCover({
             )}
           >
             <div className="plastic-cover__frame">
-              {film ? (
+              {screen ? (
+                <img
+                  src={screen.src}
+                  alt={screen.alt}
+                  width={screen.width}
+                  height={screen.height}
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-full w-full object-cover"
+                />
+              ) : film ? (
                 <img
                   src={film.poster}
                   alt={film.summary}
@@ -64,9 +76,9 @@ function ProjectCover({
                 <div className="w-full h-full bg-foreground/5" />
               )}
             </div>
-            {(film || HeroVisual) && (
+            {(screen || film || HeroVisual) && (
               <figcaption className="plastic-label plastic-label--inverse plastic-cover__caption">
-                {film ? "Product preview" : "Concept visual"}
+                {screen ? "Product screen" : film ? "Concept film" : "Concept visual"}
               </figcaption>
             )}
           </figure>

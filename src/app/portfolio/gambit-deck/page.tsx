@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Layers, Swords, UserCheck } from "lucide-react";
-import { GambitDeckHero } from "@/components/heroes/GambitDeckHero";
 import { BetaChallengeNote } from "@/components/portfolio/BetaChallengeNote";
 import { GambitOwnPosition } from "@/components/portfolio/GambitOwnPosition";
 import { GambitPuzzles } from "@/components/portfolio/GambitPuzzles";
@@ -79,14 +78,7 @@ export default function GambitDeckPage() {
         title="Gambit Deck"
         description="Chess meets cards: each turn draws a card, plays it, and makes chess moves based on the card's effect. Live in public beta and free to try as a guest — no account, no download."
         status={{ label: "Beta", variant: "beta" }}
-        visual={
-          <figure className="m-0">
-            <GambitDeckHero className="w-full h-full max-h-[min(100%,420px)] object-contain" />
-            <figcaption className="plastic-label mt-2 opacity-80">
-              Concept visual — illustrative mock, not a product screenshot
-            </figcaption>
-          </figure>
-        }
+        projectId="gambit-deck"
       >
         <p className="mt-6">
           <a

@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { V2_PROJECTS } from "../src/lib/v2-projects.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
+import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
 
 const indexNote = V2_PROJECTS.find((p) => p.id === "tic-tac-toe")?.note ?? "";
 const homeDescription =
@@ -138,10 +139,9 @@ test("the index carries nothing but that sentence", () => {
   assert.doesNotMatch(plasticHome, /<p className="plastic-label" data-screen-reserve>\s*Portfolio\s*<\/p>/);
 });
 
-// FT-CONTENT-04: every hero is bespoke SVG artwork — no surface shows
-// a real product capture. Each render site must label the visual as
-// conceptual, and implemented work links inspectable proof where the
-// hub knows a live URL (tic-tac-toe's public preview).
+// FT-CONTENT-04: concept art is bespoke SVG; the playable betas show real
+// captures instead. Every render site labels which it shows, and
+// implemented work links inspectable proof where the hub knows a live URL.
 
 const coverVisual = readFileSync(
   new URL("../src/components/ui/project/ProjectCoverVisual.tsx", import.meta.url),
@@ -160,23 +160,67 @@ const tttDetail = readFileSync(
   "utf8",
 );
 
+test("the product-screen catalogue covers exactly the playable betas", () => {
+  const liveIds = HOME_PROJECTS.filter((p) => p.live)
+    .map((p) => p.id)
+    .sort();
+  assert.deepEqual(Object.keys(PRODUCT_SCREENS).sort(), liveIds);
+  for (const screen of Object.values(PRODUCT_SCREENS)) {
+    assert.equal(screen.width, 1040);
+    assert.equal(screen.height, 680);
+    assert.match(screen.src, /^\/showcase\/[a-z0-9-]+-screen\.jpg$/);
+    assert.ok(
+      screen.alt.length > 40,
+      `${screen.src} needs a real text alternative`,
+    );
+  }
+});
+
 test("Detail cover labels the artwork as a concept visual", () => {
   assert.match(coverVisual, /Concept visual/);
   assert.match(coverVisual, /not a (product )?screenshot/i);
+});
+
+test("Detail cover resolves a real screen before film or concept art", () => {
+  assert.match(coverVisual, /getProductScreen\(projectId\)/);
+  assert.match(coverVisual, /Product screen/);
+  const screenAt = coverVisual.indexOf("getProductScreen(projectId)");
+  const filmAt = coverVisual.indexOf("getShowcaseFilm(projectId)");
+  const heroAt = coverVisual.indexOf("ALL_PROJECT_HERO_MAP[projectId]");
+  assert.ok(screenAt !== -1 && filmAt !== -1 && heroAt !== -1);
+  assert.ok(
+    screenAt < filmAt && filmAt < heroAt,
+    "the cover must try screen, then film, then hero art",
+  );
 });
 
 test("Home tour slide labels the artwork as a concept visual", () => {
   assert.match(projectSlide, /Concept visual/);
 });
 
-test("Home tour slide uses a real showcase poster when a film exists", () => {
+test("Home tour slide resolves a real screen before film or concept art", () => {
+  assert.match(projectSlide, /getProductScreen\(projectId\)/);
+  assert.match(projectSlide, /Product screen/);
+  const screenAt = projectSlide.indexOf("getProductScreen(projectId)");
+  const filmAt = projectSlide.indexOf("getShowcaseFilm(projectId)");
+  assert.ok(screenAt !== -1 && filmAt !== -1);
+  assert.ok(screenAt < filmAt, "the slide must try the screen before the film");
+});
+
+test("Home tour slide labels a showcase-film poster as a concept film", () => {
   assert.match(projectSlide, /getShowcaseFilm/);
   assert.match(projectSlide, /film\.poster/);
-  assert.match(projectSlide, /Product preview/);
+  assert.match(projectSlide, /Concept film/);
+  assert.doesNotMatch(projectSlide, /Product preview/);
 });
 
 test("Portfolio list preview labels the artwork as a concept visual", () => {
   assert.match(listItem, /Concept visual/);
+});
+
+test("Portfolio list preview resolves a real screen before concept art", () => {
+  assert.match(listItem, /getProductScreen\(projectId\)/);
+  assert.match(listItem, /Product screen/);
 });
 
 test("Tic-tac-toe detail links the live game as inspectable proof", () => {

@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { HOME_PROJECTS, ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
+import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
 
 const root = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const css = readFileSync(root("src/app/globals.css"), "utf8");
@@ -93,10 +94,15 @@ test("a deep link to #contact is read before the hash is synced", () => {
   assert.ok(reads < syncs, "the contact link must be read before it is synced");
 });
 
-test("the advertised hero map covers exactly the advertised catalogue", () => {
+test("the advertised hero map covers exactly the advertised products without screens", () => {
+  const screened = new Set(Object.keys(PRODUCT_SCREENS));
   assert.deepEqual(
     new Set(heroMapKeys(projectHeroesSource, "PROJECT_HERO_MAP")),
-    new Set(HOME_PROJECTS.map((project) => project.id)),
+    new Set(
+      HOME_PROJECTS.map((project) => project.id).filter(
+        (id) => !screened.has(id),
+      ),
+    ),
   );
 });
 
@@ -136,8 +142,6 @@ test("the advertised map statically imports only advertised hero art", () => {
     );
   }
   for (const name of [
-    "TicTacToeHero",
-    "GambitDeckHero",
     "PondHero",
     "QArtHero",
     "BloxsHero",
@@ -148,12 +152,16 @@ test("the advertised map statically imports only advertised hero art", () => {
       `advertised hero ${name} must be statically imported`,
     );
   }
+  for (const name of ["TicTacToeHero", "GambitDeckHero"]) {
+    assert.ok(
+      !projectHeroesSource.includes(name),
+      `screened product hero ${name} must stay out of the advertised map`,
+    );
+  }
 });
 
 test("the archived map statically imports only archived hero art", () => {
   for (const name of [
-    "TicTacToeHero",
-    "GambitDeckHero",
     "PondHero",
     "QArtHero",
     "BloxsHero",
@@ -205,4 +213,17 @@ test("the case-page cover resolves advertised and archived art through one looku
   assert.ok(lookup, "ALL_PROJECT_HERO_MAP must be exported as an object literal");
   assert.match(lookup, /\.\.\.PROJECT_HERO_MAP/);
   assert.match(lookup, /\.\.\.ARCHIVED_PROJECT_HERO_MAP/);
+});
+
+test("the case-page cover tries a real screen before film or hero art", () => {
+  assert.match(coverSource, /getProductScreen\(projectId\)/);
+  assert.match(coverSource, /Product screen/);
+  const screenAt = coverSource.indexOf("getProductScreen(projectId)");
+  const filmAt = coverSource.indexOf("getShowcaseFilm(projectId)");
+  const heroAt = coverSource.indexOf("ALL_PROJECT_HERO_MAP[projectId]");
+  assert.ok(screenAt !== -1 && filmAt !== -1 && heroAt !== -1);
+  assert.ok(
+    screenAt < filmAt && filmAt < heroAt,
+    "the cover must try screen, then film, then hero art",
+  );
 });

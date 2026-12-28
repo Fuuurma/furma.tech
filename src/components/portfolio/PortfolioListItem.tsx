@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { HomeProject } from "@/lib/home-projects";
 import { portfolioExampleFor } from "@/lib/portfolio-examples";
 import { PROJECT_HERO_MAP } from "@/lib/project-heroes";
+import { getProductScreen } from "@/lib/product-screens";
 import {
   expandChildStyle,
   previewVisualStyle,
@@ -21,12 +22,33 @@ interface PortfolioListItemProps {
 }
 
 function PreviewVisual({
+  projectId,
   name,
   HeroVisual,
 }: {
+  projectId: string;
   name: string;
   HeroVisual: ComponentType<{ className?: string }> | undefined;
 }) {
+  const screen = getProductScreen(projectId);
+  if (screen) {
+    return (
+      <span className="portfolio-list-page__preview-art">
+        <img
+          src={screen.src}
+          alt={screen.alt}
+          width={screen.width}
+          height={screen.height}
+          loading="lazy"
+          decoding="async"
+          className="portfolio-list-page__preview-visual"
+        />
+        <span className="plastic-label portfolio-list-page__preview-caption">
+          Product screen
+        </span>
+      </span>
+    );
+  }
   if (!HeroVisual) {
     return (
       <span className="portfolio-list-page__preview-fallback">{name}</span>
@@ -86,14 +108,14 @@ function StaticRowContent({
       {/* A touch reader has no hover to reveal a picture with, so the picture is
           simply there, at a size a row can carry. */}
       <div className="portfolio-list-page__thumb" aria-hidden="true">
-        <PreviewVisual name={project.name} HeroVisual={HeroVisual} />
+        <PreviewVisual projectId={project.id} name={project.name} HeroVisual={HeroVisual} />
       </div>
 
       <div className="portfolio-list-page__expand" aria-hidden={!expanded}>
         <div className="portfolio-list-page__expand-inner">
           <div className="portfolio-list-page__preview">
             <div className="portfolio-list-page__preview-frame">
-              <PreviewVisual name={project.name} HeroVisual={HeroVisual} />
+              <PreviewVisual projectId={project.id} name={project.name} HeroVisual={HeroVisual} />
             </div>
           </div>
           <div className="portfolio-list-page__detail">
@@ -165,7 +187,7 @@ function AnimatedRowContent({
       {/* A touch reader has no hover to reveal a picture with, so the picture is
           simply there, at a size a row can carry. */}
       <div className="portfolio-list-page__thumb" aria-hidden="true">
-        <PreviewVisual name={project.name} HeroVisual={HeroVisual} />
+        <PreviewVisual projectId={project.id} name={project.name} HeroVisual={HeroVisual} />
       </div>
 
       <div className="portfolio-list-page__expand" aria-hidden={!expanded}>
@@ -178,7 +200,7 @@ function AnimatedRowContent({
               className="portfolio-list-page__preview-frame"
               style={previewVisualStyle(expanded)}
             >
-              <PreviewVisual name={project.name} HeroVisual={HeroVisual} />
+              <PreviewVisual projectId={project.id} name={project.name} HeroVisual={HeroVisual} />
             </div>
           </div>
 
