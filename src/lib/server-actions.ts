@@ -110,12 +110,15 @@ export async function submitContactForm(
   };
 
   const validation = validateForm(contactFormSchema, data);
-  if (validation.errors || !validation.data) {
-    const fieldErrors = fieldErrorMap(validation.errors ?? {});
+  if (validation.errors) {
+    const fieldErrors = fieldErrorMap(validation.errors);
     const first =
       Object.values(fieldErrors)[0] ??
       "Please check the form and try again.";
     return { success: false, error: first, fieldErrors };
+  }
+  if (!validation.data) {
+    return { success: false, error: "Please check the form and try again." };
   }
 
   const scope = checkScopedRateLimit(
