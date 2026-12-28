@@ -137,6 +137,7 @@ test("manual validator matches the zod contract for representative invalid paylo
     { ...VALID_CONTACT, email: "" },
     { ...VALID_CONTACT, email: "not-an-email" },
     { ...VALID_CONTACT, message: "short" },
+    { name: "A", email: "a".repeat(260), message: "short" },
     { ...VALID_CONTACT, message: "x".repeat(2001) },
     { ...VALID_CONTACT, interest: "bogus" },
     { ...VALID_CONTACT, interest: "" },
@@ -157,6 +158,57 @@ test("manual validator matches the zod contract for representative invalid paylo
   for (const payload of payloads) {
     assertManualMatchesSchema(payload);
   }
+});
+
+test("email length boundary is enforced at 254 characters with parity and stable ordering", () => {
+  const valid254 = "a".repeat(249) + "@b.co";
+  const valid255 = "a".repeat(250) + "@b.co";
+
+  assert.equal(valid254.length, 254);
+  assert.equal(valid255.length, 255);
+
+  const accepted = { ...VALID_CONTACT, email: valid254 };
+  const schemaAccepted = validateForm(contactFormSchema, accepted);
+  assert.equal(schemaAccepted.success, true);
+  if (schemaAccepted.success) {
+    assert.equal(schemaAccepted.data.email, valid254);
+  }
+  assertManualMatchesSchema(accepted);
+
+  const padded254 = `  ${valid254}  `;
+  const schemaPadded = validateForm(contactFormSchema, {
+    ...VALID_CONTACT,
+    email: padded254,
+  });
+  assert.equal(schemaPadded.success, true);
+  if (schemaPadded.success) {
+    assert.equal(schemaPadded.data.email, valid254);
+  }
+  assertManualMatchesSchema({ ...VALID_CONTACT, email: padded254 });
+
+  const overlong = { ...VALID_CONTACT, email: valid255 };
+  const schemaOverlong = validateForm(contactFormSchema, overlong);
+  assert.deepEqual(schemaOverlong, {
+    success: false,
+    errors: { email: ["Email must be 254 characters or fewer"] },
+  });
+  assertManualMatchesSchema(overlong);
+
+  const malformedAndOverlong = { ...VALID_CONTACT, email: "a".repeat(260) };
+  const schemaMalformedAndOverlong = validateForm(
+    contactFormSchema,
+    malformedAndOverlong,
+  );
+  assert.deepEqual(schemaMalformedAndOverlong, {
+    success: false,
+    errors: {
+      email: [
+        "Please enter a valid email address",
+        "Email must be 254 characters or fewer",
+      ],
+    },
+  });
+  assertManualMatchesSchema(malformedAndOverlong);
 });
 
 test("contactInterestField matches zod interest parsing for advertised, missing, archived and unknown values", () => {

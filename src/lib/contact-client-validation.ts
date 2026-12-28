@@ -92,8 +92,17 @@ export function validateContactFormClient(
 
   if (!email.present) {
     errors.email = ["Invalid input: expected string, received " + describeType(source.email)];
-  } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
-    errors.email = ["Please enter a valid email address"];
+  } else {
+    const emailErrors: string[] = [];
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      emailErrors.push("Please enter a valid email address");
+    }
+    if (trimmedEmail.length > 254) {
+      emailErrors.push("Email must be 254 characters or fewer");
+    }
+    if (emailErrors.length > 0) {
+      errors.email = emailErrors;
+    }
   }
 
   let subject: "partnership" | "general" = "general";

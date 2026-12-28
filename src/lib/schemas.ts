@@ -10,7 +10,11 @@ export const contactFormSchema = z.object({
     .trim()
     .min(2, "Name must be at least 2 characters")
     .max(100, "Name must be less than 100 characters"),
-  email: z.string().trim().email("Please enter a valid email address"),
+  email: z
+    .string()
+    .trim()
+    .email("Please enter a valid email address")
+    .max(254, "Email must be 254 characters or fewer"),
   subject: z
     .enum(["partnership", "general"])
     .optional()
