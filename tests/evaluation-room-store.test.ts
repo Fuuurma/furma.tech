@@ -122,6 +122,21 @@ test("no evaluation_room token remains in source", () => {
   assert.deepEqual(offenders((source) => source.includes("evaluation_room")), []);
 });
 
+test("the store export names are gone from source", () => {
+  const storeExports = [
+    "EVALUATION_ROOM_STORAGE_KEY",
+    "EVALUATION_ROOM_CHANGE_EVENT",
+    "parseEvaluationRoomPayload",
+    "persistEvaluationRoom",
+    "readStoredEvaluationRoom",
+    "clearStoredEvaluationRoom",
+    "evaluationRoomResumeHref",
+  ];
+  for (const name of storeExports) {
+    assert.deepEqual(offenders((source) => source.includes(name)), [], name);
+  }
+});
+
 test("bloxs travel lib keeps the letter-path verdict composer", () => {
   const lib = read("src/lib/bloxs-verdict-travel.ts");
   assert.match(lib, /export function composeBloxsVerdictParagraph/);
