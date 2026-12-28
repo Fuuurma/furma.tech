@@ -196,6 +196,258 @@ test("email length boundary is enforced at 254 characters with parity and stable
   assertManualMatchesSchema(malformedAndOverlong);
 });
 
+function assertClientSchemaBoundary(
+  label: string,
+  payload: unknown,
+  expectedSuccess: boolean,
+) {
+  const schemaResult = contactFormSchema.safeParse(payload);
+  const clientResult = validateContactFormClient(payload);
+  assert.equal(
+    schemaResult.success,
+    expectedSuccess,
+    `${label}: schema outcome`,
+  );
+  assert.equal(
+    clientResult.success,
+    schemaResult.success,
+    `${label}: client/schema success agreement`,
+  );
+  if (schemaResult.success) {
+    assert.deepEqual(
+      clientResult.data,
+      schemaResult.data,
+      `${label}: data agreement`,
+    );
+  } else {
+    assert.deepEqual(
+      clientResult,
+      validateForm(contactFormSchema, payload),
+      `${label}: error agreement`,
+    );
+  }
+}
+
+test("client and schema agree at name and message length boundaries", () => {
+  const nameLengths: Array<[number, boolean]> = [
+    [1, false],
+    [2, true],
+    [99, true],
+    [100, true],
+    [101, false],
+  ];
+  for (const [length, expected] of nameLengths) {
+    assertClientSchemaBoundary(
+      `name length ${length}`,
+      { ...VALID_CONTACT, name: "A".repeat(length) },
+      expected,
+    );
+  }
+
+  const messageLengths: Array<[number, boolean]> = [
+    [9, false],
+    [10, true],
+    [1999, true],
+    [2000, true],
+    [2001, false],
+  ];
+  for (const [length, expected] of messageLengths) {
+    assertClientSchemaBoundary(
+      `message length ${length}`,
+      { ...VALID_CONTACT, message: "x".repeat(length) },
+      expected,
+    );
+  }
+
+  const astral = "😀";
+  assertClientSchemaBoundary(
+    "name one astral code point",
+    { ...VALID_CONTACT, name: astral },
+    false,
+  );
+  assertClientSchemaBoundary(
+    "name two astral code points",
+    { ...VALID_CONTACT, name: astral.repeat(2) },
+    true,
+  );
+  assertClientSchemaBoundary(
+    "name one hundred astral code points",
+    { ...VALID_CONTACT, name: astral.repeat(100) },
+    true,
+  );
+  assertClientSchemaBoundary(
+    "name one hundred one astral code points",
+    { ...VALID_CONTACT, name: astral.repeat(101) },
+    false,
+  );
+  assertClientSchemaBoundary(
+    "message nine astral code points",
+    { ...VALID_CONTACT, message: astral.repeat(9) },
+    false,
+  );
+  assertClientSchemaBoundary(
+    "message ten astral code points",
+    { ...VALID_CONTACT, message: astral.repeat(10) },
+    true,
+  );
+  assertClientSchemaBoundary(
+    "message two thousand astral code points",
+    { ...VALID_CONTACT, message: astral.repeat(2000) },
+    true,
+  );
+  assertClientSchemaBoundary(
+    "message two thousand one astral code points",
+    { ...VALID_CONTACT, message: astral.repeat(2001) },
+    false,
+  );
+});
+
+test("client and schema agree at email length, malformed shape and padding boundaries", () => {
+  const emailOfLength = (length: number) => `${"a".repeat(length - 5)}@b.co`;
+  const valid254 = emailOfLength(254);
+  const valid255 = emailOfLength(255);
+  assert.equal(valid254.length, 254);
+  assert.equal(valid255.length, 255);
+
+  const cases: Array<[string, string, boolean]> = [
+    ["valid 253", emailOfLength(253), true],
+    ["valid 254", valid254, true],
+    ["valid 255", valid255, false],
+    ["padded 254", `  ${valid254}  `, true],
+    ["padded 255", ` ${valid255} `, false],
+    ["empty", "", false],
+    ["whitespace only", "   ", false],
+    ["missing at", "not-an-email", false],
+    ["no tld", "a@b", false],
+    ["one letter tld", "a@b.c", false],
+    ["numeric tld", "a@b.c1", false],
+    ["double dot local", "a..b@c.co", false],
+    ["leading dot local", ".a@b.co", false],
+    ["trailing dot local", "a.@b.co", false],
+    ["double dot domain", "a@b..co", false],
+    ["hyphen leading domain label", "a@-b.co", false],
+    ["trailing dot domain", "a@b.co.", false],
+    ["space inside", "a b@c.co", false],
+    ["missing local", "@b.co", false],
+    ["missing domain", "a@", false],
+    ["comma suffix", "a@b.co,", false],
+    ["padded newline", "\tada@example.com\n", true],
+    ["malformed overlong", "a".repeat(260), false],
+    ["astral malformed overlong", "😀".repeat(128), false],
+  ];
+  for (const [label, email, expected] of cases) {
+    assertClientSchemaBoundary(
+      `email ${label}`,
+      { ...VALID_CONTACT, email },
+      expected,
+    );
+  }
+});
+
+test("client and schema agree on untrimmed and padded field values", () => {
+  const cases: Array<[string, unknown, boolean]> = [
+    ["padded name", { ...VALID_CONTACT, name: "  Ada Lovelace  " }, true],
+    ["padded name at min", { ...VALID_CONTACT, name: "  Al  " }, true],
+    ["padded name below min", { ...VALID_CONTACT, name: "  A  " }, false],
+    ["padded name at max", { ...VALID_CONTACT, name: `  ${"A".repeat(100)}  ` }, true],
+    [
+      "padded name above max",
+      { ...VALID_CONTACT, name: `  ${"A".repeat(101)}  ` },
+      false,
+    ],
+    ["whitespace name", { ...VALID_CONTACT, name: " \t\n " }, false],
+    ["padded email", { ...VALID_CONTACT, email: "  ada@example.com  " }, true],
+    [
+      "padded message at min",
+      { ...VALID_CONTACT, message: `  ${"x".repeat(10)}  ` },
+      true,
+    ],
+    [
+      "padded message below min",
+      { ...VALID_CONTACT, message: `  ${"x".repeat(9)}  ` },
+      false,
+    ],
+    [
+      "padded message at max",
+      { ...VALID_CONTACT, message: `  ${"x".repeat(2000)}  ` },
+      true,
+    ],
+    [
+      "padded message above max",
+      { ...VALID_CONTACT, message: `  ${"x".repeat(2001)}  ` },
+      false,
+    ],
+    ["whitespace message", { ...VALID_CONTACT, message: " \t\n " }, false],
+    [
+      "padded astral name",
+      { ...VALID_CONTACT, name: `  ${"😀".repeat(2)}  ` },
+      true,
+    ],
+    [
+      "padded astral message",
+      { ...VALID_CONTACT, message: `  ${"😀".repeat(10)}  ` },
+      true,
+    ],
+  ];
+  for (const [label, payload, expected] of cases) {
+    assertClientSchemaBoundary(label, payload, expected);
+  }
+});
+
+test("client and schema agree on subject values and default", () => {
+  assertClientSchemaBoundary("subject omitted", VALID_CONTACT, true);
+  const subjects: Array<[unknown, boolean]> = [
+    [undefined, true],
+    ["general", true],
+    ["partnership", true],
+    ["", false],
+    [" general ", false],
+    ["General", false],
+    ["other", false],
+    [null, false],
+    [42, false],
+  ];
+  for (const [subject, expected] of subjects) {
+    assertClientSchemaBoundary(
+      `subject ${JSON.stringify(subject) ?? "undefined"}`,
+      { ...VALID_CONTACT, subject },
+      expected,
+    );
+  }
+});
+
+test("client and schema agree on catalogue-derived interest values", () => {
+  const advertisedIds = HOME_PROJECTS.map((project) => project.id);
+  for (const interest of advertisedIds) {
+    assertClientSchemaBoundary(
+      `interest ${interest}`,
+      { ...VALID_CONTACT, interest },
+      true,
+    );
+  }
+  assertClientSchemaBoundary(
+    "interest all",
+    { ...VALID_CONTACT, interest: "all" },
+    true,
+  );
+  assertClientSchemaBoundary("interest omitted", VALID_CONTACT, true);
+  assertClientSchemaBoundary(
+    "interest explicit undefined",
+    { ...VALID_CONTACT, interest: undefined },
+    true,
+  );
+  assertClientSchemaBoundary(
+    "interest unknown",
+    { ...VALID_CONTACT, interest: "not-in-catalogue" },
+    false,
+  );
+  assertClientSchemaBoundary(
+    "interest padded",
+    { ...VALID_CONTACT, interest: " all " },
+    false,
+  );
+});
+
 test("contactInterestField matches zod interest parsing for advertised, missing, archived and unknown values", () => {
   const cases = [
     undefined,

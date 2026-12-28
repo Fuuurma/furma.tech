@@ -58,6 +58,10 @@ function readString(
   return { present: false };
 }
 
+function codePointLength(value: string): number {
+  return Array.from(value).length;
+}
+
 export function validateContactFormClient(
   data: unknown,
 ): ValidationResult<ContactFormData> {
@@ -84,9 +88,9 @@ export function validateContactFormClient(
 
   if (!name.present) {
     errors.name = ["Invalid input: expected string, received " + describeType(source.name)];
-  } else if (trimmedName.length < 2) {
+  } else if (codePointLength(trimmedName) < 2) {
     errors.name = ["Name must be at least 2 characters"];
-  } else if (trimmedName.length > 100) {
+  } else if (codePointLength(trimmedName) > 100) {
     errors.name = ["Name must be less than 100 characters"];
   }
 
@@ -97,7 +101,7 @@ export function validateContactFormClient(
     if (!EMAIL_PATTERN.test(trimmedEmail)) {
       emailErrors.push("Please enter a valid email address");
     }
-    if (trimmedEmail.length > 254) {
+    if (codePointLength(trimmedEmail) > 254) {
       emailErrors.push("Email must be 254 characters or fewer");
     }
     if (emailErrors.length > 0) {
@@ -125,9 +129,9 @@ export function validateContactFormClient(
 
   if (!message.present) {
     errors.message = ["Invalid input: expected string, received " + describeType(source.message)];
-  } else if (trimmedMessage.length < 10) {
+  } else if (codePointLength(trimmedMessage) < 10) {
     errors.message = ["Message must be at least 10 characters"];
-  } else if (trimmedMessage.length > 2000) {
+  } else if (codePointLength(trimmedMessage) > 2000) {
     errors.message = ["Message must be less than 2000 characters"];
   }
 
