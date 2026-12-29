@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import localFont from "next/font/local";
 import "./globals.css";
 import { LayoutChrome } from "@/components/LayoutChrome";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/metadata";
 import { buildStudioJsonLd, serializeJsonLd } from "@/lib/structured-data";
 import { siteOrigin } from "@/lib/site-origin";
+import { NONCE_HEADER } from "@/lib/security-headers";
 
 const instrument = localFont({
   src: "./fonts/instrument-sans-latin.woff2",
@@ -78,20 +80,22 @@ const JSON_LD_SCRIPT =
 
 const THEME_BOOTSTRAP = `(function(){var t="light";try{var s=localStorage.getItem("furma-theme");if(s==="light"||s==="dark")t=s}catch(e){}document.documentElement.classList.add(t)})()`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
     <html lang="en" className={`${cormorant.variable} ${cormorantItalic.variable} ${jetbrainsMono.variable} ${instrument.variable} scroll-smooth`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>
       <body className="font-sans antialiased min-h-screen flex flex-col">
         {JSON_LD_SCRIPT === null ? null : (
           <script
             type="application/ld+json"
+            nonce={nonce}
             dangerouslySetInnerHTML={{ __html: JSON_LD_SCRIPT }}
           />
         )}

@@ -1,19 +1,13 @@
-/**
- * Response security headers (FT-DEEP-05).
- *
- * Pure data so tests can pin the policy without parsing next.config.ts.
- *
- * CSP notes:
- *  - script-src keeps 'unsafe-inline': Next.js streams RSC payloads as inline
- *    <script> and next-themes injects its theme bootstrap inline. A nonce CSP
- *    needs middleware; this static policy still gates objects, frames,
- *    base-uri, and form-action.
- */
+export const NONCE_HEADER = "x-nonce";
+export const CSP_NONCE_PLACEHOLDER = "__CSP_NONCE__";
 
-export function contentSecurityPolicy(development: boolean): string {
+export function contentSecurityPolicy(
+  development: boolean,
+  nonce: string = CSP_NONCE_PLACEHOLDER,
+): string {
   const scripts = development
     ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
-    : "script-src 'self' 'unsafe-inline'";
+    : `script-src 'self' 'nonce-${nonce}'`;
   return [
   "default-src 'self'",
   scripts,
@@ -26,6 +20,10 @@ export function contentSecurityPolicy(development: boolean): string {
   "form-action 'self'",
   "object-src 'none'",
 ].join("; ");
+}
+
+export function generateNonce(): string {
+  return Buffer.from(crypto.randomUUID()).toString("base64");
 }
 
 const CSP = contentSecurityPolicy(process.env.NODE_ENV === "development");

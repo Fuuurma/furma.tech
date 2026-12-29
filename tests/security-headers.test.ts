@@ -1,23 +1,23 @@
-/**
- * Security-header contracts (FT-DEEP-05).
- *
- * Zero-dependency (node:test). Pins the response-header policy that
- * next.config.ts serves on every route: the headers exist, carry the values
- * the audit requires, and the CSP actually forbids the dangerous defaults it
- * claims to forbid.
- *
- * Run: `node --test tests/`
- */
-
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import pathToRegexpModule from "next/dist/compiled/path-to-regexp/index.js";
+import { NextRequest } from "next/server.js";
 import nextConfig from "../next.config.ts";
-import { SECURITY_HEADERS, contentSecurityPolicy } from "../src/lib/security-headers.ts";
+import { proxy } from "../src/proxy.ts";
+import {
+  CSP_NONCE_PLACEHOLDER,
+  NONCE_HEADER,
+  SECURITY_HEADERS,
+  contentSecurityPolicy,
+  generateNonce,
+} from "../src/lib/security-headers.ts";
 
 const { pathToRegexp } = pathToRegexpModule;
 
 const byKey = new Map(SECURITY_HEADERS.map((h) => [h.key, h.value]));
+const nonCspHeaders = SECURITY_HEADERS.filter((header) => header.key !== "Content-Security-Policy");
+const scriptSrc = (policy: string) =>
+  policy.split("; ").find((directive) => directive.startsWith("script-src ")) ?? "";
 
 test("every audited header is present", () => {
   for (const key of [
@@ -57,9 +57,75 @@ test("eval is allowed only by the development server", () => {
   assert.doesNotMatch(byKey.get("Content-Security-Policy") ?? "", /unsafe-eval/);
 });
 
+test("production script-src allows only self and the per-request nonce", () => {
+  const policy = contentSecurityPolicy(false);
+  assert.doesNotMatch(scriptSrc(policy), /unsafe-inline|unsafe-eval/);
+  assert.match(scriptSrc(policy), /'self'/);
+  assert.match(scriptSrc(policy), new RegExp(`'nonce-${CSP_NONCE_PLACEHOLDER}'`));
+  assert.match(policy, /style-src 'self' 'unsafe-inline'/);
+
+  const withNonce = contentSecurityPolicy(false, "request-nonce-123");
+  assert.equal(scriptSrc(withNonce), "script-src 'self' 'nonce-request-nonce-123'");
+  assert.ok(!withNonce.includes(CSP_NONCE_PLACEHOLDER));
+  assert.doesNotMatch(scriptSrc(withNonce), /unsafe-inline|unsafe-eval/);
+});
+
+test("development CSP keeps its permissive policy unchanged", () => {
+  assert.equal(
+    contentSecurityPolicy(true),
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  );
+  assert.equal(contentSecurityPolicy(true, "ignored"), contentSecurityPolicy(true));
+});
+
+test("generated nonces are fresh and fit the CSP nonce grammar", () => {
+  const nonces = new Set(Array.from({ length: 8 }, () => generateNonce()));
+  assert.equal(nonces.size, 8);
+  for (const nonce of nonces) {
+    assert.match(nonce, /^[A-Za-z0-9+/_-]+={0,2}$/);
+  }
+});
+
+test("proxy sets a fresh nonce CSP per request and forwards the nonce to the app", () => {
+  const first = proxy(new NextRequest("http://127.0.0.1:3080/"));
+  const second = proxy(new NextRequest("http://127.0.0.1:3080/"));
+
+  const firstPolicy = first.headers.get("Content-Security-Policy") ?? "";
+  const secondPolicy = second.headers.get("Content-Security-Policy") ?? "";
+  const firstNonce = firstPolicy.match(/'nonce-([^']+)'/)?.[1];
+  const secondNonce = secondPolicy.match(/'nonce-([^']+)'/)?.[1];
+
+  assert.ok(firstNonce, "the proxy response must carry a nonce CSP");
+  assert.ok(secondNonce);
+  assert.notEqual(firstNonce, secondNonce, "each request must get a fresh nonce");
+  assert.equal(firstPolicy, contentSecurityPolicy(false, firstNonce));
+  assert.equal(scriptSrc(firstPolicy), `script-src 'self' 'nonce-${firstNonce}'`);
+  assert.doesNotMatch(scriptSrc(firstPolicy), /unsafe-inline|unsafe-eval/);
+  assert.equal(first.headers.get(`x-middleware-request-${NONCE_HEADER}`), firstNonce);
+  assert.equal(first.headers.get("x-middleware-request-content-security-policy"), firstPolicy);
+});
+
 test("MIME sniffing is off and referrer leakage is bounded", () => {
   assert.equal(byKey.get("X-Content-Type-Options"), "nosniff");
   assert.equal(byKey.get("Referrer-Policy"), "strict-origin-when-cross-origin");
+});
+
+test("static config headers keep the pinned non-CSP headers and emit no production CSP", async () => {
+  const rules = await nextConfig.headers();
+  const globalRule = rules.find((rule) => rule.source === "/(.*)");
+  assert.ok(globalRule, "missing global header rule");
+
+  const globalHeaders = new Map(globalRule.headers.map((header) => [header.key, header.value]));
+  for (const { key, value } of nonCspHeaders) {
+    assert.equal(globalHeaders.get(key), value, `global rule missing security header ${key}`);
+  }
+  for (const rule of rules) {
+    assert.equal(
+      rule.headers.some((header) => header.key === "Content-Security-Policy"),
+      false,
+      `${rule.source} must not emit a competing static CSP`,
+    );
+  }
 });
 
 test("showcase media responses carry a bounded one-day cache and all security headers", async () => {
@@ -69,8 +135,9 @@ test("showcase media responses carry a bounded one-day cache and all security he
 
   const showcaseHeaders = new Map(showcase.headers.map((header) => [header.key, header.value]));
   assert.equal(showcaseHeaders.get("Cache-Control"), "public, max-age=86400");
+  assert.equal(showcaseHeaders.has("Content-Security-Policy"), false);
 
-  for (const { key, value } of SECURITY_HEADERS) {
+  for (const { key, value } of nonCspHeaders) {
     assert.equal(
       showcaseHeaders.get(key),
       value,
@@ -111,8 +178,9 @@ test("peek media responses carry a bounded one-day cache and all security header
 
     const headers = new Map(rule.headers.map((header) => [header.key, header.value]));
     assert.equal(headers.get("Cache-Control"), "public, max-age=86400");
+    assert.equal(headers.has("Content-Security-Policy"), false);
 
-    for (const { key, value } of SECURITY_HEADERS) {
+    for (const { key, value } of nonCspHeaders) {
       assert.equal(headers.get(key), value, `${source} missing security header ${key}`);
     }
   }

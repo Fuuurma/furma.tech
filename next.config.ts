@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 import { SECURITY_HEADERS } from "./src/lib/security-headers.ts";
 
+const STATIC_SECURITY_HEADERS =
+  process.env.NODE_ENV === "development"
+    ? SECURITY_HEADERS
+    : SECURITY_HEADERS.filter((header) => header.key !== "Content-Security-Policy");
+
 const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react"],
@@ -12,25 +17,25 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
-      { source: "/(.*)", headers: [...SECURITY_HEADERS] },
+      { source: "/(.*)", headers: [...STATIC_SECURITY_HEADERS] },
       {
         source: "/showcase/:file.:ext(mp4|jpg)",
         headers: [
-          ...SECURITY_HEADERS,
+          ...STATIC_SECURITY_HEADERS,
           { key: "Cache-Control", value: "public, max-age=86400" },
         ],
       },
       {
         source: "/peek/:file.:ext(webp|svg)",
         headers: [
-          ...SECURITY_HEADERS,
+          ...STATIC_SECURITY_HEADERS,
           { key: "Cache-Control", value: "public, max-age=86400" },
         ],
       },
       {
         source: "/peek/labs/:file.:ext(svg)",
         headers: [
-          ...SECURITY_HEADERS,
+          ...STATIC_SECURITY_HEADERS,
           { key: "Cache-Control", value: "public, max-age=86400" },
         ],
       },
