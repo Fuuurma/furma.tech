@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { PeekCopyLink } from "@/components/peek/PeekCopyLink";
 import { PeekScreen } from "@/components/peek/PeekScreen";
 import { HOME_PROJECTS } from "@/lib/home-projects";
+import { resolvePeekShareUrl } from "@/lib/peek-link";
 import { getProductScreen } from "@/lib/product-screens";
 import { siteOrigin } from "@/lib/site-origin";
 import { buildProductJsonLd, serializeJsonLd } from "@/lib/structured-data";
@@ -20,7 +22,7 @@ interface PeekPageProps {
   children: ReactNode;
 }
 
-export function PeekPage({
+export async function PeekPage({
   projectId,
   line,
   state,
@@ -34,6 +36,12 @@ export function PeekPage({
   const next = HOME_PROJECTS[(index + 1) % HOME_PROJECTS.length];
   const screen = getProductScreen(projectId);
   const origin = siteOrigin();
+  const host = origin ? null : (await headers()).get("host");
+  const shareUrl = resolvePeekShareUrl(
+    project.href,
+    process.env.NEXT_PUBLIC_SITE_ORIGIN,
+    host,
+  );
 
   return (
     <div className={cn("peek", `peek--${project.id}`, fontClassName)}>
@@ -73,7 +81,7 @@ export function PeekPage({
             </Link>
           )}
           <p className="peek-state">{state}</p>
-          <PeekCopyLink projectId={project.id} href={project.href} />
+          <PeekCopyLink projectId={project.id} shareUrl={shareUrl} />
         </div>
       </section>
 

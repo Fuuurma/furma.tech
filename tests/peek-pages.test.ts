@@ -4,6 +4,15 @@ import { existsSync, readFileSync } from "node:fs";
 import { BOARDS } from "../src/components/peek/benxer-boards.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
+import {
+  COPY_STATUS_RESET_MS,
+  beginCopyAttempt,
+  expireCopyStatus,
+  initialCopyState,
+  resolveCopyFailure,
+  resolveCopySuccess,
+  resolvePeekShareUrl,
+} from "../src/lib/peek-link.ts";
 
 const read = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -230,6 +239,129 @@ test("product screen alts describe the current tic-tac-toe and gambit deck scree
   assert.doesNotMatch(gambitDeck.alt, /SKIP/);
 });
 
+test("peek share link renders a server fallback field and hydrates the copy button", () => {
+  assert.match(
+    shell,
+    /import\s*\{\s*headers\s*\}\s*from\s*["']next\/headers["']/,
+  );
+  assert.match(shell, /resolvePeekShareUrl/);
+  assert.match(
+    shell,
+    /resolvePeekShareUrl\(\s*project\.href\s*,\s*process\.env\.NEXT_PUBLIC_SITE_ORIGIN\s*,\s*host\s*,?\s*\)/,
+  );
+  assert.match(shell, /await headers\(\)/);
+  assert.match(shell, /get\(\s*["']host["']\s*\)/);
+  assert.doesNotMatch(shell, /x-forwarded-host/);
+
+  const copy = read("src/components/peek/PeekCopyLink.tsx");
+  const buttonIndex = copy.indexOf("Copy link");
+  const fieldIndex = copy.indexOf('className="peek-copy__field"');
+  const mountedIndex = copy.indexOf("mounted ?");
+  assert.ok(buttonIndex !== -1, "copy button present");
+  assert.ok(fieldIndex !== -1, "copy field present");
+  assert.ok(mountedIndex !== -1 && mountedIndex < buttonIndex, "button is gated behind mount");
+  assert.match(copy, /value=\{shareUrl\}/);
+  assert.doesNotMatch(copy, /manualLink/);
+
+  const rowStart = copy.indexOf('className="peek-copy__row"');
+  const rowEnd = copy.indexOf("</div>", rowStart);
+  const row = copy.slice(rowStart, rowEnd);
+  assert.match(row, /mounted \?/);
+  assert.match(row, /Copy link/);
+  assert.match(row, /role="status"/);
+});
+
+test("resolvePeekShareUrl uses configured origin or local loopback host only", () => {
+  assert.equal(
+    resolvePeekShareUrl(
+      "/portfolio/burned",
+      "https://furma.tech",
+      "localhost:3080",
+    ),
+    "https://furma.tech/portfolio/burned",
+  );
+  assert.equal(
+    resolvePeekShareUrl(
+      "/portfolio/tic-tac-toe-disappear",
+      null,
+      "localhost:3080",
+    ),
+    "http://localhost:3080/portfolio/tic-tac-toe-disappear",
+  );
+  assert.equal(
+    resolvePeekShareUrl(
+      "/portfolio/burned?ref=x#top",
+      null,
+      "127.0.0.1:4000",
+    ),
+    "http://127.0.0.1:4000/portfolio/burned",
+  );
+  assert.equal(
+    resolvePeekShareUrl(
+      "/portfolio/burned",
+      "http://localhost:3080",
+      "localhost:3080",
+    ),
+    "http://localhost:3080/portfolio/burned",
+  );
+  assert.equal(
+    resolvePeekShareUrl("/portfolio/burned", null, "evil.example:3080"),
+    "/portfolio/burned",
+  );
+  assert.equal(
+    resolvePeekShareUrl("/portfolio/burned", null, "evil.example.com"),
+    "/portfolio/burned",
+  );
+  assert.equal(
+    resolvePeekShareUrl(
+      "/portfolio/burned",
+      "https://furma.tech/",
+      "localhost:3080",
+    ),
+    "https://furma.tech/portfolio/burned",
+  );
+});
+
+test("copy feedback resets after two seconds and handles retry and refusal", () => {
+  assert.equal(COPY_STATUS_RESET_MS, 2000);
+
+  const started = beginCopyAttempt(initialCopyState);
+  assert.equal(started.attempt, 1);
+  assert.equal(started.status, "idle");
+
+  const copied = resolveCopySuccess(started, 1);
+  assert.deepEqual(copied, { status: "copied", attempt: 1, manualUrl: "" });
+
+  const expired = expireCopyStatus(copied, 1);
+  assert.deepEqual(expired, { status: "idle", attempt: 1, manualUrl: "" });
+
+  const retryStart = beginCopyAttempt(copied);
+  assert.equal(retryStart.attempt, 2);
+  const copiedAgain = resolveCopySuccess(retryStart, 2);
+  assert.deepEqual(copiedAgain, { status: "copied", attempt: 2, manualUrl: "" });
+
+  const staleExpiry = expireCopyStatus(copiedAgain, 1);
+  assert.deepEqual(staleExpiry, copiedAgain);
+
+  const refusedStart = beginCopyAttempt(initialCopyState);
+  const refused = resolveCopyFailure(
+    refusedStart,
+    1,
+    "http://localhost:3080/portfolio/burned",
+  );
+  assert.deepEqual(refused, {
+    status: "manual",
+    attempt: 1,
+    manualUrl: "http://localhost:3080/portfolio/burned",
+  });
+
+  const lateSuccess = resolveCopySuccess(refused, 99);
+  assert.deepEqual(lateSuccess, refused);
+
+  const manualExpiry = expireCopyStatus(refused, 1);
+  assert.deepEqual(manualExpiry, refused);
+});
+
 test("peek door offers a quiet copy-link control after the state line", () => {
   assert.match(
     shell,
@@ -245,20 +377,21 @@ test("peek door offers a quiet copy-link control after the state line", () => {
   assert.ok(stateAt > doorOpen && copyAt > stateAt && copyAt < doorClose);
   assert.match(
     shell,
-    /<PeekCopyLink\s+projectId=\{project\.id\}\s+href=\{project\.href\}\s*\/>/,
+    /<PeekCopyLink\s+projectId=\{project\.id\}\s+shareUrl=\{shareUrl\}\s*\/>/,
   );
 
   const copy = read("src/components/peek/PeekCopyLink.tsx");
   assert.match(copy, /["']use client["']/);
   assert.match(copy, /export function PeekCopyLink/);
   assert.match(copy, /navigator\.clipboard/);
-  assert.match(copy, /clipboard\.writeText\(url\)/);
+  assert.match(copy, /clipboard\.writeText\(shareUrl\)/);
   assert.match(
     copy,
     /trackEvent\(\s*["']peek_link_copy["']\s*,\s*\{\s*product:\s*projectId\s*\}\s*\)/,
   );
-  assert.match(copy, /setState\(\s*["']manual["']\s*\)/);
-  assert.match(copy, /<input[\s\S]*readOnly/);
+  assert.match(copy, /<button[\s\S]*type="button"[\s\S]*>\s*Copy link\s*<\/button>/);
+  assert.match(copy, /<p[\s\S]*role="status"[\s\S]*aria-live="polite"[\s\S]*className="peek-copy__status"/);
+  assert.match(copy, /<input[\s\S]*readOnly[\s\S]*aria-label="Product page link"/);
   assert.match(copy, /onFocus=\{\(event\) => event\.currentTarget\.select\(\)\}/);
 
   const analytics = read("src/lib/analytics-events.ts");
