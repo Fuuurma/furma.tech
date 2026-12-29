@@ -26,9 +26,25 @@ test("every audited header is present", () => {
     "X-Frame-Options",
     "X-Content-Type-Options",
     "Referrer-Policy",
+    "Cross-Origin-Opener-Policy",
+    "Cross-Origin-Resource-Policy",
+    "X-Permitted-Cross-Domain-Policies",
   ]) {
     assert.ok(byKey.has(key), `missing ${key}`);
   }
+});
+
+test("cross-origin isolation and legacy plugin headers are pinned", () => {
+  assert.equal(byKey.get("Cross-Origin-Opener-Policy"), "same-origin");
+  assert.equal(byKey.get("Cross-Origin-Resource-Policy"), "same-site");
+  assert.equal(byKey.get("X-Permitted-Cross-Domain-Policies"), "none");
+});
+
+test("permissions policy denies device and payment capabilities", () => {
+  assert.equal(
+    byKey.get("Permissions-Policy"),
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  );
 });
 
 test("HSTS covers subdomains for at least one year", () => {

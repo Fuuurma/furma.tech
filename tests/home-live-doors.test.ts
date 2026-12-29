@@ -84,7 +84,7 @@ test("the live branch opens the product in a new tab", () => {
   assert.ok(anchor, "ProjectActions must render an external anchor");
   assert.match(anchor[0], /href=\{project\.live\}/);
   assert.match(anchor[0], /target="_blank"/);
-  assert.match(anchor[0], /rel="noreferrer"/);
+  assert.match(anchor[0], /rel="noopener noreferrer"/);
   assert.match(anchor[0], /Open it/);
 });
 

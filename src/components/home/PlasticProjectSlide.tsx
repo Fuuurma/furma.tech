@@ -142,7 +142,7 @@ function ProjectActions({
           <a
             href={project.live}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="plastic-cta"
           >
             Open it

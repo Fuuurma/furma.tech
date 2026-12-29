@@ -290,7 +290,7 @@ test("live doors and case-page doors stay unchanged beside the try door", async 
       const [door] = live;
       assert.ok(door);
       assert.match(door.attrs, /target="_blank"/);
-      assert.match(door.attrs, /rel="noreferrer"/);
+      assert.match(door.attrs, /rel="noopener noreferrer"/);
       assert.match(door.text, /Open it/);
     } else {
       assert.equal(live.length, 0, `${project.id}: no live door without a URL`);
