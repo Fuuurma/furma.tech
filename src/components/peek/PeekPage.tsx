@@ -71,6 +71,7 @@ export function PeekPage({
               Ask for an early look <span aria-hidden>→</span>
             </Link>
           )}
+          <p className="peek-state">{state}</p>
         </div>
       </section>
 
@@ -86,7 +87,6 @@ export function PeekPage({
               </li>
             ))}
           </ol>
-          <p className="peek-state">{state}</p>
         </PeekScreen>
       ) : null}
 
