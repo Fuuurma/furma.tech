@@ -18,7 +18,8 @@
     "test": "node --test \"tests/*.test.ts\"",
     "test:smoke": "node scripts/smoke.mjs",
     "deploy:check": "node scripts/deploy-check.mjs",
-    "deploy:site": "pnpm deploy:check && wrangler deploy --var NEXT_PUBLIC_SITE_ORIGIN:$NEXT_PUBLIC_SITE_ORIGIN"
+    "deploy:site": "pnpm deploy:check && wrangler deploy --var NEXT_PUBLIC_SITE_ORIGIN:$NEXT_PUBLIC_SITE_ORIGIN",
+    "goals": "node scripts/goals.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
