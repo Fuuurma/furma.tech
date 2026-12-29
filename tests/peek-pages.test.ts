@@ -116,3 +116,21 @@ test("Benxer ranks real models, dated, in order, from a zero baseline", () => {
   }
   assert.equal(new Set(BOARDS.map(({ rows }) => rows[0][0])).size, BOARDS.length);
 });
+
+test("mobile peek stage fits the mobile chrome and oversized scenes shrink", () => {
+  const mobileStart = styles.indexOf("@media (max-width: 860px)");
+  const mobileEnd = styles.indexOf("@media (prefers-reduced-motion");
+  const mobile = styles.slice(mobileStart, mobileEnd);
+
+  assert.match(mobile, /min-height:\s*calc\(100svh\s*-\s*94px\)/);
+  assert.match(mobile, /scroll-margin-top:\s*94px/);
+  assert.doesNotMatch(mobile, /100svh\s*-\s*57px/);
+  assert.doesNotMatch(mobile, /scroll-margin-top:\s*57px/);
+
+  assert.match(styles, /\.peek-stage\s*\{[^}]*min-height:\s*calc\(100svh\s*-\s*57px\)/);
+
+  assert.match(mobile, /\.peek--burned\s+\.burn__words\s*\{[^}]*font-size:/);
+  assert.doesNotMatch(mobile, /\.peek--burned\s+\.burn__words\s*\{[^}]*font-size:\s*22vw/);
+  assert.match(mobile, /\.peek--benxer\s+\.weigh__row\s*\{[^}]*height:/);
+  assert.match(mobile, /\.peek--benxer\s+\.weigh__board\s*\{[^}]*margin-top:/);
+});

@@ -335,6 +335,8 @@
     grid-template: "title" auto "scene" 1fr "door" auto / minmax(0, 1fr);
     gap: 28px;
     padding-block: 32px;
+    min-height: calc(100svh - 94px);
+    scroll-margin-top: 94px;
   }
   .peek .peek-title { align-self: start; }
   .peek .peek-line { margin-top: 12px; max-width: 30ch; }
@@ -342,8 +344,11 @@
   .peek-real__state { margin-top: 28px; }
   .judge__answers { gap: 12px; }
   .judge__answer { min-height: 250px; padding: 18px; }
-  .peek--burned .burn__words { font-size: 22vw; }
+  .peek--burned .burn__words { font-size: min(18vw, 24svh); }
   .burn__row { display: inline; }
+  .peek--benxer .weigh__row { height: 46px; gap: 10px; padding: 0 10px; font-size: 17px; }
+  .peek--benxer .weigh__board { gap: 6px; margin-top: 14px; }
+  .peek--benxer .weigh__need { min-height: 40px; padding: 0 14px; font-size: 15px; }
   .stack__part { padding: 16px 18px; font-size: 16px; }
   .stack__diff { font-size: 14px; }
   .stack__space--apart { transform: rotateX(54deg) rotateZ(-34deg) scale(0.66); }
