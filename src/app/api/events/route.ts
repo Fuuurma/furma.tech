@@ -6,10 +6,13 @@ import {
   type AnalyticsDataPoint,
 } from "../../../lib/analytics-events.ts";
 import { resolveCallerOrigin } from "../../../lib/caller-origin.ts";
+import { checkScopedRateLimit } from "../../../lib/rate-limit.ts";
 import { checkWorkerRateLimitBindings } from "../../../lib/worker-rate-limit.ts";
 
 const EVENT_RATE_LIMITER = "PUBLIC_EVENT_RATE_LIMITER";
 const EVENT_DATASET = "FURMA_EVENTS";
+const EVENT_RATE_LIMIT = 30;
+const EVENT_RATE_WINDOW_MS = 60_000;
 
 interface EventDataset {
   writeDataPoint(point: AnalyticsDataPoint): void;
@@ -46,7 +49,17 @@ export async function POST(request: Request): Promise<Response> {
   const gate = await checkWorkerRateLimitBindings([
     { name: EVENT_RATE_LIMITER, key: `events:caller:${caller}` },
   ]);
-  if (gate === "denied") return empty(429);
+  const rateLimited =
+    gate === "denied" ||
+    (gate === "fallback" &&
+      !checkScopedRateLimit([
+        {
+          key: `events:caller:${caller}`,
+          limit: EVENT_RATE_LIMIT,
+          windowMs: EVENT_RATE_WINDOW_MS,
+        },
+      ]).allowed);
+  if (rateLimited) return empty(429);
 
   const declared = Number(request.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > ANALYTICS_EVENT_BODY_LIMIT) {

@@ -229,6 +229,26 @@ test("POST /api/events drops a valid event silently outside the Worker", async (
   assert.equal(await response.text(), "");
 });
 
+test("POST /api/events throttles a caller to 30 per 60s outside the Worker", async () => {
+  removeWorkerEnv();
+  const body = '{"name":"home_entry_action"}';
+  for (let i = 0; i < 30; i += 1) {
+    const response = await POST(
+      eventRequest(body, { "cf-connecting-ip": "192.0.2.60" }),
+    );
+    assert.equal(response.status, 204, `event ${i + 1}`);
+  }
+  const refused = await POST(
+    eventRequest(body, { "cf-connecting-ip": "192.0.2.60" }),
+  );
+  assert.equal(refused.status, 429);
+  assert.equal(await refused.text(), "");
+  const other = await POST(
+    eventRequest(body, { "cf-connecting-ip": "192.0.2.61" }),
+  );
+  assert.equal(other.status, 204);
+});
+
 test("POST /api/events returns 429 and writes nothing for a denied caller", async () => {
   const keys: string[] = [];
   const points: unknown[] = [];
