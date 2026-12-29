@@ -44,20 +44,22 @@ export interface AnalyticsDataPoint {
   indexes: string[];
 }
 
-const BLOB_FIELDS = [
-  "product",
-  "kind",
-  "verdict",
-  "action",
-  "piece",
-  "card",
-  "outcome",
-  "interest",
+export const ANALYTICS_FIELD_SLOTS = [
+  { field: "product", slot: "blob" },
+  { field: "kind", slot: "blob" },
+  { field: "verdict", slot: "blob" },
+  { field: "action", slot: "blob" },
+  { field: "piece", slot: "blob" },
+  { field: "card", slot: "blob" },
+  { field: "outcome", slot: "blob" },
+  { field: "interest", slot: "blob" },
+  { field: "hasTried", slot: "flag" },
+  { field: "hasBrief", slot: "flag" },
+  { field: "hasShortlist", slot: "flag" },
+  { field: "version", slot: "double" },
+  { field: "printWidthMm", slot: "double" },
+  { field: "notes", slot: "double" },
 ] as const;
-
-const FLAG_FIELDS = ["hasTried", "hasBrief", "hasShortlist"] as const;
-
-const DOUBLE_FIELDS = ["version", "printWidthMm", "notes"] as const;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -145,15 +147,12 @@ function doubleValue(value: AnalyticsEventValue | undefined): number {
 export function analyticsDataPoint(event: AnalyticsEvent): AnalyticsDataPoint {
   const data = event.data ?? {};
   const blobs: Array<string | null> = [event.name];
-  for (const field of BLOB_FIELDS) {
-    blobs.push(blobValue(data[field]));
-  }
-  for (const field of FLAG_FIELDS) {
-    blobs.push(flagValue(data[field]));
-  }
-  const doubles = [1];
-  for (const field of DOUBLE_FIELDS) {
-    doubles.push(doubleValue(data[field]));
+  const doubles: number[] = [1];
+  for (const { field, slot } of ANALYTICS_FIELD_SLOTS) {
+    const value = data[field];
+    if (slot === "blob") blobs.push(blobValue(value));
+    else if (slot === "flag") blobs.push(flagValue(value));
+    else doubles.push(doubleValue(value));
   }
   return { blobs, doubles, indexes: [event.name] };
 }

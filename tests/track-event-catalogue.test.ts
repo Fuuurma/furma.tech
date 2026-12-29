@@ -4,7 +4,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { TRACKED_EVENTS } from "../src/lib/analytics-events.ts";
+import {
+  ANALYTICS_FIELD_SLOTS,
+  TRACKED_EVENTS,
+  analyticsDataPoint,
+  parseAnalyticsEventBody,
+} from "../src/lib/analytics-events.ts";
 
 const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
 const CATALOGUE_MODULE = join("lib", "track-event.ts");
@@ -151,4 +156,76 @@ test("the home entry buttons emit home_entry_action with the closed action set",
   actions.sort();
   assert.deepEqual(actions, ["contact", "projects"]);
   assert.deepEqual(TRACKED_EVENTS["home_entry_action"], ["action"]);
+});
+
+test("every tracked data key resolves to exactly one analytics field slot", () => {
+  const slotCounts = new Map<string, number>();
+  for (const { field } of ANALYTICS_FIELD_SLOTS) {
+    slotCounts.set(field, (slotCounts.get(field) ?? 0) + 1);
+  }
+  const trackedKeys = new Set<string>();
+  for (const keys of Object.values(TRACKED_EVENTS)) {
+    for (const key of keys) trackedKeys.add(key);
+  }
+  const problems: string[] = [];
+  for (const key of trackedKeys) {
+    const count = slotCounts.get(key) ?? 0;
+    if (count !== 1) problems.push(`${key}: ${count} slots`);
+  }
+  for (const field of slotCounts.keys()) {
+    if (!trackedKeys.has(field)) {
+      problems.push(`${field}: slot but no tracked event uses it`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("analyticsDataPoint pins the blob and flag columns for contact_form_submit", () => {
+  const parsed = parseAnalyticsEventBody(
+    '{"name":"contact_form_submit","data":{"interest":"renfe","hasTried":true,"hasBrief":false,"hasShortlist":null}}',
+  );
+  assert.ok(parsed.ok);
+  assert.deepEqual(analyticsDataPoint(parsed.event), {
+    blobs: [
+      "contact_form_submit",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "renfe",
+      "true",
+      "false",
+      null,
+    ],
+    doubles: [1, -1, -1, -1],
+    indexes: ["contact_form_submit"],
+  });
+});
+
+test("analyticsDataPoint pins the double columns for qart_print_sheet_download", () => {
+  const parsed = parseAnalyticsEventBody(
+    '{"name":"qart_print_sheet_download","data":{"printWidthMm":62.5,"verdict":"fits"}}',
+  );
+  assert.ok(parsed.ok);
+  assert.deepEqual(analyticsDataPoint(parsed.event), {
+    blobs: [
+      "qart_print_sheet_download",
+      null,
+      null,
+      "fits",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ],
+    doubles: [1, -1, 62.5, -1],
+    indexes: ["qart_print_sheet_download"],
+  });
 });
