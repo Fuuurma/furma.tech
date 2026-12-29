@@ -7,6 +7,7 @@ import {
 } from "../../../lib/analytics-events.ts";
 import { resolveCallerOrigin } from "../../../lib/caller-origin.ts";
 import { checkScopedRateLimit } from "../../../lib/rate-limit.ts";
+import { isSameOriginRequest } from "../../../lib/request-origin.ts";
 import { checkWorkerRateLimitBindings } from "../../../lib/worker-rate-limit.ts";
 
 const EVENT_RATE_LIMITER = "PUBLIC_EVENT_RATE_LIMITER";
@@ -44,7 +45,17 @@ function empty(status: number): Response {
   return new Response(null, { status });
 }
 
+function isJsonContentType(headers: Headers): boolean {
+  const raw = headers.get("content-type");
+  if (raw === null) return false;
+  const mediaType = raw.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  return mediaType === "application/json";
+}
+
 export async function POST(request: Request): Promise<Response> {
+  if (!isSameOriginRequest(request)) return empty(403);
+  if (!isJsonContentType(request.headers)) return empty(415);
+
   const caller = resolveCallerOrigin(request.headers);
   const gate = await checkWorkerRateLimitBindings([
     { name: EVENT_RATE_LIMITER, key: `events:caller:${caller}` },

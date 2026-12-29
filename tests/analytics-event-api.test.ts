@@ -329,3 +329,80 @@ test("POST /api/events never echoes payload content in refusals", async () => {
   assert.equal(body.includes(secret), false);
   assert.equal(points.length, 0);
 });
+
+test("POST /api/events rejects cross-origin, malformed Origin and cross-site requests with 403 before rate limiting", async () => {
+  const keys: string[] = [];
+  const points: unknown[] = [];
+  installWorkerEnv(workerEnv(keys, points));
+  const cases: Array<Record<string, string>> = [
+    { origin: "https://evil.example" },
+    { origin: "http://furma.tech" },
+    { origin: "null" },
+    { origin: "not-a-url" },
+    { origin: "" },
+    { "sec-fetch-site": "cross-site" },
+    { origin: "https://furma.tech", "sec-fetch-site": "cross-site" },
+  ];
+  for (const headers of cases) {
+    const response = await POST(
+      eventRequest('{"name":"home_entry_action"}', headers),
+    );
+    assert.equal(response.status, 403, JSON.stringify(headers));
+    assert.equal(await response.text(), "");
+  }
+  assert.deepEqual(keys, []);
+  assert.deepEqual(points, []);
+});
+
+test("POST /api/events rejects non-JSON Content-Type with 415 before rate limiting", async () => {
+  const keys: string[] = [];
+  const points: unknown[] = [];
+  installWorkerEnv(workerEnv(keys, points));
+  const cases: Array<Record<string, string>> = [
+    {},
+    { "content-type": "text/plain" },
+    { "content-type": "text/plain; charset=utf-8" },
+    { "content-type": "application/x-www-form-urlencoded" },
+    { "content-type": "multipart/form-data; boundary=abc" },
+    { "content-type": "application/json-patch+json" },
+  ];
+  for (const headers of cases) {
+    const request = new Request("https://furma.tech/api/events", {
+      method: "POST",
+      headers,
+      body: '{"name":"home_entry_action"}',
+    });
+    const response = await POST(request);
+    assert.equal(response.status, 415, JSON.stringify(headers));
+    assert.equal(await response.text(), "");
+  }
+  assert.deepEqual(keys, []);
+  assert.deepEqual(points, []);
+});
+
+test("POST /api/events accepts same-origin JSON, charset parameters and JSON Blob bodies", async () => {
+  const keys: string[] = [];
+  const points: unknown[] = [];
+  installWorkerEnv(workerEnv(keys, points));
+
+  const sameOrigin = await POST(
+    eventRequest('{"name":"home_entry_action"}', {
+      origin: "https://furma.tech",
+      "sec-fetch-site": "same-origin",
+      "content-type": "application/json; charset=utf-8",
+    }),
+  );
+  assert.equal(sameOrigin.status, 204);
+  assert.equal(await sameOrigin.text(), "");
+
+  const beaconRequest = new Request("https://furma.tech/api/events", {
+    method: "POST",
+    headers: { origin: "https://furma.tech" },
+    body: new Blob(['{"name":"home_entry_action"}'], { type: "application/json" }),
+  });
+  const beacon = await POST(beaconRequest);
+  assert.equal(beacon.status, 204);
+  assert.equal(await beacon.text(), "");
+
+  assert.equal(points.length, 2);
+});
