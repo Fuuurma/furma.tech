@@ -3,6 +3,9 @@ import localFont from "next/font/local";
 import { PeekPage } from "@/components/peek/PeekPage";
 import { RailScene } from "@/components/peek/scenes/RailScene";
 import { getOgImageUrl } from "@/lib/metadata";
+import { getProductScreenShareImage } from "@/lib/product-screens";
+
+const shareImage = getProductScreenShareImage("putarenfe");
 
 const geistDisplay = localFont({
   src: "../../fonts/peek/geist.woff2",
@@ -21,6 +24,7 @@ export const metadata: Metadata = {
     description:
       "In development: a Renfe reliability dashboard measured from the operator's own open-data feeds.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Puta Renfe",
         subtitle: "Measured, not complained about",
@@ -34,6 +38,7 @@ export const metadata: Metadata = {
     description:
       "In development: a Renfe reliability dashboard measured from the operator's own open-data feeds.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Puta Renfe",
         subtitle: "Measured, not complained about",

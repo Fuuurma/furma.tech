@@ -319,7 +319,7 @@ test("getProductScreenShareImage throws for an unknown or missing screen", () =>
   assert.throws(() => getProductScreenShareImage(""));
 });
 
-test("playable beta pages lead with the real screen and keep the dynamic card second", () => {
+test("advertised product pages lead with the real screen and keep the dynamic card second", () => {
   const cases = [
     {
       file: "src/app/portfolio/tic-tac-toe-disappear/page.tsx",
@@ -330,6 +330,41 @@ test("playable beta pages lead with the real screen and keep the dynamic card se
       file: "src/app/portfolio/gambit-deck/page.tsx",
       projectId: "gambit-deck",
       screenUrl: "/showcase/gambit-deck-screen.jpg",
+    },
+    {
+      file: "src/app/portfolio/burned/page.tsx",
+      projectId: "burned",
+      screenUrl: "/showcase/burned-screen.jpg",
+    },
+    {
+      file: "src/app/portfolio/benxer/page.tsx",
+      projectId: "benxer",
+      screenUrl: "/showcase/benxer-screen.jpg",
+    },
+    {
+      file: "src/app/portfolio/triail/page.tsx",
+      projectId: "triail",
+      screenUrl: "/showcase/triail-screen.jpg",
+    },
+    {
+      file: "src/app/portfolio/qart/page.tsx",
+      projectId: "qart",
+      screenUrl: "/showcase/qart-screen.jpg",
+    },
+    {
+      file: "src/app/portfolio/bloxs/page.tsx",
+      projectId: "bloxs",
+      screenUrl: "/showcase/bloxs-screen.jpg",
+    },
+    {
+      file: "src/app/portfolio/linkup/page.tsx",
+      projectId: "linkup",
+      screenUrl: "/showcase/linkup-screen.jpg",
+    },
+    {
+      file: "src/app/portfolio/putarenfe/page.tsx",
+      projectId: "putarenfe",
+      screenUrl: "/showcase/puta-renfe-screen.jpg",
     },
   ];
   for (const entry of cases) {
@@ -371,30 +406,25 @@ test("playable beta pages lead with the real screen and keep the dynamic card se
   }
 });
 
-test("non-live advertised products keep only the dynamic card", () => {
-  const files = [
-    "src/app/portfolio/burned/page.tsx",
-    "src/app/portfolio/benxer/page.tsx",
-    "src/app/portfolio/triail/page.tsx",
-    "src/app/portfolio/linkup/page.tsx",
-    "src/app/portfolio/qart/page.tsx",
-    "src/app/portfolio/bloxs/page.tsx",
-    "src/app/portfolio/putarenfe/page.tsx",
+test("non-beta product pages state their status in the share descriptions", () => {
+  const cases = [
+    { file: "src/app/portfolio/burned/page.tsx", status: "In development" },
+    { file: "src/app/portfolio/benxer/page.tsx", status: "In development" },
+    { file: "src/app/portfolio/triail/page.tsx", status: "In development" },
+    { file: "src/app/portfolio/qart/page.tsx", status: "In development" },
+    { file: "src/app/portfolio/bloxs/page.tsx", status: "Prototype" },
+    { file: "src/app/portfolio/linkup/page.tsx", status: "In development" },
+    { file: "src/app/portfolio/putarenfe/page.tsx", status: "In development" },
   ];
-  for (const file of files) {
-    const src = readFileSync(file, "utf8");
-    assert.ok(
-      !src.includes("getProductScreenShareImage"),
-      `${file} must not lead with a product screen`,
-    );
+  for (const entry of cases) {
+    const src = readFileSync(entry.file, "utf8");
     for (const key of ["openGraph", "twitter"] as const) {
       const block = readMetadataBlock(src, key);
-      const images = block.match(/images:\s*\[([\s\S]*?)\]\s*,/)?.[1] ?? "";
-      assert.match(images, /^\s*getOgImageUrl\(/, `${file} ${key} must keep the dynamic card`);
-      assert.equal(
-        images.match(/getOgImageUrl\(/g)?.length,
-        1,
-        `${file} ${key} must have no extra image entries`,
+      const description =
+        block.match(/description:\s*["']([^"']+)["']/)?.[1] ?? "";
+      assert.ok(
+        description.includes(entry.status),
+        `${entry.file} ${key} description must state "${entry.status}"`,
       );
     }
   }

@@ -3,6 +3,9 @@ import localFont from "next/font/local";
 import { PeekPage } from "@/components/peek/PeekPage";
 import { StackScene } from "@/components/peek/scenes/StackScene";
 import { getOgImageUrl } from "@/lib/metadata";
+import { getProductScreenShareImage } from "@/lib/product-screens";
+
+const shareImage = getProductScreenShareImage("bloxs");
 
 const geistDisplay = localFont({
   src: "../../fonts/peek/geist.woff2",
@@ -19,8 +22,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Bloxs",
     description:
-      "Components studied from a named source, rebuilt from scratch, shipped with provenance.",
+      "Components studied from a named source, rebuilt from scratch, shipped with provenance. Prototype.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Bloxs",
         subtitle: "React components you own",
@@ -32,8 +36,9 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Bloxs",
     description:
-      "Components studied from a named source, rebuilt from scratch, shipped with provenance.",
+      "Components studied from a named source, rebuilt from scratch, shipped with provenance. Prototype.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Bloxs",
         subtitle: "React components you own",

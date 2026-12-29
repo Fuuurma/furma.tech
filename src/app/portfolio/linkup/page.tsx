@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { PeekPage } from "@/components/peek/PeekPage";
 import { MeetScene } from "@/components/peek/scenes/MeetScene";
 import { getOgImageUrl } from "@/lib/metadata";
+import { getProductScreenShareImage } from "@/lib/product-screens";
+
+const shareImage = getProductScreenShareImage("linkup");
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/linkup" },
@@ -13,6 +16,7 @@ export const metadata: Metadata = {
     description:
       "Talk to someone new by text, voice or video, without a public profile. In development.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "LinkUp",
         subtitle: "Conversation rooms",
@@ -26,6 +30,7 @@ export const metadata: Metadata = {
     description:
       "Talk to someone new by text, voice or video, without a public profile. In development.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "LinkUp",
         subtitle: "Conversation rooms",

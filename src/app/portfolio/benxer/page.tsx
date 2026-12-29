@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { PeekPage } from "@/components/peek/PeekPage";
 import { WeighScene } from "@/components/peek/scenes/WeighScene";
 import { getOgImageUrl } from "@/lib/metadata";
+import { getProductScreenShareImage } from "@/lib/product-screens";
+
+const shareImage = getProductScreenShareImage("benxer");
 
 export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/benxer" },
@@ -13,6 +16,7 @@ export const metadata: Metadata = {
     description:
       "One index of published benchmark results that you can reweigh around your own work. In development.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Benxer",
         subtitle: "Find your best AI model",
@@ -26,6 +30,7 @@ export const metadata: Metadata = {
     description:
       "One index of published benchmark results that you can reweigh around your own work. In development.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Benxer",
         subtitle: "Find your best AI model",

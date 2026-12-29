@@ -340,22 +340,15 @@ try {
   console.error(`  FAIL /catalogue.md: ${error.message}`);
 }
 
-try {
-  const { status, text } = await get("/portfolio/tic-tac-toe-disappear");
-  assert.equal(status, 200, "/portfolio/tic-tac-toe-disappear should be 200");
-  await checkShareCard("/portfolio/tic-tac-toe-disappear", text);
-} catch (error) {
-  failures += 1;
-  console.error(`  FAIL /portfolio/tic-tac-toe-disappear share card: ${error.message}`);
-}
-
-try {
-  const { status, text } = await get("/portfolio/gambit-deck");
-  assert.equal(status, 200, "/portfolio/gambit-deck should be 200");
-  await checkShareCard("/portfolio/gambit-deck", text);
-} catch (error) {
-  failures += 1;
-  console.error(`  FAIL /portfolio/gambit-deck share card: ${error.message}`);
+for (const project of HOME_PROJECTS) {
+  try {
+    const { status, text } = await get(project.href);
+    assert.equal(status, 200, `${project.href} should be 200`);
+    await checkShareCard(project.href, text);
+  } catch (error) {
+    failures += 1;
+    console.error(`  FAIL ${project.href} share card: ${error.message}`);
+  }
 }
 
 if (failures > 0) {

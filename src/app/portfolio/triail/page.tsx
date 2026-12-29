@@ -3,6 +3,9 @@ import localFont from "next/font/local";
 import { PeekPage } from "@/components/peek/PeekPage";
 import { JudgeScene } from "@/components/peek/scenes/JudgeScene";
 import { getOgImageUrl } from "@/lib/metadata";
+import { getProductScreenShareImage } from "@/lib/product-screens";
+
+const shareImage = getProductScreenShareImage("triail");
 
 const jakartaDisplay = localFont({
   src: "../../fonts/peek/jakarta.woff2",
@@ -21,6 +24,7 @@ export const metadata: Metadata = {
     description:
       "Write the questions you need answered correctly and see which AI gets them right. In development.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Triail",
         subtitle: "Questions into benchmarks",
@@ -34,6 +38,7 @@ export const metadata: Metadata = {
     description:
       "Write the questions you need answered correctly and see which AI gets them right. In development.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Triail",
         subtitle: "Questions into benchmarks",

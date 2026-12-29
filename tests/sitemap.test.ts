@@ -91,7 +91,7 @@ const CATALOGUE_MD_BODY = [
   "",
 ].join("\n");
 
-function betaSharePage(projectId: string): string {
+function shareCardPage(projectId: string): string {
   const screen = PRODUCT_SCREENS[projectId];
   assert.ok(screen !== undefined, `fixture has no screen for ${projectId}`);
   return FIXTURE_PAGE.replace(
@@ -156,12 +156,13 @@ function fixtureHandler(sitemapBody: string, robotsBody: string) {
       send(res, 200, "application/json", CATALOGUE_JSON_BODY);
     } else if (path === "/catalogue.md") {
       send(res, 200, "text/markdown; charset=utf-8", CATALOGUE_MD_BODY);
-    } else if (path === "/portfolio/tic-tac-toe-disappear") {
-      send(res, 200, "text/html", betaSharePage("tic-tac-toe"));
-    } else if (path === "/portfolio/gambit-deck") {
-      send(res, 200, "text/html", betaSharePage("gambit-deck"));
     } else {
-      send(res, 200, "text/html", FIXTURE_PAGE);
+      const project = HOME_PROJECTS.find((entry) => entry.href === path);
+      if (project !== undefined && PRODUCT_SCREENS[project.id] !== undefined) {
+        send(res, 200, "text/html", shareCardPage(project.id));
+      } else {
+        send(res, 200, "text/html", FIXTURE_PAGE);
+      }
     }
   };
 }

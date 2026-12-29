@@ -3,6 +3,9 @@ import localFont from "next/font/local";
 import { PeekPage } from "@/components/peek/PeekPage";
 import { BurnScene } from "@/components/peek/scenes/BurnScene";
 import { getOgImageUrl } from "@/lib/metadata";
+import { getProductScreenShareImage } from "@/lib/product-screens";
+
+const shareImage = getProductScreenShareImage("burned");
 
 const anybodyDisplay = localFont({
   src: "../../fonts/peek/anybody.woff2",
@@ -22,6 +25,7 @@ export const metadata: Metadata = {
     description:
       "Your whole year with AI in one place, read on your own computer. In development.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Burned",
         subtitle: "Your year with AI",
@@ -35,6 +39,7 @@ export const metadata: Metadata = {
     description:
       "Your whole year with AI in one place, read on your own computer. In development.",
     images: [
+      shareImage,
       getOgImageUrl({
         title: "Burned",
         subtitle: "Your year with AI",

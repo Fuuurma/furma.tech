@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
@@ -45,7 +46,7 @@ test("the site's metadata names the designed card (F99)", () => {
   assert.ok(!/og-image\.svg/.test(metadata), "no metadata may point at the SVG");
 });
 
-test("the smoke gate requests the catalogues and the beta share pages", () => {
+test("the smoke gate requests the catalogues and every advertised share page", () => {
   const smokeSource = readFileSync(
     new URL("../scripts/smoke.mjs", import.meta.url),
     "utf8",
@@ -57,16 +58,26 @@ test("the smoke gate requests the catalogues and the beta share pages", () => {
       `smoke.mjs must GET ${path}`,
     );
   }
-  for (const path of [
-    "/portfolio/tic-tac-toe-disappear",
-    "/portfolio/gambit-deck",
-  ]) {
-    assert.match(
-      smokeSource,
-      new RegExp(`get\\(\\s*["'\`]${path}["'\`]\\s*\\)`),
-      `smoke.mjs must GET ${path} for its share card`,
-    );
-  }
+  assert.match(
+    smokeSource,
+    /for \(const project of HOME_PROJECTS\) \{\s*try \{\s*const \{ status, text \} = await get\(project\.href\);[\s\S]*?await checkShareCard\(project\.href, text\)/,
+    "smoke.mjs must run checkShareCard for every advertised product page",
+  );
+  assert.deepEqual(
+    HOME_PROJECTS.map((project) => project.href),
+    [
+      "/portfolio/tic-tac-toe-disappear",
+      "/portfolio/gambit-deck",
+      "/portfolio/burned",
+      "/portfolio/benxer",
+      "/portfolio/triail",
+      "/portfolio/qart",
+      "/portfolio/bloxs",
+      "/portfolio/linkup",
+      "/portfolio/putarenfe",
+    ],
+    "the share-card gate must cover all nine advertised product pages",
+  );
 });
 
 test("the card is the current identity, not the retired render", () => {
