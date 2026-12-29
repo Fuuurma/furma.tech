@@ -67,6 +67,42 @@ function recordingBinding(
   };
 }
 
+function installCountingWorkerEnv(env: Record<string, unknown>): () => number {
+  let accesses = 0;
+  Object.defineProperty(globalThis, CF_CONTEXT, {
+    configurable: true,
+    get() {
+      accesses += 1;
+      return { env, cf: undefined, ctx: {} };
+    },
+  });
+  return () => accesses;
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve };
+}
+
+function deferredBinding(events: string[], name: string) {
+  const started = deferred<true>();
+  const outcome = deferred<{ success: boolean }>();
+  const binding = {
+    limit({ key }: { key: string }) {
+      events.push(`${name} start ${key}`);
+      started.resolve(true);
+      return outcome.promise.then((result) => {
+        events.push(`${name} finish ${key}`);
+        return result;
+      });
+    },
+  };
+  return { binding, started, outcome };
+}
+
 const CONTACT_CHECKS = [
   { name: "CONTACT_CALLER_RATE_LIMITER", key: "contact:caller:203.0.113.7" },
   { name: "CONTACT_EMAIL_RATE_LIMITER", key: "contact:visitor@x.test" },
@@ -232,15 +268,73 @@ test("the Worker gate is consulted caller-first and passes the scope keys throug
   ]);
 });
 
-test("a denied caller binding short-circuits before the email binding", async () => {
+test("one Worker context resolution serves every binding check", async () => {
   const events: string[] = [];
-  installWorkerEnv({
-    CONTACT_CALLER_RATE_LIMITER: recordingBinding(events, "caller", false),
+  const contextAccesses = installCountingWorkerEnv({
+    CONTACT_CALLER_RATE_LIMITER: recordingBinding(events, "caller"),
     CONTACT_EMAIL_RATE_LIMITER: recordingBinding(events, "email"),
   });
   const verdict = await checkWorkerRateLimitBindings(CONTACT_CHECKS);
-  assert.equal(verdict, "denied");
-  assert.deepEqual(events, ["caller contact:caller:203.0.113.7"]);
+  assert.equal(verdict, "allowed");
+  assert.equal(contextAccesses(), 1);
+});
+
+test("worker binding limit calls all start before any of them resolves", async () => {
+  const events: string[] = [];
+  const caller = deferredBinding(events, "caller");
+  const email = deferredBinding(events, "email");
+  installWorkerEnv({
+    CONTACT_CALLER_RATE_LIMITER: caller.binding,
+    CONTACT_EMAIL_RATE_LIMITER: email.binding,
+  });
+  const verdictPromise = checkWorkerRateLimitBindings(CONTACT_CHECKS);
+  await caller.started.promise;
+  caller.outcome.resolve({ success: true });
+  await email.started.promise;
+  email.outcome.resolve({ success: true });
+  assert.equal(await verdictPromise, "allowed");
+  const emailStart = events.indexOf("email start contact:visitor@x.test");
+  const callerFinish = events.indexOf(
+    "caller finish contact:caller:203.0.113.7",
+  );
+  assert.notEqual(emailStart, -1);
+  assert.notEqual(callerFinish, -1);
+  assert.ok(
+    emailStart < callerFinish,
+    `email started at ${emailStart}, caller finished at ${callerFinish}`,
+  );
+});
+
+test("a false binding verdict denies whichever binding refuses", async () => {
+  const scenarios = [
+    { callerAllows: false, emailAllows: true, refusing: "caller" },
+    { callerAllows: true, emailAllows: false, refusing: "email" },
+  ] as const;
+  for (const scenario of scenarios) {
+    const events: string[] = [];
+    installWorkerEnv({
+      CONTACT_CALLER_RATE_LIMITER: recordingBinding(
+        events,
+        "caller",
+        scenario.callerAllows,
+      ),
+      CONTACT_EMAIL_RATE_LIMITER: recordingBinding(
+        events,
+        "email",
+        scenario.emailAllows,
+      ),
+    });
+    const verdict = await checkWorkerRateLimitBindings(CONTACT_CHECKS);
+    assert.equal(verdict, "denied", scenario.refusing);
+    assert.deepEqual(
+      events,
+      [
+        "caller contact:caller:203.0.113.7",
+        "email contact:visitor@x.test",
+      ],
+      scenario.refusing,
+    );
+  }
 });
 
 test("a throwing binding call denies rather than silently allowing", async () => {
@@ -255,7 +349,7 @@ test("a throwing binding call denies rather than silently allowing", async () =>
   });
   const verdict = await checkWorkerRateLimitBindings(CONTACT_CHECKS);
   assert.equal(verdict, "denied");
-  assert.deepEqual(events, []);
+  assert.deepEqual(events, ["email contact:visitor@x.test"]);
   const throwing = {
     async limit(): Promise<{ success: boolean }> {
       throw new Error("binding unavailable");

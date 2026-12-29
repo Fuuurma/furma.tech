@@ -16,16 +16,31 @@ export interface WorkerRateLimitCheck {
 
 export type WorkerRateLimitVerdict = "allowed" | "denied" | "fallback";
 
-export async function resolveWorkerRateLimitBinding(
-  name: string,
-): Promise<WorkerRateLimitResolution> {
-  let candidate: unknown;
+type WorkerRateLimitEnvironment =
+  | { kind: "outside-worker" }
+  | { kind: "inside-worker"; env: unknown };
+
+async function resolveWorkerRateLimitEnvironment(): Promise<WorkerRateLimitEnvironment> {
   try {
     const context = await getCloudflareContext({ async: true });
-    const env: unknown = context.env;
+    return { kind: "inside-worker", env: context.env };
+  } catch {
+    return { kind: "outside-worker" };
+  }
+}
+
+function resolveWorkerRateLimitBindingFromEnvironment(
+  environment: WorkerRateLimitEnvironment,
+  name: string,
+): WorkerRateLimitResolution {
+  if (environment.kind === "outside-worker") {
+    return { kind: "outside-worker" };
+  }
+  let candidate: unknown;
+  try {
     candidate =
-      typeof env === "object" && env !== null
-        ? (env as Record<string, unknown>)[name]
+      typeof environment.env === "object" && environment.env !== null
+        ? Reflect.get(environment.env, name)
         : undefined;
   } catch {
     return { kind: "outside-worker" };
@@ -33,6 +48,29 @@ export async function resolveWorkerRateLimitBinding(
   return isWorkerRateLimitBinding(candidate)
     ? { kind: "bound", binding: candidate }
     : { kind: "missing" };
+}
+
+async function resolveWorkerRateLimitBindings(
+  checks: ReadonlyArray<WorkerRateLimitCheck>,
+): Promise<WorkerRateLimitResolution[]> {
+  if (checks.length === 0) {
+    return [];
+  }
+  const environmentPromise = resolveWorkerRateLimitEnvironment();
+  return Promise.all(
+    checks.map((check) =>
+      environmentPromise.then((environment) =>
+        resolveWorkerRateLimitBindingFromEnvironment(environment, check.name),
+      ),
+    ),
+  );
+}
+
+export async function resolveWorkerRateLimitBinding(
+  name: string,
+): Promise<WorkerRateLimitResolution> {
+  const environment = await resolveWorkerRateLimitEnvironment();
+  return resolveWorkerRateLimitBindingFromEnvironment(environment, name);
 }
 
 export async function workerRateLimitAllows(
@@ -50,10 +88,7 @@ export async function workerRateLimitAllows(
 export async function checkWorkerRateLimitBindings(
   checks: ReadonlyArray<WorkerRateLimitCheck>,
 ): Promise<WorkerRateLimitVerdict> {
-  const resolutions: WorkerRateLimitResolution[] = [];
-  for (const check of checks) {
-    resolutions.push(await resolveWorkerRateLimitBinding(check.name));
-  }
+  const resolutions = await resolveWorkerRateLimitBindings(checks);
   if (
     resolutions.every((resolution) => resolution.kind === "outside-worker")
   ) {
@@ -67,12 +102,10 @@ export async function checkWorkerRateLimitBindings(
     }
     pending.push({ binding: resolution.binding, key: checks[index].key });
   }
-  for (const { binding, key } of pending) {
-    if (!(await workerRateLimitAllows(binding, key))) {
-      return "denied";
-    }
-  }
-  return "allowed";
+  const outcomes = await Promise.all(
+    pending.map(({ binding, key }) => workerRateLimitAllows(binding, key)),
+  );
+  return outcomes.every(Boolean) ? "allowed" : "denied";
 }
 
 function isWorkerRateLimitBinding(
