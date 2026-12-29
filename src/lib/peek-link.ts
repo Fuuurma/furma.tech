@@ -113,7 +113,7 @@ export function resolvePeekShareUrl(
 }
 
 export function beginCopyAttempt(state: CopyState): CopyState {
-  return { ...state, attempt: state.attempt + 1 };
+  return { status: "idle", attempt: state.attempt + 1, manualUrl: "" };
 }
 
 export function resolveCopySuccess(

@@ -336,12 +336,44 @@ test("copy feedback resets after two seconds and handles retry and refusal", () 
   assert.deepEqual(expired, { status: "idle", attempt: 1, manualUrl: "" });
 
   const retryStart = beginCopyAttempt(copied);
-  assert.equal(retryStart.attempt, 2);
+  assert.deepEqual(retryStart, { status: "idle", attempt: 2, manualUrl: "" });
+  assert.deepEqual(expireCopyStatus(retryStart, 1), retryStart);
+  assert.deepEqual(resolveCopySuccess(retryStart, 1), retryStart);
+  assert.deepEqual(
+    resolveCopyFailure(retryStart, 1, "http://localhost:3080/portfolio/burned"),
+    retryStart,
+  );
+
   const copiedAgain = resolveCopySuccess(retryStart, 2);
   assert.deepEqual(copiedAgain, { status: "copied", attempt: 2, manualUrl: "" });
 
   const staleExpiry = expireCopyStatus(copiedAgain, 1);
   assert.deepEqual(staleExpiry, copiedAgain);
+
+  assert.deepEqual(expireCopyStatus(copiedAgain, 2), {
+    status: "idle",
+    attempt: 2,
+    manualUrl: "",
+  });
+
+  const refusedRetryStart = beginCopyAttempt(copiedAgain);
+  assert.deepEqual(refusedRetryStart, {
+    status: "idle",
+    attempt: 3,
+    manualUrl: "",
+  });
+  assert.deepEqual(expireCopyStatus(refusedRetryStart, 2), refusedRetryStart);
+  const refusedRetry = resolveCopyFailure(
+    refusedRetryStart,
+    3,
+    "http://localhost:3080/portfolio/burned",
+  );
+  assert.deepEqual(refusedRetry, {
+    status: "manual",
+    attempt: 3,
+    manualUrl: "http://localhost:3080/portfolio/burned",
+  });
+  assert.deepEqual(expireCopyStatus(refusedRetry, 2), refusedRetry);
 
   const refusedStart = beginCopyAttempt(initialCopyState);
   const refused = resolveCopyFailure(
@@ -360,6 +392,12 @@ test("copy feedback resets after two seconds and handles retry and refusal", () 
 
   const manualExpiry = expireCopyStatus(refused, 1);
   assert.deepEqual(manualExpiry, refused);
+
+  assert.deepEqual(beginCopyAttempt(refused), {
+    status: "idle",
+    attempt: 2,
+    manualUrl: "",
+  });
 });
 
 test("peek door offers a quiet copy-link control after the state line", () => {
