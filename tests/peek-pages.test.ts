@@ -136,6 +136,39 @@ test("mobile peek stage fits the mobile chrome and oversized scenes shrink", () 
   assert.match(mobile, /\.peek--benxer\s+\.weigh__board\s*\{[^}]*margin-top:/);
 });
 
+test("compact-height peek stage shrinks the oversized scenes on both layouts", () => {
+  const bare = /@media \(max-height: \d+px\) \{/;
+  assert.match(
+    styles,
+    bare,
+    "compact-height rules must not be gated to one layout width",
+  );
+  const shortStart = styles.indexOf("@media (max-height:");
+  const shortEnd = styles.indexOf("@media (prefers-reduced-motion");
+  const short = styles.slice(shortStart, shortEnd);
+  assert.ok(shortStart !== -1 && shortEnd > shortStart);
+
+  assert.match(short, /\.peek-stage\s*\{[^}]*row-gap:/);
+  assert.match(short, /\.peek-stage\s*\{[^}]*padding-block:/);
+  assert.match(short, /\.peek-state\s*\{[^}]*margin-top:/);
+
+  for (const rule of [
+    /\.peek--tic-tac-toe\s+\.vanish\s*\{[^}]*svh/,
+    /\.peek--gambit-deck\s+\.gambit__board\s*\{[^}]*px/,
+    /\.peek--gambit-deck\s+\.gambit__card\s*\{[^}]*svh/,
+    /\.peek--benxer\s+\.weigh__row\s*\{[^}]*height:/,
+    /\.peek--benxer\s+\.weigh__need\s*\{[^}]*font-size:/,
+    /\.peek--triail\s+\.judge__answer\s*\{[^}]*min-height:/,
+    /\.peek--triail\s+\.judge__reply\s*\{[^}]*svh/,
+    /\.peek--qart\s+\.paint__code\s*\{[^}]*svh/,
+    /\.peek--bloxs\s+\.stack__part\s*\{[^}]*padding:/,
+    /\.peek--linkup\s+\.meet__talk\s*\{[^}]*padding:/,
+    /\.peek--putarenfe\s+\.rail__map\s*\{[^}]*svh/,
+  ]) {
+    assert.match(short, rule);
+  }
+});
+
 test("peek scenes hold still when the visitor asks for reduced motion", () => {
   const run = read("src/components/peek/use-run.ts");
   assert.match(run, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/);
