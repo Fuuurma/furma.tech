@@ -8,6 +8,7 @@ import {
 } from "../src/lib/analytics-events.ts";
 import { POST } from "../src/app/api/events/route.ts";
 import { ALL_PROJECTS, HOME_PROJECTS } from "../src/lib/home-projects.ts";
+import { __resetRateLimiterForTests } from "../src/lib/rate-limit.ts";
 
 const CF_CONTEXT = Symbol.for("__cloudflare-context__");
 
@@ -23,7 +24,10 @@ function removeWorkerEnv(): void {
   delete (globalThis as unknown as Record<symbol, unknown>)[CF_CONTEXT];
 }
 
-test.afterEach(() => removeWorkerEnv());
+test.afterEach(() => {
+  removeWorkerEnv();
+  __resetRateLimiterForTests();
+});
 
 function eventRequest(
   body: string,
@@ -537,24 +541,23 @@ test("POST /api/events drops a valid event silently outside the Worker", async (
   assert.equal(await response.text(), "");
 });
 
-test("POST /api/events throttles a caller to 30 per 60s outside the Worker", async () => {
+test("POST /api/events throttles rotating outside-Worker callers through one shared bucket", async () => {
   removeWorkerEnv();
   const body = '{"name":"home_entry_action"}';
   for (let i = 0; i < 30; i += 1) {
     const response = await POST(
-      eventRequest(body, { "cf-connecting-ip": "192.0.2.60" }),
+      eventRequest(body, { "cf-connecting-ip": `192.0.2.${60 + i}` }),
     );
     assert.equal(response.status, 204, `event ${i + 1}`);
   }
   const refused = await POST(
-    eventRequest(body, { "cf-connecting-ip": "192.0.2.60" }),
+    eventRequest(body, { "cf-connecting-ip": "192.0.2.200" }),
   );
   assert.equal(refused.status, 429);
   assert.equal(await refused.text(), "");
-  const other = await POST(
-    eventRequest(body, { "cf-connecting-ip": "192.0.2.61" }),
-  );
-  assert.equal(other.status, 204);
+  const anonymous = await POST(eventRequest(body));
+  assert.equal(anonymous.status, 429);
+  assert.equal(await anonymous.text(), "");
 });
 
 test("POST /api/events returns 429 and writes nothing for a denied caller", async () => {

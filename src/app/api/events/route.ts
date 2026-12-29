@@ -14,6 +14,7 @@ const EVENT_RATE_LIMITER = "PUBLIC_EVENT_RATE_LIMITER";
 const EVENT_DATASET = "FURMA_EVENTS";
 const EVENT_RATE_LIMIT = 30;
 const EVENT_RATE_WINDOW_MS = 60_000;
+const FALLBACK_CALLER_KEY = "events:caller:anonymous";
 
 interface EventDataset {
   writeDataPoint(point: AnalyticsDataPoint): void;
@@ -65,7 +66,7 @@ export async function POST(request: Request): Promise<Response> {
     (gate === "fallback" &&
       !checkScopedRateLimit([
         {
-          key: `events:caller:${caller}`,
+          key: FALLBACK_CALLER_KEY,
           limit: EVENT_RATE_LIMIT,
           windowMs: EVENT_RATE_WINDOW_MS,
         },
