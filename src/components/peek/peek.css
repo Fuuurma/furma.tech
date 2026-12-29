@@ -462,6 +462,63 @@
   .peek--putarenfe .rail__cities { gap: 6px; }
 }
 
+@media (max-width: 860px) and (max-height: 750px) {
+  .peek .peek-stage {
+    row-gap: 8px;
+    padding-block: 8px;
+  }
+
+  .peek .peek-name { font-size: clamp(36px, 11vw, 52px); }
+  .peek--tic-tac-toe .peek-name,
+  .peek--gambit-deck .peek-name { font-size: clamp(34px, 10.5vw, 44px); }
+  .peek--burned .peek-name { font-size: clamp(30px, 9vw, 36px); }
+  .peek--benxer .peek-name { font-size: clamp(36px, 11vw, 44px); }
+  .peek--linkup .peek-name { font-size: clamp(36px, 11vw, 48px); }
+  .peek .peek-line { margin-top: 4px; font-size: 18px; line-height: 1.2; }
+  .peek .peek-button { min-height: 48px; }
+  .peek .peek-state { margin-top: 4px; }
+  .peek .peek-copy { margin-top: 0; }
+  .peek .peek-say { margin-top: 6px; font-size: 16px; }
+  .peek .peek-note { margin-top: 6px; }
+
+  .peek--tic-tac-toe .vanish { width: min(100%, 35svh); }
+
+  .peek--gambit-deck .gambit__board { width: min(100%, 200px); }
+  .peek--gambit-deck .gambit__say { margin: 6px 0 8px; }
+  .peek--gambit-deck .gambit__card { width: clamp(64px, 9svh, 100px); }
+
+  .peek--benxer .weigh__needs { flex-wrap: nowrap; gap: 8px; }
+  .peek--benxer .weigh__need { padding-inline: 4px; }
+  .peek--benxer .weigh__board { gap: 3px; margin-top: 6px; }
+  .peek--benxer .weigh__row { height: 28px; font-size: 14px; }
+  .peek--benxer .weigh__lab { width: 24px; }
+
+  .peek--triail .judge__question { gap: 4px 16px; padding: 10px 14px; }
+  .peek--triail .judge__question code { font-size: 32px; }
+  .peek--triail .judge__answers { gap: 10px; margin-top: 12px; }
+  .peek--triail .judge__answer { gap: 10px; min-height: 112px; padding: 10px; }
+  .peek--triail .judge__reply { font-size: clamp(40px, 7svh, 56px); }
+
+  .peek--qart .paint__code { width: min(100%, 34svh); }
+  .peek--qart .paint__choice { margin-top: 6px; }
+
+  .peek--bloxs .stack { gap: 8px; }
+  .peek--bloxs .stack__part { padding: 6px 12px; font-size: 14px; }
+  .peek--bloxs .stack__trace { gap: 3px; }
+  .peek--bloxs .stack__diff span { padding: 1px 6px; }
+
+  .peek--linkup .meet__one { width: min(40%, 360px, 36svh); }
+  .peek--linkup .meet__name { margin-top: 4px; font-size: 15px; }
+  .peek--linkup .meet__talk { gap: 8px; margin-top: 10px; padding: 10px 16px; }
+  .peek--linkup .meet__says { font-size: 20px; }
+  .peek--linkup .meet__reply { gap: 8px; }
+
+  .peek--putarenfe .rail__map { width: min(100%, 25svh); }
+  .peek--putarenfe .rail__say { margin: 4px 0 6px; font-size: 20px; }
+  .peek--putarenfe .rail__cities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .peek--putarenfe .rail__cities button { padding: 0 8px; font-size: 15px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .peek *,
   .peek-next * { animation: none !important; transition: none !important; }
