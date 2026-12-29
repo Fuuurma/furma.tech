@@ -229,6 +229,17 @@ test("the portfolio page closes in the site's footer", () => {
   );
 });
 
+test("the portfolio outro says hello rather than pitching a build", () => {
+  assert.ok(
+    !portfolio.includes("Let's build together"),
+    "the outro must not invite building work",
+  );
+  const outro = portfolio.slice(portfolio.indexOf("portfolio-outro-title"));
+  assert.match(outro, /Say hello\./);
+  assert.match(outro, /href="\/#contact"/);
+  assert.match(outro, /Back to home/);
+});
+
 test("the active home cover loads eagerly and inactive covers stay lazy", () => {
   const eager = /loading=\{isActive \? "eager" : "lazy"\}/g;
   const priority = /fetchPriority=\{isActive \? "high" : undefined\}/g;

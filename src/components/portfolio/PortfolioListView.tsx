@@ -115,7 +115,7 @@ export function PortfolioListView() {
                 <SplitReveal
                   as="h2"
                   id="portfolio-outro-title"
-                  text="Let's build together."
+                  text="Say hello."
                   className="plastic-headline block mb-6"
                   delay={120}
                 />

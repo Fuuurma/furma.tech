@@ -116,22 +116,19 @@ export function V2Contact() {
         {/* Left — pitch */}
         <div>
           <p className="v2-label v2-label--cream mb-6">
-            <span className="text-[var(--v2-accent)]">§04</span> — Commission the
-            workshop
+            <span className="text-[var(--v2-accent)]">§04</span> — Say hello
           </p>
           <h2 className="v2-display v2-display--relaxed text-[clamp(2.6rem,6.5vw,5.5rem)]">
-            Let&apos;s build
+            Say{" "}
             <br />
-            something{" "}
             <span className="v2-serif-accent font-normal normal-case">
-              that
+              hello
             </span>
-            <br />
-            works<span className="text-[var(--v2-accent)]">.</span>
+            <span className="text-[var(--v2-accent)]">.</span>
           </h2>
           <p className="mt-8 max-w-[42ch] text-[clamp(0.95rem,1.2vw,1.1rem)] leading-[1.65] text-[var(--v2-cream-60)]">
-            Product demos, partnerships, or a second opinion on something
-            you&apos;re shipping. The workshop door is open.
+            Ask about a product, report a bug, or say what you think. One
+            person reads every message.
           </p>
           <a
             href="mailto:hello@furma.tech"
@@ -225,14 +222,14 @@ export function V2Contact() {
 
               <div>
                 <label htmlFor="v2-message" className="v2-label v2-label--cream">
-                  What are we building? *
+                  Message *
                 </label>
                 <textarea
                   id="v2-message"
                   name="message"
                   required
                   rows={4}
-                  placeholder="Tell us about the problem, not the solution…"
+                  placeholder="Write your message…"
                   value={letter.message}
                   onChange={(e) => handleFieldChange("message", e.target.value)}
                   aria-invalid={state.fieldErrors?.message ? true : undefined}

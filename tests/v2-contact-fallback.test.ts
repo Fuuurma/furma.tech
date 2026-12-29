@@ -254,3 +254,54 @@ test("a second submit in the same tick is ignored while one is in flight", () =>
     "submittingRef reset must run when the submission settles",
   );
 });
+
+function pitchText(source: string): string {
+  return source
+    .replace(/\{[^}]*\}/g, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+test("the pitch invites questions about the products, not commissioned work", () => {
+  const pitch = between(
+    v2Contact,
+    "{/* Left — pitch */}",
+    "{/* Right — form */}",
+  );
+  const text = pitchText(pitch);
+  const heading = pitchText(between(v2Contact, "<h2", "</h2>"));
+
+  const forHireCopy = [
+    /commission/i,
+    /for[-\s]?hire/i,
+    /let(&apos;|')?s\s+build/i,
+    /workshop\s+door/i,
+    /product\s+demos/i,
+    /partnerships/i,
+    /second\s+opinion/i,
+    /you(&apos;|')?re\s+shipping/i,
+    /what\s+are\s+we\s+building/i,
+    /tell\s+us\s+about\s+the\s+problem/i,
+  ];
+  for (const banned of forHireCopy) {
+    assert.doesNotMatch(
+      v2Contact,
+      banned,
+      `V2Contact still carries for-hire copy: ${banned}`,
+    );
+  }
+
+  assert.match(text, /§04 — Say hello/);
+  assert.match(heading, /Say hello\s*\./);
+  assert.match(
+    text,
+    /Ask about a product, report a bug, or say what you think\. One person reads every message\./,
+  );
+  assert.match(v2Contact, /mailto:hello@furma\.tech/);
+  assert.match(v2Contact, />\s*Message \*\s*</);
+  assert.match(v2Contact, /placeholder="Write your message…"/);
+});
