@@ -100,3 +100,54 @@ test("the showcase cache rule covers media files, never the /showcase page", asy
     assert.equal(match.test(`/showcase/${slug}.jpg`), true, `missing cache for ${slug}.jpg`);
   }
 });
+
+test("peek media responses carry a bounded one-day cache and all security headers", async () => {
+  const rules = await nextConfig.headers();
+  const expectedSources = ["/peek/:file.:ext(webp|svg)", "/peek/labs/:file.:ext(svg)"];
+
+  for (const source of expectedSources) {
+    const rule = rules.find((item) => item.source === source);
+    assert.ok(rule, `missing ${source} header rule`);
+
+    const headers = new Map(rule.headers.map((header) => [header.key, header.value]));
+    assert.equal(headers.get("Cache-Control"), "public, max-age=86400");
+
+    for (const { key, value } of SECURITY_HEADERS) {
+      assert.equal(headers.get(key), value, `${source} missing security header ${key}`);
+    }
+  }
+});
+
+test("the peek cache rules cover media files, never non-media paths", async () => {
+  const rules = await nextConfig.headers();
+  const peekRules = rules.filter((rule) => rule.source.startsWith("/peek"));
+  assert.ok(peekRules.length > 0, "missing /peek header rules");
+
+  const matchers = peekRules.map((rule) =>
+    pathToRegexp(rule.source, [], {
+      delimiter: "/",
+      sensitive: false,
+      strict: true,
+    }),
+  );
+  const matchesAny = (pathname: string) => matchers.some((match) => match.test(pathname));
+
+  for (const pathname of [
+    "/peek",
+    "/peek/",
+    "/peek/notes",
+    "/peek/notes.html",
+    "/peek/labs/notes.html",
+  ]) {
+    assert.equal(matchesAny(pathname), false, `${pathname} must not match /peek cache rules`);
+  }
+
+  for (const pathname of [
+    "/peek/burned-screen.webp",
+    "/peek/qart-plain.svg",
+    "/peek/qart-fuji.webp",
+    "/peek/labs/anthropic.svg",
+  ]) {
+    assert.equal(matchesAny(pathname), true, `missing cache rule match for ${pathname}`);
+  }
+});

@@ -20,6 +20,20 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "public, max-age=86400" },
         ],
       },
+      {
+        source: "/peek/:file.:ext(webp|svg)",
+        headers: [
+          ...SECURITY_HEADERS,
+          { key: "Cache-Control", value: "public, max-age=86400" },
+        ],
+      },
+      {
+        source: "/peek/labs/:file.:ext(svg)",
+        headers: [
+          ...SECURITY_HEADERS,
+          { key: "Cache-Control", value: "public, max-age=86400" },
+        ],
+      },
     ];
   },
 
