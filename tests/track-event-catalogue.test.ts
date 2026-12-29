@@ -182,7 +182,7 @@ test("every tracked data key resolves to exactly one analytics field slot", () =
 
 test("analyticsDataPoint pins the blob and flag columns for contact_form_submit", () => {
   const parsed = parseAnalyticsEventBody(
-    '{"name":"contact_form_submit","data":{"interest":"renfe","hasTried":true,"hasBrief":false,"hasShortlist":null}}',
+    '{"name":"contact_form_submit","data":{"interest":"putarenfe","hasTried":true,"hasBrief":false}}',
   );
   assert.ok(parsed.ok);
   assert.deepEqual(analyticsDataPoint(parsed.event), {
@@ -195,7 +195,7 @@ test("analyticsDataPoint pins the blob and flag columns for contact_form_submit"
       null,
       null,
       null,
-      "renfe",
+      "putarenfe",
       "true",
       "false",
       null,
@@ -207,7 +207,7 @@ test("analyticsDataPoint pins the blob and flag columns for contact_form_submit"
 
 test("analyticsDataPoint pins the double columns for qart_print_sheet_download", () => {
   const parsed = parseAnalyticsEventBody(
-    '{"name":"qart_print_sheet_download","data":{"printWidthMm":62.5,"verdict":"fits"}}',
+    '{"name":"qart_print_sheet_download","data":{"printWidthMm":30,"verdict":"comfortable"}}',
   );
   assert.ok(parsed.ok);
   assert.deepEqual(analyticsDataPoint(parsed.event), {
@@ -215,7 +215,7 @@ test("analyticsDataPoint pins the double columns for qart_print_sheet_download",
       "qart_print_sheet_download",
       null,
       null,
-      "fits",
+      "comfortable",
       null,
       null,
       null,
@@ -225,7 +225,7 @@ test("analyticsDataPoint pins the double columns for qart_print_sheet_download",
       null,
       null,
     ],
-    doubles: [1, -1, 62.5, -1],
+    doubles: [1, -1, 30, -1],
     indexes: ["qart_print_sheet_download"],
   });
 });

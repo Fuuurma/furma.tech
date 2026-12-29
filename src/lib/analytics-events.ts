@@ -1,3 +1,9 @@
+import { GAMBIT_CARDS } from "#gambit-turn";
+import { BLOXS_PROVENANCE_SAMPLES } from "./bloxs-provenance.ts";
+import { ALL_PROJECTS, HOME_PROJECTS } from "./home-projects.ts";
+import { BYTE_MODE_EC_M_CAPACITY } from "./qart-own-text.ts";
+import { QART_PRINT_WIDTHS_MM } from "./qart-scan-check.ts";
+
 export const TRACKED_EVENTS: Record<string, readonly string[]> = {
   beta_challenge_copy: ["product"],
   bloxs_piece_source_download: ["product", "piece"],
@@ -69,30 +75,84 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-function isAllowedScalar(value: unknown): value is AnalyticsEventValue {
-  return (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "boolean" ||
-    isFiniteNumber(value)
-  );
-}
+const KNOWN_PRODUCTS = new Set(ALL_PROJECTS.map((project) => project.id));
+const KNOWN_INTERESTS = new Set([
+  ...HOME_PROJECTS.map((project) => project.id),
+  "all",
+]);
+const KNOWN_KINDS = new Set([
+  "import",
+  "on-time",
+  "early",
+  "late",
+  "unknown",
+  "pattern",
+]);
+const KNOWN_VERDICTS = new Set([
+  "ready",
+  "gaps",
+  "all-within",
+  "some-over",
+  "all-over",
+  "unknown",
+  "comfortable",
+  "tight",
+  "too-small",
+]);
+const KNOWN_ACTIONS = new Set(["projects", "contact"]);
+const KNOWN_PIECES = new Set(
+  BLOXS_PROVENANCE_SAMPLES.map((record) => record.piece),
+);
+const KNOWN_CARDS = new Set(GAMBIT_CARDS.map((card) => card.id));
+const KNOWN_OUTCOMES = new Set(["x-win", "o-win", "draw"]);
+const KNOWN_PRINT_WIDTHS = new Set<number>(QART_PRINT_WIDTHS_MM);
+const MAX_VERSION = BYTE_MODE_EC_M_CAPACITY.length;
+const MAX_NOTES = 1000;
 
-function hasControlCharacter(value: string): boolean {
-  for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
-    if (code < 0x20 || code === 0x7f || (code >= 0x80 && code <= 0x9f)) {
-      return true;
-    }
+const STRING_FIELD_SETS: Record<string, ReadonlySet<string>> = {
+  product: KNOWN_PRODUCTS,
+  kind: KNOWN_KINDS,
+  verdict: KNOWN_VERDICTS,
+  action: KNOWN_ACTIONS,
+  piece: KNOWN_PIECES,
+  card: KNOWN_CARDS,
+  outcome: KNOWN_OUTCOMES,
+  interest: KNOWN_INTERESTS,
+};
+
+const FLAG_FIELDS = new Set(["hasTried", "hasBrief", "hasShortlist"]);
+
+function isAllowedFieldValue(
+  field: string,
+  value: unknown,
+): value is AnalyticsEventValue {
+  const stringSet = STRING_FIELD_SETS[field];
+  if (stringSet !== undefined) {
+    return typeof value === "string" && stringSet.has(value);
+  }
+  if (FLAG_FIELDS.has(field)) {
+    return typeof value === "boolean";
+  }
+  if (field === "version") {
+    return (
+      isFiniteNumber(value) &&
+      Number.isInteger(value) &&
+      value >= 1 &&
+      value <= MAX_VERSION
+    );
+  }
+  if (field === "printWidthMm") {
+    return isFiniteNumber(value) && KNOWN_PRINT_WIDTHS.has(value);
+  }
+  if (field === "notes") {
+    return (
+      isFiniteNumber(value) &&
+      Number.isInteger(value) &&
+      value >= 1 &&
+      value <= MAX_NOTES
+    );
   }
   return false;
-}
-
-function isAllowedString(value: string): boolean {
-  return (
-    value.length <= ANALYTICS_EVENT_STRING_LIMIT &&
-    !hasControlCharacter(value)
-  );
 }
 
 export function parseAnalyticsEventBody(text: string): AnalyticsEventParse {
@@ -118,10 +178,7 @@ export function parseAnalyticsEventBody(text: string): AnalyticsEventParse {
     data = {};
     for (const [key, entry] of Object.entries(raw)) {
       if (!allowedKeys.includes(key)) return { ok: false };
-      if (!isAllowedScalar(entry)) return { ok: false };
-      if (typeof entry === "string" && !isAllowedString(entry)) {
-        return { ok: false };
-      }
+      if (!isAllowedFieldValue(key, entry)) return { ok: false };
       data[key] = entry;
     }
   }
@@ -135,8 +192,8 @@ function blobValue(value: AnalyticsEventValue | undefined): string | null {
 }
 
 function flagValue(value: AnalyticsEventValue | undefined): string | null {
-  if (value === true || value === "true") return "true";
-  if (value === false || value === "false") return "false";
+  if (value === true) return "true";
+  if (value === false) return "false";
   return null;
 }
 

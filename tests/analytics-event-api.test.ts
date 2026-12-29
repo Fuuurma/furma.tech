@@ -2,10 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   ANALYTICS_EVENT_BODY_LIMIT,
+  TRACKED_EVENTS,
   analyticsDataPoint,
   parseAnalyticsEventBody,
 } from "../src/lib/analytics-events.ts";
 import { POST } from "../src/app/api/events/route.ts";
+import { ALL_PROJECTS, HOME_PROJECTS } from "../src/lib/home-projects.ts";
 
 const CF_CONTEXT = Symbol.for("__cloudflare-context__");
 
@@ -68,13 +70,13 @@ test("parseAnalyticsEventBody normalizes a minimal event", () => {
 test("parseAnalyticsEventBody keeps a validated data subset", () => {
   assert.deepEqual(
     parseAnalyticsEventBody(
-      '{"name":"contact_form_submit","data":{"interest":"pond","hasTried":true,"hasBrief":false}}',
+      '{"name":"contact_form_submit","data":{"interest":"putarenfe","hasTried":true,"hasBrief":false}}',
     ),
     {
       ok: true,
       event: {
         name: "contact_form_submit",
-        data: { interest: "pond", hasTried: true, hasBrief: false },
+        data: { interest: "putarenfe", hasTried: true, hasBrief: false },
       },
     },
   );
@@ -117,15 +119,306 @@ test("parseAnalyticsEventBody refuses malformed and out-of-contract bodies", () 
   }
 });
 
-test("parseAnalyticsEventBody accepts boundary strings and full key sets", () => {
-  const action = "a".repeat(96);
-  const parsed = parseAnalyticsEventBody(
-    `{"name":"contact_form_submit","data":{"interest":"${action}","hasTried":true,"hasBrief":false,"hasShortlist":null}}`,
-  );
-  assert.equal(parsed.ok, true);
-  if (parsed.ok) {
-    assert.equal(parsed.event.data?.hasTried, true);
-    assert.equal(parsed.event.data?.hasShortlist, null);
+const CALL_SITE_PAYLOADS = [
+  {
+    callSite: "src/components/home/PlasticHome.tsx:873",
+    name: "contact_form_submit",
+    data: { interest: "qart", hasTried: true, hasBrief: false, hasShortlist: true },
+  },
+  {
+    callSite: "src/components/home/PlasticHome.tsx:1447",
+    name: "contact_letter_seeded",
+    data: { interest: "all", hasTried: false, hasBrief: true, hasShortlist: false },
+  },
+  {
+    callSite: "src/components/home/PlasticHome.tsx:1577",
+    name: "home_entry_action",
+    data: { action: "projects" },
+  },
+  {
+    callSite: "src/components/home/PlasticHome.tsx:1581",
+    name: "home_entry_action",
+    data: { action: "contact" },
+  },
+  {
+    callSite: "src/components/portfolio/GambitOwnPosition.tsx:327",
+    name: "gambit_own_position_move",
+    data: { card: "knight-move" },
+  },
+  {
+    callSite: "src/components/portfolio/VanishingGame.tsx:104",
+    name: "vanishing_game_finish",
+    data: { product: "tic-tac-toe", outcome: "x-win" },
+  },
+  {
+    callSite: "src/components/portfolio/QArtOwnText.tsx:75",
+    name: "byo_qart_text_checked",
+    data: { product: "qart", version: 1 },
+  },
+  {
+    callSite: "src/components/portfolio/TryLink.tsx:110",
+    name: "try_link_copy",
+    data: { product: "qart" },
+  },
+  {
+    callSite: "src/components/portfolio/RenfeTimesPattern.tsx:235",
+    name: "byo_times_checked",
+    data: { product: "putarenfe", kind: "pattern", verdict: "all-within" },
+  },
+  {
+    callSite: "src/components/portfolio/RenfeOwnTimes.tsx:269",
+    name: "byo_times_checked",
+    data: { product: "putarenfe", kind: "on-time" },
+  },
+  {
+    callSite: "src/components/portfolio/RenfeOwnTimes.tsx:282",
+    name: "try_verdict_letter_open",
+    data: { product: "putarenfe", kind: "late" },
+  },
+  {
+    callSite: "src/components/portfolio/PondNoteImport.tsx:108",
+    name: "byo_note_captured",
+    data: { product: "pond", kind: "import" },
+  },
+  {
+    callSite: "src/components/portfolio/PondNoteImport.tsx:150",
+    name: "pond_import_note_download",
+    data: { product: "pond" },
+  },
+  {
+    callSite: "src/components/portfolio/PondNoteImport.tsx:172",
+    name: "pond_import_calendar_download",
+    data: { product: "pond" },
+  },
+  {
+    callSite: "src/components/portfolio/PondOwnNote.tsx:163",
+    name: "byo_note_captured",
+    data: { product: "pond" },
+  },
+  {
+    callSite: "src/components/portfolio/PondOwnNote.tsx:191",
+    name: "pond_own_note_download",
+    data: { product: "pond" },
+  },
+  {
+    callSite: "src/components/portfolio/PondOwnNote.tsx:206",
+    name: "pond_own_calendar_download",
+    data: { product: "pond" },
+  },
+  {
+    callSite: "src/components/portfolio/PondPreview.tsx:503",
+    name: "pond_calendar_download",
+    data: { product: "pond", notes: 2 },
+  },
+  {
+    callSite: "src/components/portfolio/RenfeMeasurement.tsx:215",
+    name: "renfe_route_brief_copy",
+    data: { product: "putarenfe" },
+  },
+  {
+    callSite: "src/components/portfolio/GambitChallengeNote.tsx:60",
+    name: "beta_challenge_copy",
+    data: { product: "gambit-deck" },
+  },
+  {
+    callSite: "src/components/portfolio/BetaChallengeNote.tsx:28",
+    name: "beta_challenge_copy",
+    data: { product: "tic-tac-toe" },
+  },
+  {
+    callSite: "src/components/portfolio/GambitRuleSheet.tsx:36",
+    name: "gambit_rulesheet_download",
+    data: { product: "gambit-deck" },
+  },
+  {
+    callSite: "src/components/portfolio/QArtPrintSheet.tsx:185",
+    name: "qart_print_sheet_download",
+    data: { printWidthMm: 30, verdict: "comfortable" },
+  },
+  {
+    callSite: "src/components/portfolio/BloxsProvenance.tsx:72",
+    name: "bloxs_takeaway_copy",
+    data: { product: "bloxs" },
+  },
+  {
+    callSite: "src/components/portfolio/BloxsPieceSource.tsx:38",
+    name: "bloxs_piece_source_download",
+    data: { product: "bloxs", piece: "Dialog" },
+  },
+  {
+    callSite: "src/components/portfolio/BloxsOwnPiece.tsx:225",
+    name: "byo_piece_checked",
+    data: { product: "bloxs", verdict: "ready" },
+  },
+  {
+    callSite: "src/components/portfolio/TttHandout.tsx:19",
+    name: "ttt_handout_download",
+    data: { product: "tic-tac-toe" },
+  },
+] as const;
+
+test("every tracked event's real call-site payload parses ok", () => {
+  const covered = new Set(CALL_SITE_PAYLOADS.map((entry) => entry.name));
+  assert.deepEqual([...covered].sort(), Object.keys(TRACKED_EVENTS).sort());
+  for (const entry of CALL_SITE_PAYLOADS) {
+    assert.deepEqual(
+      parseAnalyticsEventBody(
+        JSON.stringify({ name: entry.name, data: entry.data }),
+      ),
+      { ok: true, event: { name: entry.name, data: entry.data } },
+      entry.callSite,
+    );
+  }
+});
+
+test("parseAnalyticsEventBody accepts every catalogue product and rejects non-catalogue ids", () => {
+  for (const project of ALL_PROJECTS) {
+    const parsed = parseAnalyticsEventBody(
+      JSON.stringify({ name: "try_link_copy", data: { product: project.id } }),
+    );
+    assert.equal(parsed.ok, true, project.id);
+  }
+  for (const body of [
+    '{"name":"try_link_copy","data":{"product":"invented-product"}}',
+    '{"name":"try_link_copy","data":{"product":"restauManager"}}',
+    '{"name":"try_link_copy","data":{"product":42}}',
+  ]) {
+    assert.deepEqual(parseAnalyticsEventBody(body), { ok: false }, body);
+  }
+});
+
+test("parseAnalyticsEventBody accepts every advertised interest, all and boolean flags", () => {
+  for (const interest of [...HOME_PROJECTS.map((project) => project.id), "all"]) {
+    for (const flag of [true, false]) {
+      const parsed = parseAnalyticsEventBody(
+        JSON.stringify({
+          name: "contact_letter_seeded",
+          data: {
+            interest,
+            hasTried: flag,
+            hasBrief: !flag,
+            hasShortlist: flag,
+          },
+        }),
+      );
+      assert.equal(parsed.ok, true, `${interest} ${flag}`);
+    }
+  }
+  for (const body of [
+    '{"name":"contact_form_submit","data":{"interest":"pond"}}',
+    '{"name":"contact_form_submit","data":{"interest":"invented"}}',
+    '{"name":"contact_letter_seeded","data":{"interest":"all","hasTried":"true"}}',
+    '{"name":"contact_letter_seeded","data":{"interest":"all","hasBrief":"false"}}',
+    '{"name":"contact_letter_seeded","data":{"interest":"all","hasShortlist":"true"}}',
+    '{"name":"contact_letter_seeded","data":{"interest":"all","hasShortlist":null}}',
+    '{"name":"contact_letter_seeded","data":{"interest":"all","hasTried":1}}',
+  ]) {
+    assert.deepEqual(parseAnalyticsEventBody(body), { ok: false }, body);
+  }
+});
+
+test("parseAnalyticsEventBody accepts the exact string values emitted at call sites", () => {
+  const cases: Array<[string, Record<string, string | number | boolean>]> = [
+    ["home_entry_action", { action: "projects" }],
+    ["home_entry_action", { action: "contact" }],
+    ["byo_note_captured", { product: "pond", kind: "import" }],
+    ["byo_times_checked", { product: "putarenfe", kind: "pattern", verdict: "all-within" }],
+    ["byo_times_checked", { product: "putarenfe", kind: "pattern", verdict: "some-over" }],
+    ["byo_times_checked", { product: "putarenfe", kind: "pattern", verdict: "all-over" }],
+    ["byo_times_checked", { product: "putarenfe", kind: "pattern", verdict: "unknown" }],
+    ["byo_times_checked", { product: "putarenfe", kind: "on-time" }],
+    ["byo_times_checked", { product: "putarenfe", kind: "early" }],
+    ["byo_times_checked", { product: "putarenfe", kind: "late" }],
+    ["byo_times_checked", { product: "putarenfe", kind: "unknown" }],
+    ["byo_piece_checked", { product: "bloxs", verdict: "ready" }],
+    ["byo_piece_checked", { product: "bloxs", verdict: "gaps" }],
+    ["qart_print_sheet_download", { printWidthMm: 20, verdict: "too-small" }],
+    ["qart_print_sheet_download", { printWidthMm: 30, verdict: "comfortable" }],
+    ["qart_print_sheet_download", { printWidthMm: 40, verdict: "tight" }],
+    ["qart_print_sheet_download", { printWidthMm: 50, verdict: "comfortable" }],
+    ["bloxs_piece_source_download", { product: "bloxs", piece: "Dialog" }],
+    ["bloxs_piece_source_download", { product: "bloxs", piece: "Command menu" }],
+    ["bloxs_piece_source_download", { product: "bloxs", piece: "Toast" }],
+    ["gambit_own_position_move", { card: "knight-move" }],
+    ["gambit_own_position_move", { card: "rook-move" }],
+    ["gambit_own_position_move", { card: "bishop-move" }],
+    ["vanishing_game_finish", { product: "tic-tac-toe", outcome: "x-win" }],
+    ["vanishing_game_finish", { product: "tic-tac-toe", outcome: "o-win" }],
+    ["vanishing_game_finish", { product: "tic-tac-toe", outcome: "draw" }],
+  ];
+  for (const [name, data] of cases) {
+    assert.equal(
+      parseAnalyticsEventBody(JSON.stringify({ name, data })).ok,
+      true,
+      `${name} ${JSON.stringify(data)}`,
+    );
+  }
+  for (const body of [
+    '{"name":"qart_print_sheet_download","data":{"printWidthMm":30,"verdict":"fits"}}',
+    '{"name":"byo_times_checked","data":{"product":"putarenfe","kind":"invented"}}',
+    '{"name":"home_entry_action","data":{"action":"settings"}}',
+    '{"name":"bloxs_piece_source_download","data":{"product":"bloxs","piece":"Inbox"}}',
+    '{"name":"gambit_own_position_move","data":{"card":"queen-move"}}',
+    '{"name":"vanishing_game_finish","data":{"product":"tic-tac-toe","outcome":"tie"}}',
+  ]) {
+    assert.deepEqual(parseAnalyticsEventBody(body), { ok: false }, body);
+  }
+});
+
+test("parseAnalyticsEventBody accepts only in-range integer versions, print widths and note counts", () => {
+  for (let version = 1; version <= 10; version += 1) {
+    assert.equal(
+      parseAnalyticsEventBody(
+        JSON.stringify({
+          name: "byo_qart_text_checked",
+          data: { product: "qart", version },
+        }),
+      ).ok,
+      true,
+      `version ${version}`,
+    );
+  }
+  for (const printWidthMm of [20, 30, 40, 50]) {
+    assert.equal(
+      parseAnalyticsEventBody(
+        JSON.stringify({
+          name: "qart_print_sheet_download",
+          data: { printWidthMm, verdict: "comfortable" },
+        }),
+      ).ok,
+      true,
+      `printWidthMm ${printWidthMm}`,
+    );
+  }
+  for (const notes of [1, 2, 1000]) {
+    assert.equal(
+      parseAnalyticsEventBody(
+        JSON.stringify({
+          name: "pond_calendar_download",
+          data: { product: "pond", notes },
+        }),
+      ).ok,
+      true,
+      `notes ${notes}`,
+    );
+  }
+  for (const body of [
+    '{"name":"byo_qart_text_checked","data":{"product":"qart","version":0}}',
+    '{"name":"byo_qart_text_checked","data":{"product":"qart","version":11}}',
+    '{"name":"byo_qart_text_checked","data":{"product":"qart","version":1.5}}',
+    '{"name":"byo_qart_text_checked","data":{"product":"qart","version":"4"}}',
+    '{"name":"byo_qart_text_checked","data":{"product":"qart","version":1e9}}',
+    '{"name":"qart_print_sheet_download","data":{"printWidthMm":25,"verdict":"comfortable"}}',
+    '{"name":"qart_print_sheet_download","data":{"printWidthMm":1e9,"verdict":"comfortable"}}',
+    '{"name":"qart_print_sheet_download","data":{"printWidthMm":"30","verdict":"comfortable"}}',
+    '{"name":"pond_calendar_download","data":{"product":"pond","notes":0}}',
+    '{"name":"pond_calendar_download","data":{"product":"pond","notes":-1}}',
+    '{"name":"pond_calendar_download","data":{"product":"pond","notes":1001}}',
+    '{"name":"pond_calendar_download","data":{"product":"pond","notes":2.5}}',
+    '{"name":"pond_calendar_download","data":{"product":"pond","notes":1e9}}',
+    '{"name":"pond_calendar_download","data":{"product":"pond","notes":"2"}}',
+  ]) {
+    assert.deepEqual(parseAnalyticsEventBody(body), { ok: false }, body);
   }
 });
 
@@ -302,6 +595,23 @@ test("POST /api/events refuses invalid bodies without writing", async () => {
     '{"name":"page_view"}',
     '{"name":"home_entry_action","data":{"bogus":1}}',
     '{"name":"home_entry_action","extra":1}',
+  ]) {
+    const response = await POST(eventRequest(body));
+    assert.equal(response.status, 400, body);
+    assert.equal(await response.text(), "");
+  }
+  assert.deepEqual(points, []);
+});
+
+test("POST /api/events returns 400 and writes nothing for out-of-set values", async () => {
+  const keys: string[] = [];
+  const points: unknown[] = [];
+  installWorkerEnv(workerEnv(keys, points));
+  for (const body of [
+    '{"name":"try_link_copy","data":{"product":"invented-product"}}',
+    '{"name":"qart_print_sheet_download","data":{"printWidthMm":30,"verdict":"fits"}}',
+    '{"name":"contact_form_submit","data":{"interest":"all","hasTried":"true"}}',
+    '{"name":"qart_print_sheet_download","data":{"printWidthMm":1e9,"verdict":"comfortable"}}',
   ]) {
     const response = await POST(eventRequest(body));
     assert.equal(response.status, 400, body);
