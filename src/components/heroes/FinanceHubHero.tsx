@@ -16,21 +16,21 @@ export function FinanceHubHero({ className = "" }: { className?: string }) {
       ))}
 
       {/* Area fill */}
-      <path d="M 40 196 L 40 160 Q 80 140 120 120 T 180 90 T 240 110 T 300 70 L 300 196 Z"
+      <path d="M 40 196 L 40 160 L 120 120 L 180 90 L 240 110 L 300 70 L 300 196 Z"
         fill="rgba(113,112,255,0.06)" />
 
       {/* Chart line */}
-      <path d="M 40 160 Q 80 140 120 120 T 180 90 T 240 110 T 300 70"
+      <path d="M 40 160 L 120 120 L 180 90 L 240 110 L 300 70"
         fill="none" stroke="rgba(113,112,255,0.45)" strokeWidth="1.5" strokeLinecap="round" />
 
       {/* Data points */}
       {[[40,160],[120,120],[180,90],[240,110],[300,70]].map(([x,y],i) => (
-        <circle key={i} cx={x} cy={y} r="3" fill="#08090a" stroke="rgba(113,112,255,0.6)" strokeWidth="1.5" />
+        <rect key={i} x={x-3} y={y-3} width="6" height="6" fill="#08090a" stroke="rgba(113,112,255,0.6)" strokeWidth="1.5" />
       ))}
 
       {/* Tip indicator */}
-      <circle cx="300" cy="70" r="6" fill="rgba(113,112,255,0.15)" />
-      <circle cx="300" cy="70" r="3" fill="rgba(113,112,255,0.8)" className="animate-pulse" />
+      <rect x="294" y="64" width="12" height="12" fill="rgba(113,112,255,0.15)" />
+      <rect x="297" y="67" width="6" height="6" fill="rgba(113,112,255,0.8)" />
 
       {/* Y labels */}
       {([["+20%", 70],["+10%", 126],["0%", 182]] as Array<[string, number]>).map(([t,y]) => (

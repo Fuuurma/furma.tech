@@ -108,7 +108,7 @@ export function RestauManagerHero({ className = "" }: { className?: string }) {
       {/* TheFork badge */}
       <rect x="316" y="294" width="80" height="22" rx="4" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.08)" strokeWidth="0.75" />
       <text x="356" y="308" fontSize="6" fill="rgba(255,255,255,0.3)" fontFamily="JetBrains Mono, monospace" textAnchor="middle">thefork sync</text>
-      <circle cx="384" cy="305" r="5" fill="#10b981" fillOpacity="0.6" className="animate-pulse" />
+      <circle cx="384" cy="305" r="5" fill="#10b981" fillOpacity="0.6" />
     </svg>
   );
 }

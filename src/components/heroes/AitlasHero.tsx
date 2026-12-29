@@ -64,7 +64,7 @@ export function AitlasHero({ className = "" }: { className?: string }) {
       <rect x="20" y="290" width="220" height="1" fill="rgba(255,255,255,0.05)" />
       <text x="36" y="308" fontSize="6" fill="rgba(255,255,255,0.2)" fontFamily="JetBrains Mono, monospace">nexus</text>
       <text x="36" y="316" fontSize="5.5" fill="rgba(255,255,255,0.12)" fontFamily="JetBrains Mono, monospace">elixir · phoenix · liveview</text>
-      <circle cx="222" cy="306" r="4" fill="#10b981" fillOpacity="0.7" className="animate-pulse" />
+      <circle cx="222" cy="306" r="4" fill="#10b981" fillOpacity="0.7" />
 
       {/* Right panel — MCP node graph */}
       <rect x="260" y="20" width="240" height="300" rx="8" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="1" />

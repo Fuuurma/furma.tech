@@ -64,7 +64,7 @@ export function GuideToursHero({ className = "" }: { className?: string }) {
       ))}
 
       {/* GPS indicator */}
-      <circle cx="160" cy="188" r="12" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.3)" strokeWidth="0.75" className="animate-pulse" />
+      <circle cx="160" cy="188" r="12" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.3)" strokeWidth="0.75" />
       <circle cx="160" cy="188" r="5" fill="rgba(16,185,129,0.5)" />
       <circle cx="160" cy="188" r="2" fill="rgba(16,185,129,0.9)" />
 

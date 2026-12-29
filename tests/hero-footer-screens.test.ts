@@ -254,3 +254,42 @@ test("the active home cover loads eagerly and inactive covers stay lazy", () => 
     "both cover images must carry high fetch priority only when the slide is active",
   );
 });
+
+test("the case-page plates print still, with square chart marks", () => {
+  const names = [
+    "FinanceHubHero",
+    "AitlasHero",
+    "RestauManagerHero",
+    "GuideToursHero",
+  ];
+  for (const name of names) {
+    const source = read(`../src/components/heroes/${name}.tsx`);
+    assert.ok(
+      !source.includes("animate-pulse"),
+      `${name} must not pulse`,
+    );
+  }
+
+  const finance = read("../src/components/heroes/FinanceHubHero.tsx");
+  for (const match of finance.matchAll(/d="([^"]*)"/g)) {
+    assert.ok(
+      !/[QT]/.test(match[1]),
+      `the chart must run in straight segments, got a curve in "${match[1]}"`,
+    );
+  }
+  assert.ok(
+    !/<circle/.test(finance),
+    "the chart marks must be square rects, not circles",
+  );
+
+  for (const name of names.slice(1)) {
+    assert.ok(
+      /<circle/.test(read(`../src/components/heroes/${name}.tsx`)),
+      `${name} keeps its static indicator dots`,
+    );
+  }
+  assert.ok(
+    !/pulse-glow/.test(css),
+    "globals.css must not keep the unused pulse-glow keyframes",
+  );
+});
