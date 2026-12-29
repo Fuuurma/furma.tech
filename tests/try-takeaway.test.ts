@@ -4,7 +4,7 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { registerHooks } from "node:module";
+import { registerTestHooks } from "./harness.ts";
 import {
   JsxEmit,
   ModuleKind,
@@ -17,17 +17,7 @@ import {
   liveUrlFor,
 } from "../src/lib/home-projects.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ relative: "dot-only" });
 
 const { briefFor, createTryTakeawayCopyHandoff } = await import(
   "../src/lib/try-takeaway.ts"

@@ -1,34 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
+import { registerTestHooks } from "./harness.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@/")) {
-      const target = specifier.slice(2);
-      const base = new URL("../src/" + target, import.meta.url);
-      if (!target.match(/\.(ts|js|mjs|cjs|json|tsx|jsx)$/)) {
-        try {
-          return nextResolve(base.href + ".ts", context);
-        } catch {
-          return nextResolve(base.href, context);
-        }
-      }
-      return nextResolve(base.href, context);
-    }
-    if (
-      (specifier.startsWith("./") || specifier.startsWith("../")) &&
-      !specifier.match(/\.(ts|js|mjs|cjs|json|css|svg|png|jpg|ico)$/)
-    ) {
-      try {
-        return nextResolve(specifier + ".ts", context);
-      } catch {
-        return nextResolve(specifier, context);
-      }
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ alias: "probe", relative: "probe" });
 
 const {
   CATALOGUE_SCHEMA_VERSION,

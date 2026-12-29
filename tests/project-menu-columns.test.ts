@@ -1,23 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
+import { registerTestHooks } from "./harness.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 
-const ALIAS = "@/lib/";
-
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (!specifier.startsWith(ALIAS)) return nextResolve(specifier, context);
-    return {
-      url: new URL(
-        `../src/lib/${specifier.slice(ALIAS.length)}.ts`,
-        import.meta.url,
-      ).href,
-      shortCircuit: true,
-    };
-  },
-});
+registerTestHooks({ alias: "ts" });
 
 const { splitProjectColumns } = await import("../src/lib/portfolio-nav.ts");
 

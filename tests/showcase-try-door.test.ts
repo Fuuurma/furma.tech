@@ -2,24 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { registerHooks } from "node:module";
+import { registerTestHooks } from "./harness.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import {
   CURRENT_SHOWCASE,
   buildShowcaseItems,
 } from "../src/lib/showcase-films.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ relative: "dot-only" });
 
 const { PORTFOLIO_EXAMPLES, portfolioExampleFor } = await import(
   "../src/lib/portfolio-examples.ts"
