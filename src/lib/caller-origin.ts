@@ -3,22 +3,11 @@ export type HeaderReader = { get(name: string): string | null | undefined };
 const MAX_LEN = 45;
 
 export function resolveCallerOrigin(headers: HeaderReader): string {
-  const names = [
-    "cf-connecting-ip",
-    "x-vercel-forwarded-for",
-    "x-forwarded-for",
-    "x-real-ip",
-  ];
-  for (const name of names) {
-    const raw = headers.get(name);
-    if (raw === null || raw === undefined) continue;
-    if (trimAsciiSpaces(raw) === "") continue;
-    const candidate =
-      name === "x-forwarded-for" ? rightmostHop(raw) : trimAsciiSpaces(raw);
-    const normalized = normalizeIp(candidate);
-    return normalized ?? "anonymous";
-  }
-  return "anonymous";
+  const raw = headers.get("cf-connecting-ip");
+  if (raw === null || raw === undefined) return "anonymous";
+  const candidate = trimAsciiSpaces(raw);
+  if (candidate === "") return "anonymous";
+  return normalizeIp(candidate) ?? "anonymous";
 }
 
 function trimAsciiSpaces(value: string): string {
@@ -31,15 +20,6 @@ function trimAsciiSpaces(value: string): string {
     end -= 1;
   }
   return value.slice(start, end);
-}
-
-function rightmostHop(value: string): string {
-  const parts = value.split(",");
-  for (let i = parts.length - 1; i >= 0; i -= 1) {
-    const part = trimAsciiSpaces(parts[i]);
-    if (part !== "") return part;
-  }
-  return "";
 }
 
 function normalizeIp(value: string): string | null {

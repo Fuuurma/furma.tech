@@ -13,32 +13,34 @@ const h = (values: Record<string, string | null | undefined>) => ({
   },
 });
 
-test("leftmost forged x-forwarded-for is ignored and rightmost hop wins", () => {
+test("x-forwarded-for without cf-connecting-ip fails closed to anonymous", () => {
   assert.equal(
     resolveCallerOrigin(h({ "x-forwarded-for": "203.0.113.66, 198.51.100.7" })),
-    "198.51.100.7",
+    "anonymous",
   );
   assert.equal(
     resolveCallerOrigin(
       h({ "x-forwarded-for": "10.0.0.1, 10.0.0.2, 203.0.113.9" }),
     ),
-    "203.0.113.9",
+    "anonymous",
   );
 });
 
-test("cf-connecting-ip overrides x-forwarded-for", () => {
+test("cf-connecting-ip overrides forwarded headers", () => {
   assert.equal(
     resolveCallerOrigin(
       h({
         "cf-connecting-ip": "203.0.113.10",
+        "x-vercel-forwarded-for": "203.0.113.20",
         "x-forwarded-for": "198.51.100.1, 198.51.100.2",
+        "x-real-ip": "203.0.113.30",
       }),
     ),
     "203.0.113.10",
   );
 });
 
-test("x-vercel-forwarded-for overrides x-forwarded-for", () => {
+test("x-vercel-forwarded-for without cf-connecting-ip fails closed to anonymous", () => {
   assert.equal(
     resolveCallerOrigin(
       h({
@@ -46,14 +48,14 @@ test("x-vercel-forwarded-for overrides x-forwarded-for", () => {
         "x-forwarded-for": "198.51.100.1, 198.51.100.2",
       }),
     ),
-    "203.0.113.20",
+    "anonymous",
   );
 });
 
-test("x-real-ip is used only as last resort", () => {
+test("x-real-ip without cf-connecting-ip fails closed to anonymous", () => {
   assert.equal(
     resolveCallerOrigin(h({ "x-real-ip": "203.0.113.30" })),
-    "203.0.113.30",
+    "anonymous",
   );
   assert.equal(
     resolveCallerOrigin(
@@ -62,7 +64,7 @@ test("x-real-ip is used only as last resort", () => {
         "x-real-ip": "203.0.113.30",
       }),
     ),
-    "198.51.100.2",
+    "anonymous",
   );
 });
 
@@ -132,7 +134,7 @@ test("ipv4 ipv6 port and bracket forms normalize", () => {
     "::ffff:127.0.0.1",
   );
   assert.equal(
-    resolveCallerOrigin(h({ "x-forwarded-for": "198.51.100.1, 2001:DB8::2" })),
+    resolveCallerOrigin(h({ "cf-connecting-ip": " 2001:DB8::2 " })),
     "2001:db8::2",
   );
 });
