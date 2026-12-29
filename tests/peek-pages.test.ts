@@ -134,6 +134,7 @@ test("mobile peek stage fits the mobile chrome and oversized scenes shrink", () 
   assert.doesNotMatch(mobile, /\.peek--burned\s+\.burn__words\s*\{[^}]*font-size:\s*22vw/);
   assert.match(mobile, /\.peek--benxer\s+\.weigh__row\s*\{[^}]*height:/);
   assert.match(mobile, /\.peek--benxer\s+\.weigh__board\s*\{[^}]*margin-top:/);
+  assert.match(mobile, /\.peek--triail\s+\.judge__stamp\s*\{[^}]*bottom:\s*\d+px[^}]*width:\s*44px/);
 });
 
 test("compact-height peek stage shrinks the oversized scenes on both layouts", () => {
@@ -160,6 +161,7 @@ test("compact-height peek stage shrinks the oversized scenes on both layouts", (
     /\.peek--benxer\s+\.weigh__need\s*\{[^}]*font-size:/,
     /\.peek--triail\s+\.judge__answer\s*\{[^}]*min-height:/,
     /\.peek--triail\s+\.judge__reply\s*\{[^}]*svh/,
+    /\.peek--triail\s+\.judge__stamp\s*\{[^}]*bottom:\s*\d+px[^}]*width:\s*44px/,
     /\.peek--qart\s+\.paint__code\s*\{[^}]*svh/,
     /\.peek--bloxs\s+\.stack__part\s*\{[^}]*padding:/,
     /\.peek--linkup\s+\.meet__talk\s*\{[^}]*padding:/,

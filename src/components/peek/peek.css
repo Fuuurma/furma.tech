@@ -349,6 +349,7 @@
   .peek-real__state { margin-top: 28px; }
   .judge__answers { gap: 12px; }
   .judge__answer { min-height: 250px; padding: 18px; }
+  .peek--triail .judge__stamp { right: 10px; bottom: 8px; width: 44px; }
   .peek--burned .burn__words { font-size: min(18vw, 24svh); }
   .burn__row { display: inline; }
   .peek--benxer .weigh__row { height: 46px; gap: 10px; padding: 0 10px; font-size: 17px; }
@@ -388,6 +389,7 @@
   .peek--triail .judge__answers { gap: 12px; margin-top: 20px; }
   .peek--triail .judge__answer { min-height: 128px; padding: 14px; }
   .peek--triail .judge__reply { font-size: clamp(44px, 8svh, 64px); }
+  .peek--triail .judge__stamp { top: auto; right: 10px; bottom: 8px; width: 44px; }
 
   .peek--qart .paint__code { width: min(100%, 37svh); margin-inline: auto; }
   .peek--qart .paint__choice { margin-top: 10px; gap: 8px; }
