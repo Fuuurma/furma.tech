@@ -55,9 +55,11 @@ export default function ShowcasePage() {
           <div className="grid grid-cols-12 gap-6">
             <ScrollReveal className="col-span-12 md:col-span-2" delay={0}>
               <p className="plastic-label">Showcase</p>
-              <p className="plastic-label mt-4">
-                {SHOWCASE_ITEMS.length} products ·{" "}
-                {CURRENT_SHOWCASE.map((entry) => entry.name).join(", ")} on film
+              <p className="plastic-label mt-4 flex flex-wrap gap-x-3 gap-y-1">
+                <span>{SHOWCASE_ITEMS.length} products</span>
+                <span>
+                  {CURRENT_SHOWCASE.map((entry) => entry.name).join(", ")} on film
+                </span>
               </p>
             </ScrollReveal>
             <div className="col-span-12 md:col-span-8 md:col-start-4 lg:col-start-5">
@@ -93,7 +95,12 @@ export default function ShowcasePage() {
                 {item.film ? (
                   <ProjectFilm
                     film={item.film}
-                    caption={`${item.kind} · ${item.status}`}
+                    caption={
+                      <span className="inline-flex flex-wrap items-center gap-x-3">
+                        <span>{item.kind}</span>
+                        <span>{item.status}</span>
+                      </span>
+                    }
                     summaryId={summaryId}
                   />
                 ) : screen ? (
@@ -116,7 +123,7 @@ export default function ShowcasePage() {
                 ) : null}
                 <div className="mt-5 grid grid-cols-[2.5rem_1fr] gap-x-3 gap-y-2 items-baseline">
                   <span className="plastic-label tabular-nums">
-                    {String(i + 1).padStart(2, "0")}
+                    {String(i + 1)}
                   </span>
                   <h2 className="font-sans text-[22px] font-semibold tracking-tight">
                     {item.name}

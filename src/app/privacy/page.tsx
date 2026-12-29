@@ -58,7 +58,10 @@ export default function PrivacyPage() {
         title="Privacy policy"
         description="What the furma.tech studio site collects, what it does with it, and how to ask about it."
       >
-        <p className="plastic-label">Last updated · December 2026</p>
+        <p className="plastic-label flex flex-wrap gap-x-3 gap-y-1">
+          <span>Last updated</span>
+          <span>December 2026</span>
+        </p>
       </PageHeader>
 
       <section className="px-6 md:px-12 py-16 md:py-20 border-b border-foreground/10">

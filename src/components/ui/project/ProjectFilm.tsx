@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import { showcaseFilmSummaryId, type ShowcaseFilm } from "@/lib/showcase-films";
 import { cn } from "@/lib/utils";
 
 interface ProjectFilmProps {
   film: ShowcaseFilm;
   className?: string;
-  caption?: string;
+  caption?: ReactNode;
   /** Id of a summary the caller renders itself; the video names that one. */
   summaryId?: string;
 }

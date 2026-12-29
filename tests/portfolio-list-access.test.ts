@@ -19,6 +19,10 @@ const ITEM = readFileSync(
   join(ROOT, "src/components/portfolio/PortfolioListItem.tsx"),
   "utf8",
 );
+const LIST_VIEW = readFileSync(
+  join(ROOT, "src/components/portfolio/PortfolioListView.tsx"),
+  "utf8",
+);
 
 interface LeafRule {
   ancestors: string[];
@@ -326,4 +330,12 @@ test("portfolio row motion runs without framer-motion and preserves stagger timi
 
   assert.match(ITEM, /<Link\b[\s\S]*?onPointerMove=\{open\}[\s\S]*?onMouseEnter=\{open\}[\s\S]*?onMouseLeave=\{close\}[\s\S]*?onFocus=\{open\}[\s\S]*?onBlur=\{close\}/);
   assert.match(ITEM, /reduceMotion \? \(\s*<StaticRowContent/);
+});
+
+test("portfolio list uses plain numerals, flex-separated meta, and sentence-case change label", () => {
+  assert.doesNotMatch(ITEM, /padStart\(2,\s*"0"\)/);
+  assert.doesNotMatch(ITEM, /·/);
+  assert.doesNotMatch(LIST_VIEW, /·/);
+  assert.doesNotMatch(LIST_VIEW, /uppercase/);
+  assert.match(LIST_VIEW, />Latest change</);
 });

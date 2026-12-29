@@ -75,7 +75,7 @@ function StaticRowContent({
   expanded: boolean;
   HeroVisual: ComponentType<{ className?: string }> | undefined;
 }) {
-  const indexLabel = String(index + 1).padStart(2, "0");
+  const indexLabel = String(index + 1);
 
   return (
     <>
@@ -84,12 +84,9 @@ function StaticRowContent({
           {indexLabel}
         </span>
         <span className="portfolio-list-page__name">{project.name}</span>
-        <span className="portfolio-list-page__tags portfolio-list-page__tags--collapsed">
-          {project.category}
-          <span className="portfolio-list-page__tag-sep" aria-hidden>
-            ·
-          </span>
-          {project.status}
+        <span className="portfolio-list-page__tags portfolio-list-page__tags--collapsed inline-flex items-center gap-x-2">
+          <span>{project.category}</span>
+          <span>{project.status}</span>
         </span>
         <span className="portfolio-list-page__arrow" aria-hidden="true">
           →
@@ -97,11 +94,10 @@ function StaticRowContent({
       </div>
 
       <div className="portfolio-list-page__mobile-meta">
-        <span>{project.category}</span>
-        <span className="portfolio-list-page__tag-sep" aria-hidden>
-          ·
+        <span className="inline-flex flex-wrap items-center gap-x-2">
+          <span>{project.category}</span>
+          <span>{project.status}</span>
         </span>
-        <span>{project.status}</span>
       </div>
       <p className="portfolio-list-page__mobile-desc">{project.description}</p>
 
@@ -150,7 +146,7 @@ function AnimatedRowContent({
   expanded: boolean;
   HeroVisual: ComponentType<{ className?: string }> | undefined;
 }) {
-  const indexLabel = String(index + 1).padStart(2, "0");
+  const indexLabel = String(index + 1);
 
   return (
     <>
@@ -163,12 +159,9 @@ function AnimatedRowContent({
           {indexLabel}
         </span>
         <span className="portfolio-list-page__name">{project.name}</span>
-        <span className="portfolio-list-page__tags portfolio-list-page__tags--collapsed">
-          {project.category}
-          <span className="portfolio-list-page__tag-sep" aria-hidden>
-            ·
-          </span>
-          {project.status}
+        <span className="portfolio-list-page__tags portfolio-list-page__tags--collapsed inline-flex items-center gap-x-2">
+          <span>{project.category}</span>
+          <span>{project.status}</span>
         </span>
         <span className="portfolio-list-page__arrow" aria-hidden="true">
           →
@@ -176,11 +169,10 @@ function AnimatedRowContent({
       </div>
 
       <div className="portfolio-list-page__mobile-meta">
-        <span>{project.category}</span>
-        <span className="portfolio-list-page__tag-sep" aria-hidden>
-          ·
+        <span className="inline-flex flex-wrap items-center gap-x-2">
+          <span>{project.category}</span>
+          <span>{project.status}</span>
         </span>
-        <span>{project.status}</span>
       </div>
       <p className="portfolio-list-page__mobile-desc">{project.description}</p>
 

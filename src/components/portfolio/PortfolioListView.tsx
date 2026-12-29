@@ -32,8 +32,7 @@ function LatestChangeNote({ project, change }: LatestChangeNoteProps) {
         )}
       >
         <span className="text-foreground">{project.name}</span>
-        <span aria-hidden="true">·</span>
-        <span className="uppercase tracking-[0.12em]">Latest change</span>
+        <span>Latest change</span>
         <time dateTime={change.date}>{change.date}</time>
         <a
           href={change.proof}

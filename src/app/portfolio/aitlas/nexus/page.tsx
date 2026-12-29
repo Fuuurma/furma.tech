@@ -79,22 +79,22 @@ const features = [
 
 const howItWorks = [
   {
-    step: "01",
-    title: "Submit Task",
+    step: "1",
+    title: "Enqueue Task",
     desc: "An app was meant to send a task to Nexus via API, entering a PENDING state.",
   },
   {
-    step: "02",
+    step: "2",
     title: "Queue & Execute",
     desc: "A Nexus worker would pick up the task, decrypt the BYOK key, and execute the LLM/MCP logic.",
   },
   {
-    step: "03",
+    step: "3",
     title: "State Updates",
     desc: "Task state was designed to persist to PostgreSQL, marked COMPLETED at the end.",
   },
   {
-    step: "04",
+    step: "4",
     title: "Results Delivered",
     desc: "The app would poll or receive a webhook with the results.",
   },
