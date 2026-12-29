@@ -42,6 +42,30 @@ test("buildHealthPayload: advertisedProductCount matches HOME_PROJECTS.length", 
   assert.equal(payload.advertisedProductCount, HOME_PROJECTS.length);
 });
 
+test("buildHealthPayload: reports catalogue integrity for the shipped catalogue", () => {
+  const payload = buildHealthPayload({});
+  assert.equal(
+    payload.liveProductCount,
+    HOME_PROJECTS.filter((project) => project.live !== undefined).length,
+  );
+  assert.equal(payload.catalogueIssues, 0);
+  assert.equal(payload.status, "ok");
+});
+
+test("buildHealthPayload: reports degraded status when catalogue has issues", () => {
+  const broken = HOME_PROJECTS.map((project) =>
+    project.id === "qart"
+      ? { ...project, live: "http://qart.example.com" }
+      : project,
+  );
+  const payload = buildHealthPayload({}, broken);
+  assert.equal(payload.catalogueIssues, 1);
+  assert.equal(payload.status, "degraded");
+  assert.equal(payload.ok, true);
+  assert.equal(payload.liveProductCount, broken.filter((project) => project.live !== undefined).length);
+  assert.equal(payload.advertisedProductCount, broken.length);
+});
+
 test("GET /api/health returns 200 with no-store and health payload", async () => {
   const response = GET();
   assert.equal(response.status, 200);
@@ -51,4 +75,9 @@ test("GET /api/health returns 200 with no-store and health payload", async () =>
   assert.equal(body.status, "ok");
   assert.equal(typeof body.contactProviderConfigured, "boolean");
   assert.equal(body.advertisedProductCount, HOME_PROJECTS.length);
+  assert.equal(
+    body.liveProductCount,
+    HOME_PROJECTS.filter((project) => project.live !== undefined).length,
+  );
+  assert.equal(body.catalogueIssues, 0);
 });

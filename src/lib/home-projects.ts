@@ -230,6 +230,53 @@ export const ALL_PROJECTS: HomeProject[] = [
   ...ARCHIVED_PROJECTS,
 ];
 
+const ADVERTISED_STATUSES = new Set(["Beta", "In Development", "Prototype"]);
+
+function isParseableHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isParseableUrl(value: string): boolean {
+  try {
+    new URL(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function validateHomeProjects(projects: readonly HomeProject[]): string[] {
+  const issues: string[] = [];
+  const seenIds = new Set<string>();
+  for (const project of projects) {
+    if (seenIds.has(project.id)) {
+      issues.push(`duplicate id: ${project.id}`);
+    }
+    seenIds.add(project.id);
+    if (!project.href.startsWith("/portfolio/")) {
+      issues.push(`advertised href not starting with /portfolio/: ${project.id}`);
+    }
+    if (!ADVERTISED_STATUSES.has(project.status)) {
+      issues.push(`status outside the advertised vocabulary: ${project.id} (${project.status})`);
+    }
+    if (project.live !== undefined && !isParseableHttpsUrl(project.live)) {
+      issues.push(`live present but not a parseable https URL: ${project.id}`);
+    }
+    if (
+      project.latestChange !== undefined &&
+      !isParseableUrl(project.latestChange.proof)
+    ) {
+      issues.push(`latestChange proof not a parseable URL: ${project.id}`);
+    }
+  }
+  return issues;
+}
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function isIsoCalendarDate(value: string): boolean {
