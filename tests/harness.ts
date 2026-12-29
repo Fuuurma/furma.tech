@@ -1,10 +1,10 @@
 import { registerHooks } from "node:module";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, relative } from "node:path";
 
 export interface TestHooksOptions {
-  alias?: "ts" | "probe";
+  alias?: "ts" | "probe" | "probe-tsx";
   relative?: "dot-only" | "ts" | "probe";
 }
 
@@ -39,6 +39,20 @@ export function registerTestHooks(options: TestHooksOptions = {}): void {
           }
         }
         return nextResolve(base.href, context);
+      }
+      if (alias === "probe-tsx" && SRC_ALIAS.test(specifier)) {
+        const base = new URL(
+          `../src/${specifier.slice(2)}`,
+          context.parentURL,
+        ).href;
+        if (HAS_FILE_EXTENSION.test(base)) {
+          return { url: base, shortCircuit: true };
+        }
+        const ts = `${base}.ts`;
+        return {
+          url: existsSync(fileURLToPath(ts)) ? ts : `${base}.tsx`,
+          shortCircuit: true,
+        };
       }
       if (
         relativeMode === "dot-only" &&
