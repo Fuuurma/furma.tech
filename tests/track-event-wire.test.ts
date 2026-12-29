@@ -67,35 +67,54 @@ test("omits the data key when no data argument is passed", async () => {
   assert.deepEqual(await beaconPayloads(blobs), [{ name: "home_entry_action" }]);
 });
 
+test("drops disallowed keys from the payload", async () => {
+  const blobs: Blob[] = [];
+  installWindow(beaconWindow(blobs));
+  const trackEvent = await loadTrackEvent();
+
+  trackEvent("try_link_copy", { product: "qart", message: "visitor text" });
+
+  assert.deepEqual(await beaconPayloads(blobs), [
+    { name: "try_link_copy", data: { product: "qart" } },
+  ]);
+});
+
+test("omits data when every key is disallowed for the event", async () => {
+  const blobs: Blob[] = [];
+  installWindow(beaconWindow(blobs));
+  const trackEvent = await loadTrackEvent();
+
+  trackEvent("try_link_copy", { message: "visitor text", secret: "x" });
+
+  assert.deepEqual(await beaconPayloads(blobs), [{ name: "try_link_copy" }]);
+});
+
 test("normalizes data values without mutating the caller object", async () => {
   const blobs: Blob[] = [];
   installWindow(beaconWindow(blobs));
   const trackEvent = await loadTrackEvent();
   const input = {
-    name: "pond",
-    count: 2,
-    enabled: true,
-    missing: null,
+    interest: ["pond", "qart"],
+    hasTried: true,
+    hasBrief: null,
+    hasShortlist: 2,
     dropped: undefined,
     nested: { nope: true },
-    ids: ["pond", "qart"],
-    mixed: [1, "a", false],
     badArray: ["ok", { nope: true }],
+    message: "visitor text",
   };
   const before = structuredClone(input);
 
-  trackEvent("try_link_copy", input);
+  trackEvent("contact_form_submit", input);
 
   const [payload] = (await beaconPayloads(blobs)) as Array<{
     data?: Record<string, unknown>;
   }>;
   assert.deepEqual(payload?.data, {
-    name: "pond",
-    count: 2,
-    enabled: true,
-    missing: null,
-    ids: "pond,qart",
-    mixed: "1,a,false",
+    interest: "pond,qart",
+    hasTried: true,
+    hasBrief: null,
+    hasShortlist: 2,
   });
   assert.deepEqual(input, before);
 });

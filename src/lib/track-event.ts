@@ -17,10 +17,16 @@ function isAllowedValue(value: unknown): value is string | number | boolean | nu
   );
 }
 
-function normalizeData(data: Record<string, unknown> | undefined): EventData | undefined {
+function normalizeData(
+  eventName: string,
+  data: Record<string, unknown> | undefined,
+): EventData | undefined {
   if (data === undefined) return undefined;
+  const allowedKeys = TRACKED_EVENTS[eventName];
+  if (!allowedKeys) return undefined;
   let out: EventData | undefined;
   for (const key of Object.keys(data)) {
+    if (!allowedKeys.includes(key)) continue;
     const value = data[key];
     if (isAllowedValue(value)) {
       (out ??= {})[key] = value;
@@ -44,7 +50,7 @@ export function trackEvent(eventName: string, data?: Record<string, unknown>) {
   try {
     if (typeof window === "undefined") return;
     if (!Object.hasOwn(TRACKED_EVENTS, eventName)) return;
-    const normalized = normalizeData(data);
+    const normalized = normalizeData(eventName, data);
     const body =
       normalized === undefined
         ? JSON.stringify({ name: eventName })
