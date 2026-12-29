@@ -49,6 +49,13 @@ export function contactLetterDraft(
   };
 }
 
+export function earlyLookMessage(
+  project: { name: string; live?: string } | null | undefined,
+): string | null {
+  if (!project || project.live) return null;
+  return `Let me know when ${project.name} opens.`;
+}
+
 function contactDraftSubject(draft: ContactDraft): string {
   return draft.interestName
     ? `Furma.tech — ${draft.interestName}`

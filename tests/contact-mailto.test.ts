@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { contactDraftMailto } from "../src/lib/contact-mailto.ts";
+import {
+  contactDraftMailto,
+  earlyLookMessage,
+} from "../src/lib/contact-mailto.ts";
+import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 
 function mailtoParams(href: string): URLSearchParams {
   assert.ok(href.startsWith("mailto:hello@furma.tech?"), href);
@@ -73,6 +77,39 @@ test("contactDraftMailto treats an empty interest name as no interest", () => {
   );
   assert.equal(params.get("subject"), "Furma.tech — message");
   assert.equal(params.get("body"), "Name: A\nEmail: a@b.co\n\nHi");
+});
+
+test("earlyLookMessage drafts one editable sentence for a project that is not open", () => {
+  assert.equal(
+    earlyLookMessage({ name: "Burned" }),
+    "Let me know when Burned opens.",
+  );
+  assert.equal(
+    earlyLookMessage({ name: "LinkUp", live: undefined }),
+    "Let me know when LinkUp opens.",
+  );
+});
+
+test("earlyLookMessage stays silent for a live project or no project", () => {
+  assert.equal(
+    earlyLookMessage({ name: "QArt", live: "https://qart.example.dev" }),
+    null,
+  );
+  assert.equal(earlyLookMessage(null), null);
+  assert.equal(earlyLookMessage(undefined), null);
+});
+
+test("earlyLookMessage covers exactly the advertised products with no live door", () => {
+  const seeded = HOME_PROJECTS.filter(
+    (project) => earlyLookMessage(project) !== null,
+  ).map((project) => project.id);
+  assert.deepEqual(seeded, ["burned", "benxer", "triail", "bloxs", "linkup"]);
+  for (const project of HOME_PROJECTS) {
+    const expected = project.live
+      ? null
+      : `Let me know when ${project.name} opens.`;
+    assert.equal(earlyLookMessage(project), expected, project.id);
+  }
 });
 
 test("PlasticHome imports contactDraftMailto and offers it on the error path", () => {

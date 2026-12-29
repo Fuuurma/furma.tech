@@ -18,6 +18,7 @@ import {
   contactDraftPlainText,
   contactLetterDraft,
   createContactCopyHandoff,
+  earlyLookMessage,
   updateContactLetter,
   CONTACT_EMAIL,
   type ContactDraft,
@@ -592,6 +593,11 @@ interface ShortlistView {
   overflow: boolean;
 }
 
+interface EarlyLookSeed {
+  key: string;
+  message: string | null;
+}
+
 function focusRequestForFieldErrors(
   errors: Record<string, string>,
 ): ContactFocusRequest {
@@ -610,6 +616,7 @@ function ContactSlide({
   shortlist,
   restoredDraft,
   draftReady,
+  earlyLook,
   onInterestChange,
   onBriefCleared,
   onShortlistCleared,
@@ -622,6 +629,7 @@ function ContactSlide({
   shortlist: readonly string[];
   restoredDraft: StoredContactDraft | null;
   draftReady: boolean;
+  earlyLook: EarlyLookSeed | null;
   onInterestChange: (interest: ContactInterest) => void;
   onBriefCleared: () => void;
   onShortlistCleared: () => void;
@@ -661,6 +669,7 @@ function ContactSlide({
   const [verdictOverflow, setVerdictOverflow] = useState(false);
   const [shortlistView, setShortlistView] = useState<ShortlistView | null>(null);
   const [seenShortlist, setSeenShortlist] = useState("");
+  const [seenEarlyLookKey, setSeenEarlyLookKey] = useState<string | null>(null);
   const fieldsLocked = status === "sending";
   const interestProject = HOME_PROJECTS.find((p) => p.id === interest);
   const draft = contactLetterDraft(letter, interestProject);
@@ -733,7 +742,20 @@ function ContactSlide({
     return letter;
   }
 
-  const seededLetter = seedShortlist(seedVerdict(seedBrief(restoredLetter)));
+  function seedEarlyLook(letter: ContactLetter): ContactLetter {
+    if (!draftReady || !earlyLook || seenEarlyLookKey === earlyLook.key) {
+      return letter;
+    }
+    setSeenEarlyLookKey(earlyLook.key);
+    if (earlyLook.message !== null && letter.message === "") {
+      return { ...letter, message: earlyLook.message };
+    }
+    return letter;
+  }
+
+  const seededLetter = seedShortlist(
+    seedVerdict(seedBrief(seedEarlyLook(restoredLetter))),
+  );
   if (seededLetter !== letter) setLetter(seededLetter);
   if (seededLetter !== restoredLetter) {
     clearFieldError("message");
@@ -1245,6 +1267,8 @@ export default function PlasticHome() {
   const [restoredContactDraft, setRestoredContactDraft] =
     useState<StoredContactDraft | null>(null);
   const [contactDraftReady, setContactDraftReady] = useState(false);
+  const [contactEarlyLook, setContactEarlyLook] =
+    useState<EarlyLookSeed | null>(null);
   const contactWasActive = useRef(false);
   const seededContactLocations = useRef<Set<string>>(new Set());
   const announcement = `Section ${activeIndex + 1} of ${TOTAL}: ${sectionLabel(activeIndex)}`;
@@ -1415,6 +1439,7 @@ export default function PlasticHome() {
         setContactBriefId(undefined);
         setContactVerdictCode(undefined);
         setContactShortlist([]);
+        setContactEarlyLook(null);
         return;
       }
       const tried =
@@ -1438,6 +1463,12 @@ export default function PlasticHome() {
         verdictCodeFromContactHash(window.location.hash) ?? "",
         shortlistIdsFromContactHash(window.location.hash),
       ]);
+      setContactEarlyLook({
+        key: seededAt,
+        message: earlyLookMessage(
+          HOME_PROJECTS.find((project) => project.id === location.interest),
+        ),
+      });
       if (!seededContactLocations.current.has(seededAt)) {
         seededContactLocations.current.add(seededAt);
         const hash = window.location.hash;
@@ -1620,6 +1651,7 @@ export default function PlasticHome() {
                     shortlist={contactShortlist}
                     restoredDraft={restoredContactDraft}
                     draftReady={contactDraftReady}
+                    earlyLook={contactEarlyLook}
                     onInterestChange={handleContactInterestChange}
                     onBriefCleared={handleContactBriefCleared}
                     onShortlistCleared={handleContactShortlistCleared}

@@ -48,6 +48,21 @@ const formAlert = between(
   'status === "error" && (',
   "</p>",
 );
+const applyLinkBlock = between(
+  plasticHome,
+  "const applyContactLink",
+  "applyContactLink();",
+);
+const earlyLookSeed = between(
+  contactSlide,
+  "function seedEarlyLook",
+  "const seededLetter",
+);
+const seededLine = between(
+  contactSlide,
+  "const seededLetter",
+  "if (seededLetter !== letter)",
+);
 
 const letterDraft = (
   overrides: Partial<contactMailto.ContactDraft> = {},
@@ -471,6 +486,52 @@ test("an edit that returns the same text still invalidates the pending result", 
   writes[1].resolve();
   await flush();
   assert.deepEqual(outcomes, ["copied"]);
+});
+
+test("a not-open product door seeds one editable sentence into the empty message", () => {
+  assert.match(
+    plasticHome,
+    /import\s*{[^}]*earlyLookMessage[^}]*}\s*from\s*"@\/lib\/contact-mailto"/,
+  );
+  assert.match(applyLinkBlock, /setContactEarlyLook\(/);
+  assert.match(
+    applyLinkBlock,
+    /earlyLookMessage\(\s*HOME_PROJECTS\.find\(\(project\) => project\.id === location\.interest\),?\s*\)/,
+  );
+  assert.match(applyLinkBlock, /key: seededAt/);
+  assert.match(
+    applyLinkBlock,
+    /setContactEarlyLook\(null\)/,
+    "a non-contact location clears the early-look seed",
+  );
+  assert.match(contactSlide, /earlyLook: EarlyLookSeed \| null/);
+  assert.match(plasticHome, /earlyLook=\{contactEarlyLook\}/);
+  assert.ok(
+    applyLinkBlock.indexOf("setContactEarlyLook({") <
+      applyLinkBlock.indexOf('trackEvent("contact_letter_seeded"'),
+    "the location seed is applied before the seed event fires",
+  );
+});
+
+test("the early-look seed waits for the draft restore and fills only a still-empty message once", () => {
+  assert.match(
+    contactSlide,
+    /const \[seenEarlyLookKey, setSeenEarlyLookKey\] = useState<string \| null>\(null\)/,
+  );
+  assert.match(earlyLookSeed, /!draftReady/);
+  assert.match(earlyLookSeed, /!earlyLook/);
+  assert.match(earlyLookSeed, /seenEarlyLookKey === earlyLook\.key/);
+  assert.match(earlyLookSeed, /setSeenEarlyLookKey\(earlyLook\.key\)/);
+  assert.match(
+    earlyLookSeed,
+    /earlyLook\.message !== null && letter\.message === ""/,
+    "the seed lands only while the merged message is still empty",
+  );
+  assert.match(
+    seededLine,
+    /seedShortlist\(\s*seedVerdict\(seedBrief\(seedEarlyLook\(restoredLetter\)\),?\s*\),?\s*\)/,
+    "the seed sees the post-draft letter before the carrier inserts",
+  );
 });
 
 test("missing, throwing and rejected clipboards fall back and permit another attempt", async () => {
