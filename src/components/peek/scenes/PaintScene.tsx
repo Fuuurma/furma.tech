@@ -20,7 +20,11 @@ export function PaintScene() {
     setLayers((previous) =>
       previous.at(-1) === id ? previous : [...previous.filter((item) => item !== id), id],
     );
-  const stop = useRun([[1100, () => show("fuji")]], true);
+  const stop = useRun([[1100, () => show("fuji")]], !still);
+
+  if (still && layers.length === 0) {
+    setLayers(["fuji"]);
+  }
 
   const lean = (event: PointerEvent<HTMLDivElement>) => {
     if (still || event.pointerType === "touch") return;

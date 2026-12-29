@@ -14,6 +14,7 @@ export function useRun(steps: readonly Step[], active: boolean) {
 
   useEffect(() => {
     if (!active) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const started = latest.current.map(([delay], index) =>
       window.setTimeout(() => latest.current[index]?.[1](), delay),
     );

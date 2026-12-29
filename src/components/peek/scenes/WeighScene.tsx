@@ -5,18 +5,23 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { BOARDS, CAPTURED_ON } from "@/components/peek/benxer-boards";
 import { useRun } from "@/components/peek/use-run";
+import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
 const GLIDE = { type: "spring", stiffness: 190, damping: 26 } as const;
+const AUTO_PICKS = [1, 3] as const;
 
 export function WeighScene() {
-  const [picked, setPicked] = useState(0);
+  const still = useStableReducedMotion();
+  const [choice, setChoice] = useState<number | null>(null);
+  const [auto, setAuto] = useState(0);
+  const picked = choice ?? (still ? AUTO_PICKS[AUTO_PICKS.length - 1] : auto);
   const stop = useRun(
-    [
-      [1900, () => setPicked(1)],
-      [3700, () => setPicked(3)],
-    ],
-    true,
+    AUTO_PICKS.map(
+      (pick, index) =>
+        [1900 + index * 1800, () => setAuto(pick)] as const,
+    ),
+    !still,
   );
   const board = BOARDS[picked];
 
@@ -31,7 +36,7 @@ export function WeighScene() {
             aria-pressed={index === picked}
             onClick={() => {
               stop();
-              setPicked(index);
+              setChoice(index);
             }}
           >
             {option.label}

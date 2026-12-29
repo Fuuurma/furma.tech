@@ -136,6 +136,35 @@ test("mobile peek stage fits the mobile chrome and oversized scenes shrink", () 
   assert.match(mobile, /\.peek--benxer\s+\.weigh__board\s*\{[^}]*margin-top:/);
 });
 
+test("peek scenes hold still when the visitor asks for reduced motion", () => {
+  const run = read("src/components/peek/use-run.ts");
+  assert.match(run, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/);
+  assert.ok(
+    run.indexOf("prefers-reduced-motion") < run.indexOf("window.setTimeout"),
+    "useRun checks the query before scheduling",
+  );
+
+  for (const name of [
+    "VanishScene",
+    "GambitScene",
+    "WeighScene",
+    "StackScene",
+    "PaintScene",
+  ]) {
+    const scene = read(`src/components/peek/scenes/${name}.tsx`);
+    assert.match(
+      scene,
+      /import \{ useStableReducedMotion \} from "@\/lib\/use-reduced-motion"/,
+      `${name} reads the reduced-motion preference`,
+    );
+    assert.doesNotMatch(
+      scene,
+      /useRun\([\s\S]*?,\s*true\s*[,)]/,
+      `${name} must not pass true to useRun`,
+    );
+  }
+});
+
 test("product screen alts describe the current tic-tac-toe and gambit deck screens", () => {
   const ticTacToe = PRODUCT_SCREENS["tic-tac-toe"];
   assert.equal(ticTacToe.src, "/showcase/tictactoe-screen.jpg");

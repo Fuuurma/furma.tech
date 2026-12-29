@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { useRun } from "@/components/peek/use-run";
+import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
 type Verdict = "waiting" | "approved" | "denied";
@@ -17,9 +18,12 @@ function Part({ file, depth, children }: { file: string; depth: number; children
 }
 
 export function StackScene() {
-  const [apart, setApart] = useState(true);
+  const still = useStableReducedMotion();
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const [auto, setAuto] = useState(true);
+  const apart = choice ?? (still ? false : auto);
   const [verdict, setVerdict] = useState<Verdict>("waiting");
-  const stop = useRun([[1700, () => setApart(false)]], true);
+  const stop = useRun([[1700, () => setAuto(false)]], !still);
 
   return (
     <div className="stack">
@@ -72,7 +76,7 @@ export function StackScene() {
         aria-pressed={apart}
         onClick={() => {
           stop();
-          setApart((current) => !current);
+          setChoice(!apart);
         }}
       >
         {apart ? "Put it together" : "Take it apart"}

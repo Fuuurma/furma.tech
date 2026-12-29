@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowDownUp } from "lucide-react";
 import { useRun } from "@/components/peek/use-run";
+import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
 type Square = readonly [x: number, y: number];
@@ -126,6 +127,7 @@ function CardFace({ face }: { face: string }) {
 }
 
 export function GambitScene() {
+  const still = useStableReducedMotion();
   const [table, setTable] = useState<Table>(START);
   const [held, setHeld] = useState<Card["id"] | null>(null);
   const [say, setSay] = useState("White to move. Which card wins?");
@@ -138,6 +140,10 @@ export function GambitScene() {
   useEffect(() => clear, []);
 
   const later = (delay: number, run: () => void) => {
+    if (still) {
+      run();
+      return;
+    }
     timers.current.push(window.setTimeout(run, delay));
   };
 
@@ -162,7 +168,7 @@ export function GambitScene() {
         },
       ],
     ],
-    true,
+    !still,
   );
 
   const light = Boolean(table.flipped);

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRun } from "@/components/peek/use-run";
+import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 import {
   createVanishingGame,
   placeMark,
@@ -34,6 +35,7 @@ function status(state: VanishingGameState, opening: boolean): string {
 }
 
 export function VanishScene() {
+  const still = useStableReducedMotion();
   const [state, setState] = useState(createVanishingGame);
   const [opening, setOpening] = useState(true);
   const stop = useRun(
@@ -46,17 +48,21 @@ export function VanishScene() {
         }
       },
     ]),
-    true,
+    !still,
   );
 
+  if (still && !opening && state.outcome === null && state.turn === "O") {
+    setState((current) => placeMark(current, reply(current)));
+  }
+
   useEffect(() => {
-    if (opening || state.outcome !== null || state.turn !== "O") return;
+    if (still || opening || state.outcome !== null || state.turn !== "O") return;
     const id = window.setTimeout(
       () => setState((current) => placeMark(current, reply(current))),
       620,
     );
     return () => window.clearTimeout(id);
-  }, [opening, state]);
+  }, [opening, state, still]);
 
   const over = state.outcome !== null;
   const queue = state.turn === "X" ? state.xOrder : state.oOrder;
