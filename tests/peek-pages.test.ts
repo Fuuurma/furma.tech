@@ -229,3 +229,44 @@ test("product screen alts describe the current tic-tac-toe and gambit deck scree
   assert.doesNotMatch(gambitDeck.alt, /STRIP/);
   assert.doesNotMatch(gambitDeck.alt, /SKIP/);
 });
+
+test("peek door offers a quiet copy-link control after the state line", () => {
+  assert.match(
+    shell,
+    /import\s*\{\s*PeekCopyLink\s*\}\s*from\s*["']@\/components\/peek\/PeekCopyLink["']/,
+  );
+  assert.doesNotMatch(shell, /["']use client["']/);
+
+  const doorOpen = shell.indexOf('className="peek-door"');
+  const doorClose = shell.indexOf("</div>", doorOpen);
+  const stateAt = shell.indexOf('className="peek-state"');
+  const copyAt = shell.indexOf("<PeekCopyLink");
+  assert.ok(doorOpen !== -1 && doorClose > doorOpen);
+  assert.ok(stateAt > doorOpen && copyAt > stateAt && copyAt < doorClose);
+  assert.match(
+    shell,
+    /<PeekCopyLink\s+projectId=\{project\.id\}\s+href=\{project\.href\}\s*\/>/,
+  );
+
+  const copy = read("src/components/peek/PeekCopyLink.tsx");
+  assert.match(copy, /["']use client["']/);
+  assert.match(copy, /export function PeekCopyLink/);
+  assert.match(copy, /navigator\.clipboard/);
+  assert.match(copy, /clipboard\.writeText\(url\)/);
+  assert.match(
+    copy,
+    /trackEvent\(\s*["']peek_link_copy["']\s*,\s*\{\s*product:\s*projectId\s*\}\s*\)/,
+  );
+  assert.match(copy, /setState\(\s*["']manual["']\s*\)/);
+  assert.match(copy, /<input[\s\S]*readOnly/);
+  assert.match(copy, /onFocus=\{\(event\) => event\.currentTarget\.select\(\)\}/);
+
+  const analytics = read("src/lib/analytics-events.ts");
+  assert.match(analytics, /peek_link_copy:\s*\[\s*["']product["']\s*\]/);
+
+  const copyRule = styles.match(/\.peek-copy__button\s*\{([^}]*)\}/);
+  assert.ok(copyRule, "peek.css has a .peek-copy__button rule");
+  const minHeight = copyRule[1].match(/min-height:\s*(\d+)px/);
+  assert.ok(minHeight, "peek-copy__button sets min-height");
+  assert.ok(Number(minHeight[1]) >= 44, "peek-copy__button min-height >= 44px");
+});

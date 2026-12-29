@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { PeekCopyLink } from "@/components/peek/PeekCopyLink";
 import { PeekScreen } from "@/components/peek/PeekScreen";
 import { HOME_PROJECTS } from "@/lib/home-projects";
 import { getProductScreen } from "@/lib/product-screens";
@@ -72,6 +73,7 @@ export function PeekPage({
             </Link>
           )}
           <p className="peek-state">{state}</p>
+          <PeekCopyLink projectId={project.id} href={project.href} />
         </div>
       </section>
 

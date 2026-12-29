@@ -126,6 +126,56 @@
   color: var(--quiet);
 }
 
+.peek-copy {
+  margin-top: 8px;
+}
+
+.peek-copy__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.peek-copy__button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.2s;
+}
+
+.peek-copy__button:hover {
+  color: var(--ink);
+}
+
+.peek-copy__status {
+  margin: 0;
+  font-size: 14px;
+  color: var(--quiet);
+}
+
+.peek-copy__field {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.peek-copy__field:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
 .peek-real {
   padding: clamp(24px, 6vw, 80px) clamp(20px, 5vw, 80px) clamp(72px, 10vw, 144px);
   perspective: 1400px;
@@ -369,6 +419,8 @@
   }
   .peek .peek-line { margin-top: 8px; }
   .peek .peek-state { margin-top: 8px; }
+  .peek .peek-copy { margin-top: 4px; }
+  .peek .peek-copy__field { margin-top: 4px; }
   .peek .peek-say { margin-top: 12px; }
   .peek .peek-note { margin-top: 10px; }
 
