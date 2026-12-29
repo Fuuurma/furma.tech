@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { siteOrigin } from "./site-origin.ts";
 
 export const STUDIO_DESCRIPTION =
-  "Bootstrapped digital studio building games, tools, and civic tech. Estonian OÜ operating globally.";
+  "Furma's own Products: games, tools, and civic tech. Two playable betas, others in development. Estonian OÜ.";
 export const STUDIO_DESCRIPTION_SHORT =
-  "Games, tools and civic tech from a bootstrapped studio.";
+  "Furma's own Products: games, tools and civic tech.";
 export const STUDIO_FOOTER_LINE =
-  "Digital studio building games, tools and civic tech.";
+  "Furma's own Products — games, tools and civic tech.";
 export const STUDIO_WHO_WE_ARE =
-  "We build and operate software products across games, tools and civic tech.";
+  "Furma's own Products across games, tools and civic tech.";
 export const STUDIO_KEYWORDS: string[] = [
   "digital studio",
   "games",
@@ -30,7 +30,7 @@ interface MetadataProps {
 }
 
 export function constructMetadata({
-  title = "Furma.tech — Digital Studio",
+  title = "Furma.tech — Furma's own products",
   description = STUDIO_DESCRIPTION,
   image = getOgImageUrl({ title: "Furma.tech" }),
   icons = "/favicon.ico",

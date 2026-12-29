@@ -56,12 +56,28 @@ test("each studio copy string names games, tools and civic tech", () => {
   }
 });
 
+test("each studio copy string frames the studio as its own products", () => {
+  for (const [name, copy] of Object.entries(COPY_STRINGS)) {
+    assert.match(copy, /own products/i, `${name} must frame the work as own products`);
+  }
+});
+
 test("no studio copy string revives the retired story", () => {
   for (const [name, copy] of Object.entries(COPY_STRINGS)) {
     assert.doesNotMatch(
       copy,
       /saas|aitlas|mcp|venture/i,
       `${name} still carries retired positioning`,
+    );
+  }
+});
+
+test("no studio copy string offers building work for hire", () => {
+  for (const [name, copy] of Object.entries(COPY_STRINGS)) {
+    assert.doesNotMatch(
+      copy,
+      /building (games|tools)|studio building|for hire|clients/i,
+      `${name} must not read like a studio for hire`,
     );
   }
 });
@@ -92,6 +108,18 @@ test("no public surface carries the retired two-vertical phrases", () => {
   }
 });
 
+test("STUDIO_DESCRIPTION stays within a snippet length", () => {
+  assert.ok(
+    STUDIO_DESCRIPTION.length <= 165,
+    `STUDIO_DESCRIPTION is too long for a search snippet (${STUDIO_DESCRIPTION.length})`,
+  );
+});
+
+test("STUDIO_DESCRIPTION says the catalogue is not fully openable today", () => {
+  assert.match(STUDIO_DESCRIPTION, /two playable betas/i);
+  assert.match(STUDIO_DESCRIPTION, /in development/i);
+});
+
 test("constructMetadata defaults to the studio description", () => {
   assert.equal(constructMetadata().description, STUDIO_DESCRIPTION);
 });
@@ -119,6 +147,18 @@ test("every surface is wired to the shared studio constants", () => {
 
   const styleguide = readFileSync("src/app/styleguide/page.tsx", "utf8");
   assert.ok(styleguide.includes("STUDIO_DESCRIPTION_SHORT"));
+});
+
+test("metadata titles frame the site as Furma's own products", () => {
+  const layout = readFileSync("src/app/layout.tsx", "utf8");
+  const metadata = readFileSync("src/lib/metadata.ts", "utf8");
+  for (const [file, source] of [
+    ["src/app/layout.tsx", layout],
+    ["src/lib/metadata.ts", metadata],
+  ] as const) {
+    assert.doesNotMatch(source, /Digital Studio/, `${file} must not title the site as a digital studio`);
+    assert.match(source, /Furma's own products/, `${file} must title the site as Furma's own products`);
+  }
 });
 
 const CLOSING_SURFACES = [

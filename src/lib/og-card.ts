@@ -1,4 +1,5 @@
 import { ALL_PROJECTS } from "#home-projects";
+import { STUDIO_DESCRIPTION } from "./metadata.ts";
 
 export type OgCardKind = "studio" | "product" | "aitlas" | "route";
 
@@ -49,8 +50,7 @@ const STUDIO_CARD: OgCard = {
   label: "BOOTSTRAPPED",
   category: "DIGITAL STUDIO",
   title: "Build software that works.",
-  subtitle:
-    "Bootstrapped digital studio building games, tools, and civic tech. Estonian OÜ operating globally.",
+  subtitle: STUDIO_DESCRIPTION,
 };
 
 export function resolveOgCard(searchParams: URLSearchParams): OgCard {

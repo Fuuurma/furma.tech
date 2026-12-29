@@ -48,7 +48,7 @@ const jetbrainsMono = localFont({
 const configuredOrigin = siteOrigin();
 
 export const metadata: Metadata = {
-  title: "Furma.tech — Digital Studio",
+  title: "Furma.tech — Furma's own products",
   description: STUDIO_DESCRIPTION,
   keywords: STUDIO_KEYWORDS,
   authors: [{ name: "Furma.tech OÜ" }],
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: "Furma.tech — Digital Studio",
+    title: "Furma.tech — Furma's own products",
     description: STUDIO_DESCRIPTION_SHORT,
     type: "website",
     locale: "en_US",
@@ -65,7 +65,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Furma.tech — Digital Studio",
+    title: "Furma.tech — Furma's own products",
     description: STUDIO_DESCRIPTION_SHORT,
     images: ["/og.png"],
   },
