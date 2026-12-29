@@ -5,14 +5,14 @@ owns what is advertised.
 
 ## 1. Target user
 
-Someone deciding whether to hire a small, self-funded software studio. They want
-proof, not promises, and they give the page a minute.
+Someone who followed a link and has never heard of these products. They give the
+page a minute. The site does not sell building work to clients.
 
 ## 2. Core value
 
-Working software they can try right now. Each advertised product has a case page
-with something to do on it, and a live link wherever a stranger can open the real
-thing.
+A showcase of Furma's own products. Each has a page that is a sneak peek, not a
+full landing page: one idea, in motion, that makes them want to open the real
+thing. It says plainly when the product is not public yet, and links it when it is.
 
 - Playable betas: Tic-Tac-Toe (`tic-tac-toe`, tic-tac-toe-1ou.pages.dev) and
   Gambit Deck (`gambit-deck`, gambit-deck.pages.dev)
@@ -22,16 +22,13 @@ thing.
 
 ## 3. Key journeys
 
-1. **Arrive.** `/` says who this is in one line and offers two ways in: the work
-   and contact.
-2. **Try something.** From `/portfolio` or a case page, use one small, honest
-   example in under a minute, then open the live product if there is one.
+1. **Arrive.** `/` says who this is in one line and leads to the products.
+2. **Meet a product.** Play with its peek in under a minute, then open the live
+   product if there is one.
    Tic-Tac-Toe also has a full pass-and-play game on its page.
-3. **Find the fit.** Say what they need and get pointed to the closest proof.
-4. **Write.** `/#contact` is a letter, already started from what they tried or
-   picked. A verdict on their own Renfe times can be carried into it. It claims
-   delivery only on a receipt, and never loses their words.
-5. **Pass it on.** Send a colleague one link with their picks and findings.
+3. **Write.** `/#contact` is a short contact form. It claims delivery only on a
+   receipt, and never loses their words.
+4. **Pass it on.** Send someone the link to one product.
 
 ## 4. UX bar
 
@@ -40,6 +37,7 @@ reads well on a phone, and everything works without motion.
 
 ## 5. Simplify before add
 
+- `/portfolio` may be removed, leaving only the landing. Do not extend it.
 - The nine products are the content. A new widget must make a stranger more likely
   to open a product or to write; otherwise leave it out.
 - No link that does not open, no invented number, no advertised paused work.

@@ -1,11 +1,11 @@
 # furma.tech
 
-The public site of Furma, a bootstrapped studio (an Estonian OÜ, no outside
-money). Its job is to make a stranger open one of the studio's own products and
-then write to the studio. The products are the proof, so nothing on the site is
-invented: no numbers, no claims, no door that does not open.
+The showcase of Furma's own products (an Estonian OÜ, no outside money). Its job
+is to make a stranger want to open one of them. It does not sell building work.
+Nothing on it is invented: no numbers, no claims, no door that does not open.
 
-Not online yet: the `furma.tech` domain does not resolve.
+Not online yet, on purpose: Furma reviews it locally first. Do not deploy it or
+work on the domain until Furma says so.
 
 **Stack:** Next.js 16.5.3 (App Router), React 19, TypeScript strict, Tailwind v4,
 Zod, Base UI, `node:test`. pnpm only. No database.
