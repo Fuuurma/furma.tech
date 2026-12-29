@@ -95,7 +95,7 @@ export async function POST(request: Request): Promise<Response> {
     try {
       dataset.writeDataPoint(analyticsDataPoint(parsed.event));
     } catch {
-      return empty(204);
+      return empty(502);
     }
   }
   return empty(204);

@@ -220,6 +220,21 @@ test("POST /api/events writes one data point for a valid event inside the Worker
   });
 });
 
+test("POST /api/events returns 502 when the dataset write throws", async () => {
+  const keys: string[] = [];
+  installWorkerEnv({
+    PUBLIC_EVENT_RATE_LIMITER: recordingLimiter(keys),
+    FURMA_EVENTS: {
+      writeDataPoint() {
+        throw new Error("dataset unavailable");
+      },
+    },
+  });
+  const response = await POST(eventRequest('{"name":"home_entry_action"}'));
+  assert.equal(response.status, 502);
+  assert.equal(await response.text(), "");
+});
+
 test("POST /api/events drops a valid event silently outside the Worker", async () => {
   removeWorkerEnv();
   const response = await POST(
