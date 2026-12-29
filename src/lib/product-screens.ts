@@ -10,13 +10,13 @@ const SCREENS: Record<string, ProductScreen> = {
     src: "/showcase/tictactoe-screen.jpg",
     width: 1040,
     height: 680,
-    alt: "Tic-Tac-Toe Disappear board in a computer match: X in the top-left corner and O in the centre and bottom-right squares of the nine, the player panel showing Mystic Sparrow's turn against the AI.",
+    alt: "Tic-Tac-Toe Disappear start screen with the rule Your oldest mark vanishes. It offers Get started and I know how to play choices and a language switch.",
   },
   "gambit-deck": {
     src: "/showcase/gambit-deck-screen.jpg",
     width: 1040,
     height: 680,
-    alt: "Gambit Deck local game: a chess board with both armies in place, the player's revealed hand of numbered move cards and STRIP and SKIP cards, the deck and discard piles, and the status panel showing GrumpyMaster's turn to play a card.",
+    alt: "Gambit Deck home screen showing the Gambit Deck title over fanned cards and a pawn, with Play Online, Daily deal, vs AI, and Local 2-Player choices and a Playing as chip.",
   },
   burned: {
     src: "/showcase/burned-screen.jpg",

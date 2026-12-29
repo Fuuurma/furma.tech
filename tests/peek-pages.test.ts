@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { BOARDS } from "../src/components/peek/benxer-boards.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
+import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
 
 const read = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -133,4 +134,34 @@ test("mobile peek stage fits the mobile chrome and oversized scenes shrink", () 
   assert.doesNotMatch(mobile, /\.peek--burned\s+\.burn__words\s*\{[^}]*font-size:\s*22vw/);
   assert.match(mobile, /\.peek--benxer\s+\.weigh__row\s*\{[^}]*height:/);
   assert.match(mobile, /\.peek--benxer\s+\.weigh__board\s*\{[^}]*margin-top:/);
+});
+
+test("product screen alts describe the current tic-tac-toe and gambit deck screens", () => {
+  const ticTacToe = PRODUCT_SCREENS["tic-tac-toe"];
+  assert.equal(ticTacToe.src, "/showcase/tictactoe-screen.jpg");
+  assert.equal(ticTacToe.width, 1040);
+  assert.equal(ticTacToe.height, 680);
+  assert.match(ticTacToe.alt, /start screen/i);
+  assert.match(ticTacToe.alt, /Your oldest mark vanishes\./);
+  assert.match(ticTacToe.alt, /Get started/);
+  assert.match(ticTacToe.alt, /I know how to play/);
+  assert.match(ticTacToe.alt, /language switch/i);
+  assert.doesNotMatch(ticTacToe.alt, /Mystic Sparrow/);
+  assert.doesNotMatch(ticTacToe.alt, /vs Computer/);
+
+  const gambitDeck = PRODUCT_SCREENS["gambit-deck"];
+  assert.equal(gambitDeck.src, "/showcase/gambit-deck-screen.jpg");
+  assert.equal(gambitDeck.width, 1040);
+  assert.equal(gambitDeck.height, 680);
+  assert.match(gambitDeck.alt, /Gambit Deck/);
+  assert.match(gambitDeck.alt, /fanned cards/);
+  assert.match(gambitDeck.alt, /pawn/);
+  assert.match(gambitDeck.alt, /Play Online/);
+  assert.match(gambitDeck.alt, /Daily deal/);
+  assert.match(gambitDeck.alt, /vs AI/);
+  assert.match(gambitDeck.alt, /Local 2-Player/);
+  assert.match(gambitDeck.alt, /Playing as/);
+  assert.doesNotMatch(gambitDeck.alt, /GrumpyMaster/);
+  assert.doesNotMatch(gambitDeck.alt, /STRIP/);
+  assert.doesNotMatch(gambitDeck.alt, /SKIP/);
 });
