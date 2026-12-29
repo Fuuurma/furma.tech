@@ -7,6 +7,11 @@ const source = readFileSync(
   "utf8",
 );
 
+const css = readFileSync(
+  new URL("../src/app/globals.css", import.meta.url),
+  "utf8",
+);
+
 function tagAround(needle: string): string {
   const at = source.indexOf(needle);
   assert.notEqual(at, -1, `the component must still contain ${needle}`);
@@ -198,5 +203,38 @@ test("hover and focus still open the menu and leaving still closes it", () => {
     source,
     /onMouseLeave=\{scheduleClose\}/,
     "leaving must schedule the close",
+  );
+});
+
+test("the menu cells carry no decorative index numeral", () => {
+  assert.ok(
+    !source.includes("studio-portfolio-panel__index"),
+    "the zero-padded index column must be gone from the menu cells",
+  );
+  assert.ok(
+    !source.includes("padStart"),
+    "no padded catalogue number may be rendered in the menu",
+  );
+});
+
+test("the status label is set in the body face in sentence case", () => {
+  const body = /^\.studio-portfolio-panel__meta\s*\{([^}]*)\}/m.exec(css)?.[1];
+  assert.ok(body, "the panel meta rule must exist");
+  assert.match(
+    body,
+    /font-family:\s*var\(--font-sans\)/,
+    "the status label must use the body face",
+  );
+  assert.doesNotMatch(
+    body,
+    /text-transform:\s*uppercase/,
+    "the status label must stay sentence case",
+  );
+});
+
+test("no stylesheet rule still styles the removed index column", () => {
+  assert.ok(
+    !css.includes("studio-portfolio-panel__index"),
+    "the index column's styles must leave globals.css with the markup",
   );
 });

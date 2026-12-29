@@ -18,10 +18,6 @@ import { cn } from "@/lib/utils";
 
 const [firstColumn, secondColumn] = splitProjectColumns(HOME_PROJECTS);
 
-function catalogueIndex(project: HomeProject): number {
-  return HOME_PROJECTS.findIndex((p) => p.id === project.id);
-}
-
 function menuItems(): HTMLElement[] {
   return Array.from(
     document.querySelectorAll<HTMLElement>('#portfolio-nav-panel [role="menuitem"]'),
@@ -50,12 +46,10 @@ function useIsClient() {
 
 function ProjectMenuCell({
   project,
-  index,
   isActive,
   onNavigate,
 }: {
   project: HomeProject;
-  index: number;
   isActive: boolean;
   onNavigate: () => void;
 }) {
@@ -70,9 +64,6 @@ function ProjectMenuCell({
       onClick={onNavigate}
     >
       <span className="studio-portfolio-panel__swatch" aria-hidden />
-      <span className="studio-portfolio-panel__index" aria-hidden>
-        {String(index + 1).padStart(2, "0")}
-      </span>
       <span className="studio-portfolio-panel__copy">
         <span className="studio-portfolio-panel__name">{project.name}</span>
         <span className="studio-portfolio-panel__meta">{project.status}</span>
@@ -202,7 +193,6 @@ export function PortfolioNavDropdown() {
             <ProjectMenuCell
               key={project.id}
               project={project}
-              index={catalogueIndex(project)}
               isActive={
                 pathname === project.href ||
                 pathname.startsWith(`${project.href}/`)
@@ -216,7 +206,6 @@ export function PortfolioNavDropdown() {
             <ProjectMenuCell
               key={project.id}
               project={project}
-              index={catalogueIndex(project)}
               isActive={
                 pathname === project.href ||
                 pathname.startsWith(`${project.href}/`)
