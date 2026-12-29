@@ -18,6 +18,7 @@ import { ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
 import {
   getProductScreen,
   getProductScreenShareImage,
+  PRODUCT_SCREENS,
 } from "../src/lib/product-screens.ts";
 
 const ORIGINAL_SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_ORIGIN;
@@ -310,6 +311,48 @@ test("getProductScreenShareImage returns the real screen as a metadata-ready ima
     assert.equal(screen.src, want.url);
     assert.equal(screen.width, want.width);
     assert.equal(screen.height, want.height);
+  }
+});
+
+function readJpegDimensions(filePath: string): { width: number; height: number } {
+  const bytes = readFileSync(filePath);
+  assert.ok(bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8, `${filePath} is not a JPEG`);
+  let offset = 2;
+  while (offset + 4 <= bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      assert.fail(`${filePath} is not a JPEG`);
+    }
+    let marker = bytes[offset + 1];
+    while (marker === 0xff && offset + 2 < bytes.length) {
+      offset += 1;
+      marker = bytes[offset + 1];
+    }
+    if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) {
+      offset += 2;
+      continue;
+    }
+    if (offset + 4 > bytes.length) break;
+    const length = bytes.readUInt16BE(offset + 2);
+    assert.ok(length >= 2 && offset + 2 + length <= bytes.length, `${filePath} is not a JPEG`);
+    if (marker === 0xc0 || marker === 0xc2) {
+      assert.ok(length >= 7, `${filePath} is not a JPEG`);
+      const height = bytes.readUInt16BE(offset + 5);
+      const width = bytes.readUInt16BE(offset + 7);
+      return { width, height };
+    }
+    offset += 2 + length;
+  }
+  assert.fail(`${filePath} is not a JPEG`);
+}
+
+test("every product screen JPEG on disk matches its declared size", () => {
+  const entries = Object.entries(PRODUCT_SCREENS);
+  assert.equal(entries.length, 9);
+  for (const [projectId, screen] of entries) {
+    const filePath = join("public", screen.src.replace(/^\//, ""));
+    const { width, height } = readJpegDimensions(filePath);
+    assert.equal(width, screen.width, `${filePath} width (${projectId})`);
+    assert.equal(height, screen.height, `${filePath} height (${projectId})`);
   }
 });
 
