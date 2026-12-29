@@ -3,6 +3,8 @@ import Link from "next/link";
 import { PeekScreen } from "@/components/peek/PeekScreen";
 import { HOME_PROJECTS } from "@/lib/home-projects";
 import { getProductScreen } from "@/lib/product-screens";
+import { siteOrigin } from "@/lib/site-origin";
+import { buildProductJsonLd, serializeJsonLd } from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
 import "@/components/peek/peek.css";
 
@@ -30,9 +32,18 @@ export function PeekPage({
   if (!project) throw new Error(`PeekPage: unknown project "${projectId}"`);
   const next = HOME_PROJECTS[(index + 1) % HOME_PROJECTS.length];
   const screen = getProductScreen(projectId);
+  const origin = siteOrigin();
 
   return (
     <div className={cn("peek", `peek--${project.id}`, fontClassName)}>
+      {origin !== null ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd(buildProductJsonLd(project, origin)),
+          }}
+        />
+      ) : null}
       <section id="example" className="peek-stage" aria-labelledby="peek-name">
         <header className="peek-title">
           <h1 id="peek-name" className="peek-name">

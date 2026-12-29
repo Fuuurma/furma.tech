@@ -60,6 +60,30 @@ export function buildStudioJsonLd(
   };
 }
 
+export function buildProductJsonLd(
+  project: HomeProject,
+  baseUrl: string,
+): JsonLdObject {
+  if (typeof baseUrl !== "string" || baseUrl.trim() === "") {
+    throw new TypeError("buildProductJsonLd requires an explicit base URL");
+  }
+  const site = baseUrl.trim().replace(/\/+$/, "");
+  const node: JsonLdObject = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "@id": `${site}${project.href}#product`,
+    name: project.name,
+    description: project.description,
+    applicationCategory: project.category,
+    url: `${site}${project.href}`,
+    creator: { "@id": `${site}/#org` },
+  };
+  if (project.live !== undefined) {
+    node.sameAs = project.live;
+  }
+  return node;
+}
+
 export function serializeJsonLd(value: unknown): string {
   return JSON.stringify(value)
     .replace(/&/g, "\\u0026")

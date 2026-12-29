@@ -46,6 +46,20 @@ test("a live product opens; the others only offer a letter", () => {
   assert.match(shell, /\/#contact\?interest=\$\{project\.id\}/);
 });
 
+test("peek shell emits per-product JSON-LD only with a configured origin", () => {
+  assert.match(shell, /import\s*\{[^}]*\bsiteOrigin\b[^}]*\}\s*from\s*["']@\/lib\/site-origin["']/);
+  assert.match(shell, /import\s*\{[^}]*\bbuildProductJsonLd\b[^}]*\bserializeJsonLd\b[^}]*\}\s*from\s*["']@\/lib\/structured-data["']/);
+  assert.match(shell, /const origin = siteOrigin\(\)/);
+  assert.match(shell, /serializeJsonLd\(buildProductJsonLd\(project,\s*origin\)\)/);
+  assert.match(shell, /type="application\/ld\+json"/);
+  assert.match(shell, /origin !== null\s*\?\s*\(/);
+  const guard = shell.indexOf("origin !== null");
+  const script = shell.indexOf('type="application/ld+json"');
+  const container = shell.indexOf('<section id="example"');
+  assert.ok(guard !== -1 && script > guard && container > script);
+  assert.doesNotMatch(shell, /["']use client["']/);
+});
+
 test("old example links still land on the stage", () => {
   assert.match(shell, /<section id="example"/);
 });

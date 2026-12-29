@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { HOME_PROJECTS, ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
 import {
+  buildProductJsonLd,
   buildStudioJsonLd,
   serializeJsonLd,
 } from "../src/lib/structured-data.ts";
@@ -141,6 +142,79 @@ test("layout builds JSON-LD through the structured-data module", () => {
     /import\s*\{[^}]*\bbuildStudioJsonLd\b[^}]*\bserializeJsonLd\b[^}]*\}\s*from\s*["']@\/lib\/structured-data["']/,
   );
   assert.match(layout, /serializeJsonLd\(buildStudioJsonLd\(configuredOrigin\)\)/);
+});
+
+test("buildProductJsonLd carries catalogue fields for every advertised product", () => {
+  assert.equal(HOME_PROJECTS.length, 9);
+  for (const project of HOME_PROJECTS) {
+    const node = buildProductJsonLd(project, BASE);
+    assert.equal(node["@context"], "https://schema.org", project.id);
+    assert.equal(node["@type"], "SoftwareApplication", project.id);
+    assert.equal(node["@id"], `${BASE}${project.href}#product`, project.id);
+    assert.equal(node.name, project.name, project.id);
+    assert.equal(node.description, project.description, project.id);
+    assert.equal(node.applicationCategory, project.category, project.id);
+    assert.equal(node.url, `${BASE}${project.href}`, project.id);
+    assert.deepEqual(node.creator, { "@id": `${BASE}/#org` }, project.id);
+    assert.equal(Array.isArray(node), false, project.id);
+    assert.equal(Object.hasOwn(node, "@graph"), false, project.id);
+  }
+});
+
+test("buildProductJsonLd sameAs is present exactly for the two open betas", () => {
+  const withSameAs: string[] = [];
+  for (const project of HOME_PROJECTS) {
+    const node = buildProductJsonLd(project, BASE);
+    if (project.live !== undefined) {
+      assert.equal(node.sameAs, project.live, project.id);
+      withSameAs.push(project.id);
+    } else {
+      assert.equal(Object.hasOwn(node, "sameAs"), false, project.id);
+    }
+  }
+  assert.deepEqual(withSameAs, ["tic-tac-toe", "gambit-deck"]);
+});
+
+test("buildProductJsonLd invents no commercial, rating or version fields", () => {
+  for (const project of HOME_PROJECTS) {
+    const keys = collectKeys(buildProductJsonLd(project, BASE));
+    for (const forbidden of [
+      "aggregateRating",
+      "review",
+      "offers",
+      "price",
+      "softwareVersion",
+      "downloadCount",
+      "interactionStatistic",
+    ]) {
+      assert.equal(keys.has(forbidden), false, `${project.id}: ${forbidden}`);
+    }
+  }
+});
+
+test("buildProductJsonLd rejects a blank or non-string base URL and trims trailing slashes", () => {
+  const project = HOME_PROJECTS[2];
+  for (const blank of ["", "   ", "\t\n"]) {
+    assert.throws(
+      () => buildProductJsonLd(project, blank),
+      (error: unknown) =>
+        error instanceof TypeError && /explicit base URL/.test(error.message),
+    );
+  }
+  assert.throws(
+    () => buildProductJsonLd(project, undefined as unknown as string),
+    (error: unknown) => error instanceof TypeError,
+  );
+  assert.throws(
+    () => buildProductJsonLd(project, null as unknown as string),
+    (error: unknown) => error instanceof TypeError,
+  );
+  const trimmed = buildProductJsonLd(project, `${BASE}///`);
+  assert.equal(trimmed["@id"], `${BASE}${project.href}#product`);
+  assert.equal(trimmed.url, `${BASE}${project.href}`);
+  assert.deepEqual(trimmed.creator, { "@id": `${BASE}/#org` });
+  const padded = buildProductJsonLd(project, `  ${BASE}/  `);
+  assert.equal(padded.url, `${BASE}${project.href}`);
 });
 
 test("structured data uses an explicit base URL and carries no default host", () => {
