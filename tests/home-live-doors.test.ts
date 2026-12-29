@@ -54,11 +54,16 @@ function announcesNewTab(anchor: string): boolean {
   );
 }
 
-test("the live set is exactly tic-tac-toe and gambit-deck", () => {
+test("the live set is exactly tic-tac-toe, gambit-deck, qart and putarenfe", () => {
   const live = HOME_PROJECTS.filter((project) => project.live)
     .map((project) => project.id)
     .sort();
-  assert.deepEqual(live, ["gambit-deck", "tic-tac-toe"]);
+  assert.deepEqual(live, [
+    "gambit-deck",
+    "putarenfe",
+    "qart",
+    "tic-tac-toe",
+  ]);
 });
 
 test("the slide branches on project.live and hardcodes no live URL", () => {
@@ -80,7 +85,7 @@ test("the live branch opens the product in a new tab", () => {
   assert.match(anchor[0], /href=\{project\.live\}/);
   assert.match(anchor[0], /target="_blank"/);
   assert.match(anchor[0], /rel="noreferrer"/);
-  assert.match(anchor[0], /Play now/);
+  assert.match(anchor[0], /Open it/);
 });
 
 test("every branch keeps an internal View project link", () => {
@@ -105,20 +110,20 @@ test("ProjectCopy and LayoutVisualHeavy share ProjectActions", () => {
   assert.match(visualHeavy(), /<ProjectActions\b/);
 });
 
-test("Play now is rendered only inside the live branch", () => {
+test("Open it is rendered only inside the live branch", () => {
   const body = projectActions();
   assert.equal(
-    (slide.match(/Play now/g) ?? []).length,
+    (slide.match(/Open it/g) ?? []).length,
     1,
-    "Play now must be rendered exactly once",
+    "Open it must be rendered exactly once",
   );
   const gate = body.search(
     /project\.live\s*\?|if\s*\([^)]*project\.live|project\.live\s*&&/,
   );
   assert.notEqual(gate, -1, "ProjectActions must gate on project.live");
   assert.ok(
-    body.indexOf("Play now") > gate,
-    "Play now must sit inside the live branch",
+    body.indexOf("Open it") > gate,
+    "Open it must sit inside the live branch",
   );
 });
 

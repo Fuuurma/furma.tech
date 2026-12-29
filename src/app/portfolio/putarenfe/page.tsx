@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/putarenfe" },
   title: "Puta Renfe — Furma.tech",
   description:
-    "A Puta Renfe reliability dashboard being built from the operator's own open-data feeds, so a reported delay can be traced back to its evidence.",
+    "Puta Renfe's panel is open on bundled official data: how late Renfe trains really run, each figure with its source.",
   openGraph: {
     title: "Puta Renfe",
     description:
@@ -53,7 +53,7 @@ export default function Page() {
     <PeekPage
       projectId="putarenfe"
       line="How late do Spanish trains really run?"
-      state="The measuring is being built. Every figure has to hold before it goes public."
+      state="Open on bundled official data. The live train feeds are off."
       fontClassName={geistDisplay.variable}
     >
       <RailScene />

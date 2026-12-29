@@ -303,13 +303,13 @@ export function PortfolioListItem({
               href={project.live}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`Open ${project.name} live beta (opens in a new tab)`}
+              aria-label={`Open ${project.name} (opens in a new tab)`}
               className={cn(
                 "inline-flex min-h-[44px] items-center gap-1.5 font-mono text-meta text-foreground/70 underline-offset-4 hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
                 !reduceMotion && "transition-colors duration-200",
               )}
             >
-              Open live beta
+              Open it
               <span aria-hidden="true">↗</span>
             </a>
           ) : null}

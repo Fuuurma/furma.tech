@@ -107,7 +107,12 @@ test("sameAs is present only for projects with a live URL", () => {
   const withSameAs = items
     .map((entry) => (entry.item as Record<string, unknown>).name)
     .filter((_, index) => HOME_PROJECTS[index].live);
-  assert.deepEqual(withSameAs, ["Tic-Tac-Toe", "Gambit Deck"]);
+  assert.deepEqual(withSameAs, [
+    "Tic-Tac-Toe",
+    "Gambit Deck",
+    "QArt",
+    "Puta Renfe",
+  ]);
 });
 
 test("structured data contains no fabricated commercial or rating fields", () => {
@@ -161,7 +166,7 @@ test("buildProductJsonLd carries catalogue fields for every advertised product",
   }
 });
 
-test("buildProductJsonLd sameAs is present exactly for the two open betas", () => {
+test("buildProductJsonLd sameAs is present exactly for the open products", () => {
   const withSameAs: string[] = [];
   for (const project of HOME_PROJECTS) {
     const node = buildProductJsonLd(project, BASE);
@@ -172,7 +177,12 @@ test("buildProductJsonLd sameAs is present exactly for the two open betas", () =
       assert.equal(Object.hasOwn(node, "sameAs"), false, project.id);
     }
   }
-  assert.deepEqual(withSameAs, ["tic-tac-toe", "gambit-deck"]);
+  assert.deepEqual(withSameAs, [
+    "tic-tac-toe",
+    "gambit-deck",
+    "qart",
+    "putarenfe",
+  ]);
 });
 
 test("buildProductJsonLd invents no commercial, rating or version fields", () => {

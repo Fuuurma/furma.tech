@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/portfolio/qart" },
   title: "QArt — QR Studio | Furma.tech",
   description:
-    "QArt is in development: a QR code stays machine-readable while its visual treatment is generated and art-directed.",
+    "QArt's studio is open: a QR code stays machine-readable while its look is generated and art-directed.",
   openGraph: {
     title: "QArt — QR Studio",
     description:
@@ -53,7 +53,7 @@ export default function Page() {
     <PeekPage
       projectId="qart"
       line="A painting you can scan."
-      state="The codes already scan. Links you can change after printing are being built."
+      state="The studio is open. Accounts and change-after-print links are not hosted yet."
       fontClassName={spaceGroteskDisplay.variable}
     >
       <PaintScene />

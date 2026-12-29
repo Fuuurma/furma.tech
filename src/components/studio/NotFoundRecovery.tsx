@@ -32,7 +32,7 @@ export function NotFoundRecovery() {
                   <span className="flex shrink-0 items-center gap-3">
                     {suggestion.live ? (
                       <span className="plastic-label text-foreground/40">
-                        Live beta
+                        Live
                       </span>
                     ) : null}
                     <span

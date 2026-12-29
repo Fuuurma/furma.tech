@@ -34,7 +34,7 @@ test("the Renfe civic product carries its real name", () => {
 test("only products a stranger can open today carry live URLs", () => {
   assert.deepEqual(
     HOME_PROJECTS.filter((project) => project.live).map((project) => project.id),
-    ["tic-tac-toe", "gambit-deck"],
+    ["tic-tac-toe", "gambit-deck", "qart", "putarenfe"],
   );
   for (const id of ["burned", "benxer", "triail", "linkup"] as const) {
     const project = HOME_PROJECTS.find((entry) => entry.id === id);
@@ -42,4 +42,18 @@ test("only products a stranger can open today carry live URLs", () => {
     assert.equal(project.live, undefined);
     assert.equal(project.status, "In Development");
   }
+});
+
+test("open products still in development keep their status and real hosts", () => {
+  const qart = HOME_PROJECTS.find((project) => project.id === "qart");
+  const renfe = HOME_PROJECTS.find((project) => project.id === "putarenfe");
+  assert.ok(qart);
+  assert.ok(renfe);
+  assert.equal(qart.live, "https://qart.sergiformatjer1999.workers.dev");
+  assert.equal(
+    renfe.live,
+    "https://puta-renfe.sergiformatjer1999.workers.dev",
+  );
+  assert.equal(qart.status, "In Development");
+  assert.equal(renfe.status, "In Development");
 });

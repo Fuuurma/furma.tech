@@ -28,7 +28,7 @@ test("doors are rendered as siblings after the row Link, never nested inside it"
 
   assert.doesNotMatch(
     insideLink,
-    /<a\b|Try the example|Open live beta/,
+    /<a\b|Try the example|Open it/,
     "door links must not be nested inside the row <Link>",
   );
   assert.match(
@@ -39,7 +39,7 @@ test("doors are rendered as siblings after the row Link, never nested inside it"
   assert.match(
     afterLink,
     /<a\b[^>]*href=\{project\.live\}/,
-    "live beta door link must sit after </Link> inside <li>",
+    "live door link must sit after </Link> inside <li>",
   );
 });
 
@@ -71,30 +71,30 @@ test("example door binds to portfolioExampleFor(project.id) with accessible labe
   );
 });
 
-test("live beta door renders only when project.live is set with noopener noreferrer", () => {
+test("live door renders only when project.live is set with noopener noreferrer", () => {
   assert.match(
     ITEM,
     /\{project\.live\s*\?\s*\(/,
-    "live beta door must be conditionally rendered only when project.live is defined",
+    "live door must be conditionally rendered only when project.live is defined",
   );
   const liveMatch = ITEM.match(/<a\b[^>]*href=\{project\.live\}[^>]*>/);
   assert.ok(liveMatch, "must render <a href={project.live}>");
   const liveTag = liveMatch[0];
-  assert.match(liveTag, /target="_blank"/, "live beta link must open in a new tab");
+  assert.match(liveTag, /target="_blank"/, "live link must open in a new tab");
   assert.match(
     liveTag,
     /rel="noopener noreferrer"/,
-    "live beta link must declare rel=\"noopener noreferrer\"",
+    "live link must declare rel=\"noopener noreferrer\"",
   );
   assert.match(
     liveTag,
-    /aria-label=\{`Open \$\{project\.name\} live beta \(opens in a new tab\)`\}/,
-    "live beta door must carry the descriptive aria-label",
+    /aria-label=\{`Open \$\{project\.name\} \(opens in a new tab\)`\}/,
+    "live door must carry the descriptive aria-label",
   );
   assert.match(
     ITEM,
-    /Open live beta[\s\S]*?↗/,
-    "live beta door must be labeled Open live beta ↗",
+    /Open it[\s\S]*?↗/,
+    "live door must be labeled Open it ↗",
   );
 
   const liveUrls = [...HOME_PROJECTS_SRC.matchAll(/live:\s*"https:\/\/[^"]+"/g)];

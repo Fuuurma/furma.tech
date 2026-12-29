@@ -133,7 +133,7 @@ test("liveUrl is present only for projects with a live URL", () => {
 
   assert.deepEqual(
     liveProducts.map((product) => product.id).sort(),
-    ["gambit-deck", "tic-tac-toe"],
+    ["gambit-deck", "putarenfe", "qart", "tic-tac-toe"],
   );
 
   for (const product of catalogue.products) {

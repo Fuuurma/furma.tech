@@ -145,7 +145,7 @@ function ProjectActions({
             rel="noreferrer"
             className="plastic-cta"
           >
-            Play now
+            Open it
             <span aria-hidden>↗</span>
             <span className="sr-only"> (opens in a new tab)</span>
           </a>

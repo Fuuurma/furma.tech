@@ -101,6 +101,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     status: "In Development",
     href: "/portfolio/qart",
     layout: "stacked",
+    live: "https://qart.sergiformatjer1999.workers.dev",
   },
   {
     id: "bloxs",
@@ -131,6 +132,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     status: "In Development",
     href: "/portfolio/putarenfe",
     layout: "stacked",
+    live: "https://puta-renfe.sergiformatjer1999.workers.dev",
   },
 ];
 

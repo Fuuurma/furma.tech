@@ -14,10 +14,12 @@ A showcase of Furma's own products. Each has a page that is a sneak peek, not a
 full landing page: one idea, in motion, that makes them want to open the real
 thing. It says plainly when the product is not public yet, and links it when it is.
 
-- Playable betas: Tic-Tac-Toe (`tic-tac-toe`, tic-tac-toe-1ou.pages.dev) and
-  Gambit Deck (`gambit-deck`, gambit-deck.pages.dev)
-- In development: Burned (`burned`), Benxer (`benxer`), Triail (`triail`), QArt
-  (`qart`), LinkUp (`linkup`), Puta Renfe (`putarenfe`)
+- Open today: Tic-Tac-Toe (`tic-tac-toe`, tic-tac-toe-1ou.pages.dev), Gambit
+  Deck (`gambit-deck`, gambit-deck.pages.dev), QArt
+  (`qart`, qart.sergiformatjer1999.workers.dev) and Puta Renfe (`putarenfe`,
+  puta-renfe.sergiformatjer1999.workers.dev)
+- In development: Burned (`burned`), Benxer (`benxer`), Triail (`triail`),
+  LinkUp (`linkup`)
 - Prototype: Bloxs (`bloxs`)
 
 ## 3. Key journeys
@@ -25,7 +27,6 @@ thing. It says plainly when the product is not public yet, and links it when it 
 1. **Arrive.** `/` says who this is in one line and leads to the products.
 2. **Meet a product.** Play with its peek in under a minute, then open the live
    product if there is one.
-   Tic-Tac-Toe also has a full pass-and-play game on its page.
 3. **Write.** `/#contact` is a short contact form. It claims delivery only on a
    receipt, and never loses their words.
 4. **Pass it on.** Send someone the link to one product.

@@ -80,6 +80,7 @@ const EXACT_BRIEFS: Record<string, string> = {
     "QArt — In Development",
     "Furma.tech local example — scan a painting",
     "Case page: /portfolio/qart#example",
+    "Live product: https://qart.sergiformatjer1999.workers.dev",
     "Contact: /#contact",
   ].join("\n"),
   bloxs: [
@@ -98,6 +99,7 @@ const EXACT_BRIEFS: Record<string, string> = {
     "Puta Renfe — In Development",
     "Furma.tech local example — send a train",
     "Case page: /portfolio/putarenfe#example",
+    "Live product: https://puta-renfe.sergiformatjer1999.workers.dev",
     "Contact: /#contact",
   ].join("\n"),
 };
@@ -174,15 +176,23 @@ test("the live line appears only where liveUrlFor returns a URL", () => {
   const withLive = PORTFOLIO_EXAMPLES.filter(
     (example) => liveUrlOrNull(example.projectId) !== null,
   ).map((example) => example.projectId);
-  assert.deepEqual(withLive.sort(), ["gambit-deck", "tic-tac-toe"]);
+  assert.deepEqual(withLive.sort(), [
+    "gambit-deck",
+    "putarenfe",
+    "qart",
+    "tic-tac-toe",
+  ]);
   for (const example of PORTFOLIO_EXAMPLES) {
     const brief = briefFor(example.projectId);
     assert.ok(brief);
-    assert.equal(
-      brief.includes("Live product:"),
-      liveUrlOrNull(example.projectId) !== null,
-    );
-    assert.equal(brief.includes(".pages.dev"), withLive.includes(example.projectId));
+    const live = liveUrlOrNull(example.projectId);
+    assert.equal(brief.includes("Live product:"), live !== null);
+    if (live !== null) {
+      assert.ok(
+        brief.includes(live),
+        `${example.projectId} brief must carry ${live}`,
+      );
+    }
   }
 });
 

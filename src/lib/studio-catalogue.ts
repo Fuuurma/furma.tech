@@ -103,7 +103,7 @@ export function renderStudioCatalogueMarkdown(
       `- Case page: ${product.caseUrl}`,
     );
     if (product.liveUrl !== null) {
-      lines.push(`- Live beta: ${product.liveUrl}`);
+      lines.push(`- Live URL: ${product.liveUrl}`);
     }
     if (product.example !== null) {
       lines.push(
