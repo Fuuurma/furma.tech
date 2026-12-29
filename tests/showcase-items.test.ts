@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
+import { registerTestHooks } from "./harness.ts";
 import { ARCHIVED_PROJECTS, HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import {
   CURRENT_SHOWCASE,
@@ -9,17 +9,7 @@ import {
   type ShowcaseItem,
 } from "../src/lib/showcase-films.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ relative: "dot-only" });
 
 const { portfolioExampleFor } = await import("../src/lib/portfolio-examples.ts");
 const SHOWCASE_ITEMS = buildShowcaseItems(HOME_PROJECTS, portfolioExampleFor);

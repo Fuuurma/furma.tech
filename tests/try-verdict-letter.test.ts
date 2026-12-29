@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
-import { registerHooks } from "node:module";
+import { registerTestHooks } from "./harness.ts";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -12,27 +12,7 @@ import {
   transpileModule,
 } from "typescript";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@/")) {
-      return {
-        url: new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href,
-        shortCircuit: true,
-      };
-    }
-    if (
-      (specifier.startsWith("./") || specifier.startsWith("../")) &&
-      context.parentURL !== undefined &&
-      !/\.[a-zA-Z]+$/.test(specifier)
-    ) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ alias: "ts", relative: "ts" });
 
 const {
   insertVerdictIntoMessage,
