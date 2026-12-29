@@ -3,34 +3,11 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { registerHooks } from "node:module";
+import { registerTestHooks } from "./harness.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import { TRACKED_EVENTS } from "../src/lib/analytics-events.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@/")) {
-      const rest = specifier.slice(2);
-      const base = new URL(`../src/${rest}`, context.parentURL);
-      const href = base.href;
-      if (/\.[a-zA-Z]+$/.test(href)) {
-        return { url: href, shortCircuit: true };
-      }
-      const ts = `${href}.ts`;
-      return {
-        url: existsSync(fileURLToPath(ts)) ? ts : `${href}.tsx`,
-        shortCircuit: true,
-      };
-    }
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ alias: "probe-tsx", relative: "dot-only" });
 
 const { buildShowcaseItems } = await import("../src/lib/showcase-films.ts");
 const { portfolioExampleFor } = await import(

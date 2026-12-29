@@ -3,24 +3,14 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { registerHooks } from "node:module";
+import { registerTestHooks } from "./harness.ts";
 import { TRACKED_EVENTS } from "../src/lib/analytics-events.ts";
 import {
   ARCHIVED_PROJECTS,
   HOME_PROJECTS,
 } from "../src/lib/home-projects.ts";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("./") && !/\.[a-zA-Z]+$/.test(specifier)) {
-      return {
-        url: new URL(`${specifier}.ts`, context.parentURL).href,
-        shortCircuit: true,
-      };
-    }
-    return nextResolve(specifier, context);
-  },
-});
+registerTestHooks({ relative: "dot-only" });
 
 const {
   normalizeShortlist,
