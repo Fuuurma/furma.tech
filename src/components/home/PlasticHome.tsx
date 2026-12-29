@@ -224,7 +224,7 @@ function HeroSlide({
           <div className="plastic-entry-name" data-screen-reserve>
             <LetterSpacedTitle text="furma.tech" reserve={false} />
             <p className="plastic-entry-kind plastic-entry-kind--under-name">
-              Digital studio
+              Furma&apos;s own products
             </p>
           </div>
         </div>

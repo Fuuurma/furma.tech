@@ -48,7 +48,7 @@ const CARDS: readonly OgCardEntry[] = [
 const STUDIO_CARD: OgCard = {
   kind: "studio",
   label: "BOOTSTRAPPED",
-  category: "DIGITAL STUDIO",
+  category: "OWN PRODUCTS",
   title: "Build software that works.",
   subtitle: STUDIO_DESCRIPTION,
 };

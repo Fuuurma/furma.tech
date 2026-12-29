@@ -55,7 +55,7 @@ test("the default studio card resolves from an empty or unknown request", () => 
     assert.equal(card.title, STUDIO_TITLE);
     assert.equal(card.subtitle, STUDIO_DESCRIPTION);
     assert.equal(card.label, "BOOTSTRAPPED");
-    assert.equal(card.category, "DIGITAL STUDIO");
+    assert.equal(card.category, "OWN PRODUCTS");
   }
 });
 

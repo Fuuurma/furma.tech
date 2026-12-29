@@ -7,7 +7,7 @@ export default function HomeEntryFallback() {
             <div className="plastic-entry-name">
               <h1 className="plastic-hero-title">furma.tech</h1>
               <p className="plastic-entry-kind plastic-entry-kind--under-name">
-                Digital studio
+                Furma&apos;s own products
               </p>
             </div>
           </div>

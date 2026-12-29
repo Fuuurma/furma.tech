@@ -4,7 +4,7 @@
  * Zero-dependency (node:test). DESIGN.md retired the two-vertical story —
  * "industry-grade SaaS tools and the Aitlas AI ecosystem", "Two verticals:
  * B2B SaaS + Aitlas AI ecosystem", "Bootstrapped venture studio" — for a
- * digital studio building games, tools and civic tech. The first half pins
+ * showcase of Furma's own games, tools and civic tech. The first half pins
  * the shared STUDIO_* constants in src/lib/metadata.ts and their wiring
  * into every public surface; the middle pins the closing surfaces — water
  * footer, contact lede, brand page; the last pins /privacy: what a letter
@@ -14,7 +14,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import {
   STUDIO_DESCRIPTION,
   STUDIO_DESCRIPTION_SHORT,
@@ -335,4 +335,14 @@ test("the privacy notice keeps the studio's identity, address and way back", () 
   assert.match(PRIVACY_SOURCE, /href="\/#contact"/, "the contact navigation must stay");
   assert.match(PRIVACY_SOURCE, /canonical:\s*"\/privacy"/, "the canonical must stay");
   assert.match(PRIVACY_SOURCE, /title:\s*"Privacy Policy/, "the title must stay");
+});
+
+test("no source file introduces the site as a digital studio", () => {
+  const files = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.tsx?$/.test(file));
+  assert.ok(files.length > 50, "the scan must reach the site's source");
+  const offenders = files.filter((file) =>
+    /digital\s+studio/i.test(readFileSync(`src/${file}`, "utf8")),
+  );
+  assert.deepEqual(offenders, []);
 });

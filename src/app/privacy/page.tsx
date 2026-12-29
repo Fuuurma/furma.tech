@@ -84,8 +84,7 @@ export default function PrivacyPage() {
               <div>
                 <SectionHeading>1. Who we are</SectionHeading>
                 <Body>
-                  Furma.tech OÜ is a digital studio operating as an Estonian
-                  company (e-Residency). {STUDIO_WHO_WE_ARE}
+                  Furma.tech OÜ is an Estonian company (e-Residency). {STUDIO_WHO_WE_ARE}
                 </Body>
                 <p className="font-mono text-small text-foreground/65">
                   Contact:{" "}

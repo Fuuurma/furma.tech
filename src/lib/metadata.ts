@@ -10,7 +10,6 @@ export const STUDIO_FOOTER_LINE =
 export const STUDIO_WHO_WE_ARE =
   "Furma's own Products across games, tools and civic tech.";
 export const STUDIO_KEYWORDS: string[] = [
-  "digital studio",
   "games",
   "tools",
   "civic tech",
