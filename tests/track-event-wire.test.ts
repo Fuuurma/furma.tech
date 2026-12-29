@@ -17,13 +17,16 @@ function installWindow(win: Record<string, unknown>) {
   (globalThis as Record<string, unknown>).window = win;
 }
 
-function beaconWindow(blobs: Blob[], fail = false) {
+function beaconWindow(blobs: Blob[], mode: "ok" | "refuse" | "throw" = "ok") {
   return {
     navigator: {
       sendBeacon(_url: string, data: Blob) {
-        if (fail) throw new Error("beacon refused");
-        blobs.push(data);
-        return true;
+        if (mode === "throw") throw new Error("beacon refused");
+        if (mode === "ok") {
+          blobs.push(data);
+          return true;
+        }
+        return false;
       },
     },
   };
@@ -141,6 +144,72 @@ test("falls back to a keepalive credentialless fetch when sendBeacon is missing"
   );
 });
 
+test("falls back to keepalive fetch when sendBeacon refuses the event", async () => {
+  const blobs: Blob[] = [];
+  const calls: FetchCall[] = [];
+  globalThis.fetch = ((url: string, init?: RequestInit) => {
+    calls.push({ url, init: init ?? {} });
+    return Promise.resolve(new Response(null, { status: 204 }));
+  }) as typeof fetch;
+  installWindow(beaconWindow(blobs, "refuse"));
+  const trackEvent = await loadTrackEvent();
+
+  trackEvent("try_link_copy", { product: "pond" });
+
+  assert.deepEqual(blobs, []);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "/api/events");
+  assert.equal(calls[0].init.method, "POST");
+  assert.deepEqual(calls[0].init.headers, { "content-type": "application/json" });
+  assert.equal(calls[0].init.keepalive, true);
+  assert.equal(calls[0].init.credentials, "omit");
+  assert.equal(
+    calls[0].init.body,
+    '{"name":"try_link_copy","data":{"product":"pond"}}',
+  );
+});
+
+test("falls back to keepalive fetch when sendBeacon throws", async () => {
+  const blobs: Blob[] = [];
+  const calls: FetchCall[] = [];
+  globalThis.fetch = ((url: string, init?: RequestInit) => {
+    calls.push({ url, init: init ?? {} });
+    return Promise.resolve(new Response(null, { status: 204 }));
+  }) as typeof fetch;
+  installWindow(beaconWindow(blobs, "throw"));
+  const trackEvent = await loadTrackEvent();
+
+  trackEvent("try_link_copy", { product: "pond" });
+
+  assert.deepEqual(blobs, []);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "/api/events");
+  assert.equal(calls[0].init.method, "POST");
+  assert.deepEqual(calls[0].init.headers, { "content-type": "application/json" });
+  assert.equal(calls[0].init.keepalive, true);
+  assert.equal(calls[0].init.credentials, "omit");
+  assert.equal(
+    calls[0].init.body,
+    '{"name":"try_link_copy","data":{"product":"pond"}}',
+  );
+});
+
+test("does not fetch when sendBeacon accepts the event", async () => {
+  const blobs: Blob[] = [];
+  const calls: FetchCall[] = [];
+  globalThis.fetch = ((url: string, init?: RequestInit) => {
+    calls.push({ url, init: init ?? {} });
+    return Promise.resolve(new Response(null, { status: 204 }));
+  }) as typeof fetch;
+  installWindow(beaconWindow(blobs));
+  const trackEvent = await loadTrackEvent();
+
+  trackEvent("try_link_copy", { product: "pond" });
+
+  assert.equal(blobs.length, 1);
+  assert.deepEqual(calls, []);
+});
+
 test("drops uncatalogued event names without touching the network", async () => {
   const blobs: Blob[] = [];
   const calls: FetchCall[] = [];
@@ -206,7 +275,7 @@ test("does nothing on the server and never throws", async () => {
 });
 
 test("never throws when the transport fails", async () => {
-  installWindow(beaconWindow([], true));
+  installWindow(beaconWindow([], "throw"));
   const trackEvent = await loadTrackEvent();
   assert.doesNotThrow(() => trackEvent("try_link_copy", { product: "pond" }));
 

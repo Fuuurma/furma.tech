@@ -46,6 +46,18 @@ function normalizeData(
   return out;
 }
 
+function sendBeaconQueued(body: string): boolean {
+  const nav = window.navigator as
+    | { sendBeacon?: (url: string, data: Blob) => boolean }
+    | undefined;
+  if (!nav || typeof nav.sendBeacon !== "function") return false;
+  try {
+    return nav.sendBeacon(EVENT_ENDPOINT, new Blob([body], { type: "application/json" }));
+  } catch {
+    return false;
+  }
+}
+
 export function trackEvent(eventName: string, data?: Record<string, unknown>) {
   try {
     if (typeof window === "undefined") return;
@@ -55,11 +67,7 @@ export function trackEvent(eventName: string, data?: Record<string, unknown>) {
       normalized === undefined
         ? JSON.stringify({ name: eventName })
         : JSON.stringify({ name: eventName, data: normalized });
-    const nav = window.navigator as { sendBeacon?: (url: string, data: Blob) => boolean } | undefined;
-    if (nav && typeof nav.sendBeacon === "function") {
-      nav.sendBeacon(EVENT_ENDPOINT, new Blob([body], { type: "application/json" }));
-      return;
-    }
+    if (sendBeaconQueued(body)) return;
     void fetch(EVENT_ENDPOINT, {
       method: "POST",
       headers: { "content-type": "application/json" },
