@@ -19,6 +19,7 @@ export const TRACKED_EVENTS: Record<string, readonly string[]> = {
   home_entry_action: ["action"],
   home_product_open: ["product"],
   peek_link_copy: ["product"],
+  peek_open: ["product"],
   pond_calendar_download: ["product", "notes"],
   pond_import_calendar_download: ["product"],
   pond_import_note_download: ["product"],
