@@ -79,6 +79,12 @@ function isFiniteNumber(value: unknown): value is number {
 }
 
 const KNOWN_PRODUCTS = new Set(ALL_PROJECTS.map((project) => project.id));
+const ADVERTISED_PRODUCTS = new Set(HOME_PROJECTS.map((project) => project.id));
+const ADVERTISED_PRODUCT_EVENTS = new Set([
+  "home_product_open",
+  "peek_link_copy",
+  "peek_open",
+]);
 const KNOWN_INTERESTS = new Set([
   ...HOME_PROJECTS.map((project) => project.id),
   "all",
@@ -183,6 +189,12 @@ export function parseAnalyticsEventBody(text: string): AnalyticsEventParse {
       if (!allowedKeys.includes(key)) return { ok: false };
       if (!isAllowedFieldValue(key, entry)) return { ok: false };
       data[key] = entry;
+    }
+  }
+  if (ADVERTISED_PRODUCT_EVENTS.has(name)) {
+    const product = data?.product;
+    if (typeof product !== "string" || !ADVERTISED_PRODUCTS.has(product)) {
+      return { ok: false };
     }
   }
   return data === undefined ? { ok: true, event: { name } } : { ok: true, event: { name, data } };

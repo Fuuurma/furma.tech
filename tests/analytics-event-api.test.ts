@@ -7,7 +7,7 @@ import {
   parseAnalyticsEventBody,
 } from "../src/lib/analytics-events.ts";
 import { POST } from "../src/app/api/events/route.ts";
-import { ALL_PROJECTS, HOME_PROJECTS } from "../src/lib/home-projects.ts";
+import { ALL_PROJECTS, ARCHIVED_PROJECTS, HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import { __resetRateLimiterForTests } from "../src/lib/rate-limit.ts";
 
 const CF_CONTEXT = Symbol.for("__cloudflare-context__");
@@ -303,6 +303,39 @@ test("parseAnalyticsEventBody accepts every catalogue product and rejects non-ca
     '{"name":"try_link_copy","data":{"product":42}}',
   ]) {
     assert.deepEqual(parseAnalyticsEventBody(body), { ok: false }, body);
+  }
+});
+
+test("peek and home open events require an advertised product", () => {
+  const names = ["peek_open", "peek_link_copy", "home_product_open"];
+  for (const name of names) {
+    for (const project of HOME_PROJECTS) {
+      assert.deepEqual(
+        parseAnalyticsEventBody(JSON.stringify({ name, data: { product: project.id } })),
+        { ok: true, event: { name, data: { product: project.id } } },
+        `${name} accepts ${project.id}`,
+      );
+    }
+    for (const project of ARCHIVED_PROJECTS) {
+      assert.deepEqual(
+        parseAnalyticsEventBody(JSON.stringify({ name, data: { product: project.id } })),
+        { ok: false },
+        `${name} refuses archived ${project.id}`,
+      );
+    }
+    const refused = [
+      JSON.stringify({ name }),
+      JSON.stringify({ name, data: {} }),
+      JSON.stringify({ name, data: { product: "invented-product" } }),
+      JSON.stringify({ name, data: { product: 42 } }),
+      JSON.stringify({ name, data: { product: null } }),
+      JSON.stringify({ name, data: { product: true } }),
+      JSON.stringify({ name, data: { product: "restauManager" } }),
+      JSON.stringify({ name, data: { product: "tic-tac-toe", extra: 1 } }),
+    ];
+    for (const body of refused) {
+      assert.deepEqual(parseAnalyticsEventBody(body), { ok: false }, `${name} refuses ${body}`);
+    }
   }
 });
 
