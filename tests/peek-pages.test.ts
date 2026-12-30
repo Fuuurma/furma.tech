@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { BOARDS } from "../src/components/peek/benxer-boards.ts";
+import { TRACKED_EVENTS } from "../src/lib/analytics-events.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
 import {
@@ -440,4 +441,32 @@ test("peek door offers a quiet copy-link control after the state line", () => {
   const minHeight = copyRule[1].match(/min-height:\s*(\d+)px/);
   assert.ok(minHeight, "peek-copy__button sets min-height");
   assert.ok(Number(minHeight[1]) >= 44, "peek-copy__button min-height >= 44px");
+});
+
+test("an advertised peek records one peek_open naming its product", () => {
+  assert.deepEqual(TRACKED_EVENTS["peek_open"], ["product"]);
+  assert.deepEqual(TRACKED_EVENTS["peek_link_copy"], ["product"]);
+
+  const tracker = read("src/components/peek/PeekOpenTracker.tsx");
+  assert.match(tracker, /["']use client["']/);
+  assert.match(tracker, /export function PeekOpenTracker/);
+  assert.match(tracker, /useRef/);
+  assert.match(tracker, /useEffect/);
+  assert.match(
+    tracker,
+    /trackEvent\(\s*["']peek_open["']\s*,\s*\{\s*product:\s*projectId\s*\}\s*\)/,
+  );
+  assert.equal(
+    tracker.match(/trackEvent\(\s*["']peek_open["']/g)?.length,
+    1,
+    "peek_open fires from exactly one call site",
+  );
+  assert.match(tracker, /return null;/);
+
+  assert.match(
+    shell,
+    /import\s*\{\s*PeekOpenTracker\s*\}\s*from\s*["']@\/components\/peek\/PeekOpenTracker["']/,
+  );
+  assert.match(shell, /<PeekOpenTracker\s+projectId=\{project\.id\}\s*\/>/);
+  assert.doesNotMatch(shell, /["']use client["']/);
 });
