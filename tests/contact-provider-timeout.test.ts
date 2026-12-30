@@ -70,7 +70,7 @@ test("CONTACT_PROVIDER_TIMEOUT_MS is the documented 8 second deadline", () => {
 });
 
 test(
-  "a request that never answers ends as provider-timeout on one bounded exchange",
+  "a request that never answers ends as provider-timeout after one bounded retry",
   { timeout: RED_TIMEOUT_MS },
   async () => {
     const stub = stubFetch((init) => neverSettlesUntilAbort(init));
@@ -83,8 +83,10 @@ test(
       assert.equal(result.ok, false);
       assert.equal(result.message, "provider-timeout");
       assert.equal(result.reference, undefined);
-      assert.equal(stub.calls.length, 1);
+      assert.equal(stub.calls.length, 2);
       assert.ok(stub.calls[0]?.signal instanceof AbortSignal);
+      assert.ok(stub.calls[1]?.signal instanceof AbortSignal);
+      assert.notEqual(stub.calls[0]?.signal, stub.calls[1]?.signal);
     } finally {
       stub.restore();
     }
@@ -112,7 +114,7 @@ test(
       assert.equal(result.ok, false);
       assert.equal(result.message, "provider-timeout");
       assert.equal(result.reference, undefined);
-      assert.equal(stub.calls.length, 1);
+      assert.equal(stub.calls.length, 2);
     } finally {
       stub.restore();
     }
@@ -141,7 +143,7 @@ test("a fast acknowledged response still succeeds with the provider reference", 
   }
 });
 
-test("an ordinary network failure stays provider-unreachable, never provider-timeout", async () => {
+test("an ordinary network failure stays provider-unreachable after the retry, never provider-timeout", async () => {
   const stub = stubFetch(() => Promise.reject(new TypeError("socket hangup")));
   try {
     const result = await submitToProvider(
@@ -152,7 +154,7 @@ test("an ordinary network failure stays provider-unreachable, never provider-tim
     assert.equal(result.ok, false);
     assert.equal(result.message, "provider-unreachable: TypeError");
     assert.equal(result.reference, undefined);
-    assert.equal(stub.calls.length, 1);
+    assert.equal(stub.calls.length, 2);
   } finally {
     stub.restore();
   }

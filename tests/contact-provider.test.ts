@@ -47,7 +47,13 @@ const jsonResponse = (body: unknown) =>
 
 interface StubbedRequest {
   url: unknown;
-  init?: { method?: string; redirect?: string; headers?: Record<string, string>; body?: unknown };
+  init?: {
+    method?: string;
+    redirect?: string;
+    headers?: Record<string, string>;
+    body?: unknown;
+    signal?: AbortSignal;
+  };
 }
 
 function stubFetch(
@@ -132,13 +138,76 @@ test("submitToProvider: provider HTTP failure is non-success without a fabricate
   }
 });
 
-test("submitToProvider: provider unreachable is non-success without a fabricated id", async () => {
-  const stub = stubFetch(() => Promise.reject(new TypeError("socket hangup")));
+test("submitToProvider: provider unreachable is non-success without a fabricated id after the retry", async () => {
+  let attempts = 0;
+  const stub = stubFetch(() => {
+    attempts += 1;
+    if (attempts <= 2) return Promise.reject(new TypeError("socket hangup"));
+    return jsonResponse({ acknowledged: true, reference: "rec_must_not_send" });
+  });
   try {
     const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
     assert.equal(result.ok, false);
     assert.equal(result.reference, undefined);
     assert.equal(result.message, "provider-unreachable: TypeError");
+    assert.equal(stub.calls.length, 2);
+  } finally {
+    stub.restore();
+  }
+});
+
+test("submitToProvider: retries an unreachable provider once with the same idempotency key and accepts a duplicate acknowledgment", async () => {
+  let attempts = 0;
+  const stub = stubFetch(() => {
+    attempts += 1;
+    if (attempts === 1) return Promise.reject(new TypeError("socket hangup"));
+    return jsonResponse({
+      acknowledged: true,
+      reference: "rec_retry",
+      duplicate: true,
+    });
+  });
+  try {
+    const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
+    assert.deepEqual(result, {
+      ok: true,
+      reference: "rec_retry",
+      duplicate: true,
+    });
+  } finally {
+    stub.restore();
+  }
+
+  assert.equal(stub.calls.length, 2);
+  const keys = stub.calls.map(
+    (call) => call.init?.headers?.["idempotency-key"],
+  );
+  assert.equal(typeof keys[0], "string");
+  assert.equal(keys[1], keys[0]);
+  const bodyKeys = stub.calls.map(
+    (call) =>
+      (JSON.parse(String(call.init?.body)) as Record<string, unknown>)
+        .idempotencyKey,
+  );
+  assert.equal(bodyKeys[0], keys[0]);
+  assert.equal(bodyKeys[1], keys[0]);
+  assert.ok(stub.calls[0].init?.signal instanceof AbortSignal);
+  assert.ok(stub.calls[1].init?.signal instanceof AbortSignal);
+  assert.notEqual(stub.calls[0].init?.signal, stub.calls[1].init?.signal);
+});
+
+test("submitToProvider: acknowledgment-missing is final even when a retry would succeed", async () => {
+  let attempts = 0;
+  const stub = stubFetch(() => {
+    attempts += 1;
+    if (attempts === 1) return jsonResponse({ status: "received" });
+    return jsonResponse({ acknowledged: true, reference: "rec_not_retried" });
+  });
+  try {
+    const result = await submitToProvider(CONTACT_SUBMISSION, CONFIGURED_RESOLUTION);
+    assert.equal(result.ok, false);
+    assert.equal(result.message, "provider-acknowledgment-missing");
+    assert.equal(result.reference, undefined);
     assert.equal(stub.calls.length, 1);
   } finally {
     stub.restore();
@@ -378,6 +447,7 @@ test("submitToProvider: 2xx with oversized content-length is not durable success
     assert.equal(result.ok, false);
     assert.equal(result.message, "provider-acknowledgment-missing");
     assert.equal(result.reference, undefined);
+    assert.equal(stub.calls.length, 1);
   } finally {
     stub.restore();
   }
@@ -415,6 +485,7 @@ test("submitToProvider: 2xx streamed body over the byte limit without content-le
     assert.equal(result.ok, false);
     assert.equal(result.message, "provider-acknowledgment-missing");
     assert.equal(result.reference, undefined);
+    assert.equal(stub.calls.length, 1);
   } finally {
     stub.restore();
   }

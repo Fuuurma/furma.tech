@@ -10,15 +10,16 @@
  *
  * Configuration is read at call time so operators can enable a provider via env
  * without code changes, and so tests can inject a fake environment:
- *
  *   CONTACT_PROVIDER_URL    HTTPS endpoint that durably records the submission.
  *   CONTACT_PROVIDER_TOKEN  Optional bearer token sent to the endpoint.
- *
  * No provider is invented here. When the URL is absent or invalid the boundary
  * reports "not-configured" and the caller must treat that as a non-success.
+ * A timeout or unreachable outcome is retried once with the same idempotency
+ * key; every answered outcome is final. Each attempt gets its own timeout
+ * budget — CONTACT_PROVIDER_TIMEOUT_MS by default — so one submission waits
+ * through at most two full timeout budgets.
  *
  * ## Persistence-acknowledgment contract
- *
  * The provider MUST durably record the submission AND respond with a 2xx
  * body that matches the acknowledgment schema. The boundary treats any 2xx
  * response without that contract acknowledgment as "not recorded" and returns
@@ -28,7 +29,6 @@
  *
  * Acknowledged response shape (any one of these is sufficient, plus an
  * optional reference / id / real-boolean "duplicate" flag):
- *
  *   { "acknowledged": true }                                // canonical
  *   { "acknowledged": true, "reference": "<provider-id>" }  // canonical + id
  *   { "ok": true, "reference": "<provider-id>" }            // legacy alias
@@ -112,7 +112,43 @@ export async function submitToProvider(
     return { ok: false, message: "not-configured" };
   }
 
+  const configuredResolution: ProviderResolution & { url: string } = {
+    ...resolution,
+    url: resolution.url,
+  };
   const idempotencyKey = contactIdempotencyKey(submission);
+  const firstAttempt = await submitProviderAttempt(
+    submission,
+    configuredResolution,
+    idempotencyKey,
+    timeoutMs,
+  );
+  if (!isRetryableProviderOutcome(firstAttempt)) {
+    return firstAttempt;
+  }
+  return submitProviderAttempt(
+    submission,
+    configuredResolution,
+    idempotencyKey,
+    timeoutMs,
+  );
+}
+
+function isRetryableProviderOutcome(result: SubmissionResult): boolean {
+  const message = result.message;
+  return (
+    message === "provider-timeout" ||
+    message === "provider-unreachable" ||
+    message?.startsWith("provider-unreachable:") === true
+  );
+}
+
+async function submitProviderAttempt(
+  submission: ContactSubmission,
+  resolution: ProviderResolution & { url: string },
+  idempotencyKey: string,
+  timeoutMs: number,
+): Promise<SubmissionResult> {
   const signal = AbortSignal.timeout(
     Number.isFinite(timeoutMs)
       ? Math.max(0, timeoutMs)
