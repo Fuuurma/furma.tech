@@ -441,3 +441,33 @@ test("peek door offers a quiet copy-link control after the state line", () => {
   assert.ok(minHeight, "peek-copy__button sets min-height");
   assert.ok(Number(minHeight[1]) >= 44, "peek-copy__button min-height >= 44px");
 });
+
+test("each advertised peek records one peek_open naming its product", () => {
+  const analytics = read("src/lib/analytics-events.ts");
+  assert.match(analytics, /peek_open:\s*\[\s*["']product["']\s*\]/);
+  assert.match(analytics, /peek_link_copy:\s*\[\s*["']product["']\s*\]/);
+
+  assert.match(
+    shell,
+    /import\s*\{\s*PeekOpen\s*\}\s*from\s*["']@\/components\/peek\/PeekOpen["']/,
+  );
+  assert.match(shell, /<PeekOpen\s+projectId=\{project\.id\}\s*\/>/);
+  assert.doesNotMatch(shell, /["']use client["']/);
+
+  const tracker = read("src/components/peek/PeekOpen.tsx");
+  assert.match(tracker, /["']use client["']/);
+  assert.match(tracker, /export function PeekOpen/);
+  assert.match(tracker, /useRef/);
+  assert.match(tracker, /useEffect/);
+  const effectAt = tracker.indexOf("useEffect(");
+  const trackAt = tracker.indexOf('trackEvent("peek_open"');
+  assert.ok(effectAt !== -1, "peek_open fires inside an effect");
+  assert.ok(trackAt > effectAt, "peek_open fires inside an effect");
+  const guardRegion = tracker.slice(effectAt, trackAt);
+  assert.match(guardRegion, /if \([\s\S]*?\) return;/);
+  assert.match(
+    tracker,
+    /trackEvent\(\s*["']peek_open["']\s*,\s*\{\s*product:\s*projectId\s*\}\s*\)/,
+  );
+  assert.match(tracker, /return null/);
+});

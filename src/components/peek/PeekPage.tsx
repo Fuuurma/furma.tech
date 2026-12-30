@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { PeekCopyLink } from "@/components/peek/PeekCopyLink";
+import { PeekOpen } from "@/components/peek/PeekOpen";
 import { PeekScreen } from "@/components/peek/PeekScreen";
 import { HOME_PROJECTS } from "@/lib/home-projects";
 import { resolvePeekShareUrl } from "@/lib/peek-link";
@@ -45,6 +46,7 @@ export async function PeekPage({
 
   return (
     <div className={cn("peek", `peek--${project.id}`, fontClassName)}>
+      <PeekOpen projectId={project.id} />
       {origin !== null ? (
         <script
           type="application/ld+json"
