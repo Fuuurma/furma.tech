@@ -269,6 +269,11 @@ const CALL_SITE_PAYLOADS = [
     name: "peek_link_copy",
     data: { product: "tic-tac-toe" },
   },
+  {
+    callSite: "src/components/peek/PeekOpenTracker.tsx:16",
+    name: "peek_open",
+    data: { product: "tic-tac-toe" },
+  },
 ] as const;
 
 test("every tracked event's real call-site payload parses ok", () => {
