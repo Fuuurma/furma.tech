@@ -18,6 +18,7 @@ export const TRACKED_EVENTS: Record<string, readonly string[]> = {
   gambit_rulesheet_download: ["product"],
   home_entry_action: ["action"],
   peek_link_copy: ["product"],
+  peek_open: ["product"],
   pond_calendar_download: ["product", "notes"],
   pond_import_calendar_download: ["product"],
   pond_import_note_download: ["product"],
