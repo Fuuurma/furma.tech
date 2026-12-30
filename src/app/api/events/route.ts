@@ -28,17 +28,29 @@ function isEventDataset(value: unknown): value is EventDataset {
   );
 }
 
-async function resolveEventDataset(): Promise<EventDataset | null> {
+type EventDatasetResolution =
+  | { kind: "outside-worker" }
+  | { kind: "missing" }
+  | { kind: "bound"; dataset: EventDataset };
+
+async function resolveEventDataset(): Promise<EventDatasetResolution> {
+  let env: unknown;
   try {
     const context = await getCloudflareContext({ async: true });
-    const env: unknown = context.env;
+    env = context.env;
+  } catch {
+    return { kind: "outside-worker" };
+  }
+  try {
     const candidate =
       typeof env === "object" && env !== null
         ? (env as Record<string, unknown>)[EVENT_DATASET]
         : undefined;
-    return isEventDataset(candidate) ? candidate : null;
+    return isEventDataset(candidate)
+      ? { kind: "bound", dataset: candidate }
+      : { kind: "missing" };
   } catch {
-    return null;
+    return { kind: "missing" };
   }
 }
 
@@ -58,6 +70,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!isJsonContentType(request.headers)) return empty(415);
 
   const caller = resolveCallerOrigin(request.headers);
+  const datasetPromise = resolveEventDataset();
   const gate = await checkWorkerRateLimitBindings([
     { name: EVENT_RATE_LIMITER, key: `events:caller:${caller}` },
   ]);
@@ -91,10 +104,11 @@ export async function POST(request: Request): Promise<Response> {
   const parsed = parseAnalyticsEventBody(text);
   if (!parsed.ok) return empty(400);
 
-  const dataset = await resolveEventDataset();
-  if (dataset !== null) {
+  const resolution = await datasetPromise;
+  if (resolution.kind === "missing") return empty(502);
+  if (resolution.kind === "bound") {
     try {
-      dataset.writeDataPoint(analyticsDataPoint(parsed.event));
+      resolution.dataset.writeDataPoint(analyticsDataPoint(parsed.event));
     } catch {
       return empty(502);
     }

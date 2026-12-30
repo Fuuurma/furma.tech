@@ -586,11 +586,24 @@ test("POST /api/events fails closed when the limiter binding is missing inside t
   assert.deepEqual(points, []);
 });
 
-test("POST /api/events returns 204 without a write when the dataset binding is missing", async () => {
+test("POST /api/events returns 502 without a write when the dataset binding is missing inside the Worker", async () => {
   const keys: string[] = [];
   installWorkerEnv({ PUBLIC_EVENT_RATE_LIMITER: recordingLimiter(keys) });
   const response = await POST(eventRequest('{"name":"home_entry_action"}'));
-  assert.equal(response.status, 204);
+  assert.equal(response.status, 502);
+  assert.equal(await response.text(), "");
+  assert.deepEqual(keys, ["events:caller:anonymous"]);
+});
+
+test("POST /api/events returns 502 without a write when the dataset binding is unusable inside the Worker", async () => {
+  const keys: string[] = [];
+  installWorkerEnv({
+    PUBLIC_EVENT_RATE_LIMITER: recordingLimiter(keys),
+    FURMA_EVENTS: { writeDataPoint: 42 },
+  });
+  const response = await POST(eventRequest('{"name":"home_entry_action"}'));
+  assert.equal(response.status, 502);
+  assert.equal(await response.text(), "");
   assert.deepEqual(keys, ["events:caller:anonymous"]);
 });
 
