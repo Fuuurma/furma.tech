@@ -1617,12 +1617,16 @@ export default function PlasticHome() {
                 {section.type === "portfolio-index" && (
                   <PortfolioIndexSlide
                     isActive={isActive}
-                    onOpenProject={(projectIndex) =>
+                    onOpenProject={(projectIndex) => {
+                      const product = HOME_PROJECTS[projectIndex]?.id;
+                      if (product) {
+                        trackEvent("home_product_open", { product });
+                      }
                       navigate(FIRST_PROJECT_SECTION + projectIndex, {
                         force: true,
                         focus: true,
-                      })
-                    }
+                      });
+                    }}
                   />
                 )}
                 {section.type === "project" &&

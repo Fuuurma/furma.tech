@@ -533,8 +533,9 @@ test("the handoff adds no delivery, persistence, analytics or autocomplete", () 
       "contact_letter_seeded",
       "home_entry_action",
       "home_entry_action",
+      "home_product_open",
     ],
-    "the letter may report only its two contact events and the entry actions",
+    "the letter may report only its two contact events, the entry actions and the product opens",
   );
   assert.doesNotMatch(examples, /trackEvent/);
   assert.doesNotMatch(home, /fetch\(|requestSubmit|\.submit\(/);

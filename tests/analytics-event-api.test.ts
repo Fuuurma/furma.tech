@@ -145,6 +145,11 @@ const CALL_SITE_PAYLOADS = [
     data: { action: "contact" },
   },
   {
+    callSite: "src/components/home/PlasticHome.tsx:1623",
+    name: "home_product_open",
+    data: { product: "tic-tac-toe" },
+  },
+  {
     callSite: "src/components/portfolio/GambitOwnPosition.tsx:327",
     name: "gambit_own_position_move",
     data: { card: "knight-move" },

@@ -158,6 +158,20 @@ test("the home entry buttons emit home_entry_action with the closed action set",
   assert.deepEqual(TRACKED_EVENTS["home_entry_action"], ["action"]);
 });
 
+test("the home index emits home_product_open with the opened product", () => {
+  const source = readFileSync(
+    join(SRC_DIR, "components", "home", "PlasticHome.tsx"),
+    "utf8",
+  );
+  const fired: string[][] = [];
+  for (const match of source.matchAll(EVENT_PATTERN)) {
+    if (match[2] !== "home_product_open") continue;
+    fired.push(payloadKeys(source, match.index + match[0].length));
+  }
+  assert.deepEqual(fired, [["product"]]);
+  assert.deepEqual(TRACKED_EVENTS["home_product_open"], ["product"]);
+});
+
 test("every tracked data key resolves to exactly one analytics field slot", () => {
   const slotCounts = new Map<string, number>();
   for (const { field } of ANALYTICS_FIELD_SLOTS) {

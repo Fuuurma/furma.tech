@@ -178,6 +178,7 @@ test("no event carries the letter's text, address or provider receipt", () => {
       "contact_letter_seeded",
       "home_entry_action",
       "home_entry_action",
+      "home_product_open",
     ],
   );
   for (const call of calls) {

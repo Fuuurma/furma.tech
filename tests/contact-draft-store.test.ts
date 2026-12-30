@@ -329,5 +329,6 @@ test("no new analytics event is added for the draft", () => {
     "contact_letter_seeded",
     "home_entry_action",
     "home_entry_action",
+    "home_product_open",
   ]);
 });

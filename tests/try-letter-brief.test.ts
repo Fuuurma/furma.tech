@@ -404,8 +404,9 @@ test("the letter wires insert, clear, editable text and clear copy without stora
       "contact_letter_seeded",
       "home_entry_action",
       "home_entry_action",
+      "home_product_open",
     ],
-    "the letter may report only its two contact events and the entry actions",
+    "the letter may report only its two contact events, the entry actions and the product opens",
   );
   assert.match(homeSource, /contactDraftMailto\(draft\)/);
   assert.match(homeSource, /<ContactCopyActions/);
