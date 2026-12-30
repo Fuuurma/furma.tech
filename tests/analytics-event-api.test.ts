@@ -565,6 +565,32 @@ test("POST /api/events throttles rotating outside-Worker callers through one sha
   assert.equal(await anonymous.text(), "");
 });
 
+test("POST /api/events sends Retry-After in whole seconds until the shared bucket frees", async (t) => {
+  removeWorkerEnv();
+  const start = Date.UTC(2026, 11, 30);
+  let now = start;
+  t.mock.method(Date, "now", () => now);
+  const body = '{"name":"home_entry_action"}';
+  for (let i = 0; i < 30; i += 1) {
+    const response = await POST(eventRequest(body));
+    assert.equal(response.status, 204, `event ${i + 1}`);
+  }
+  const clockReadings: Array<[offsetMs: number, retryAfter: string, when: string]> =
+    [
+      [0, "60", "the window has just filled"],
+      [39_500, "21", "part of the window has elapsed and the remainder rounds up"],
+      [59_999, "1", "the window is about to free"],
+      [-10_000, "60", "the clock stepped back below the first hit"],
+    ];
+  for (const [offsetMs, retryAfter, when] of clockReadings) {
+    now = start + offsetMs;
+    const response = await POST(eventRequest(body));
+    assert.equal(response.status, 429, when);
+    assert.equal(await response.text(), "", when);
+    assert.equal(response.headers.get("retry-after"), retryAfter, when);
+  }
+});
+
 test("POST /api/events returns 429 and writes nothing for a denied caller", async () => {
   const keys: string[] = [];
   const points: unknown[] = [];
@@ -574,6 +600,7 @@ test("POST /api/events returns 429 and writes nothing for a denied caller", asyn
   );
   assert.equal(response.status, 429);
   assert.equal(await response.text(), "");
+  assert.equal(response.headers.get("retry-after"), null);
   assert.deepEqual(keys, ["events:caller:198.51.100.9"]);
   assert.deepEqual(points, []);
 });

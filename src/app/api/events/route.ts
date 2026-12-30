@@ -14,6 +14,7 @@ const EVENT_RATE_LIMITER = "PUBLIC_EVENT_RATE_LIMITER";
 const EVENT_DATASET = "FURMA_EVENTS";
 const EVENT_RATE_LIMIT = 30;
 const EVENT_RATE_WINDOW_MS = 60_000;
+const EVENT_RATE_WINDOW_SECONDS = EVENT_RATE_WINDOW_MS / 1000;
 const FALLBACK_CALLER_KEY = "events:caller:anonymous";
 
 interface EventDataset {
@@ -58,6 +59,17 @@ function empty(status: number): Response {
   return new Response(null, { status });
 }
 
+function throttled(resetAt: number, now: number): Response {
+  const seconds = Math.min(
+    Math.max(1, Math.ceil((resetAt - now) / 1000)),
+    EVENT_RATE_WINDOW_SECONDS,
+  );
+  return new Response(null, {
+    status: 429,
+    headers: { "Retry-After": String(seconds) },
+  });
+}
+
 function isJsonContentType(headers: Headers): boolean {
   const raw = headers.get("content-type");
   if (raw === null) return false;
@@ -74,17 +86,21 @@ export async function POST(request: Request): Promise<Response> {
   const gate = await checkWorkerRateLimitBindings([
     { name: EVENT_RATE_LIMITER, key: `events:caller:${caller}` },
   ]);
-  const rateLimited =
-    gate === "denied" ||
-    (gate === "fallback" &&
-      !checkScopedRateLimit([
+  if (gate === "denied") return empty(429);
+  if (gate === "fallback") {
+    const now = Date.now();
+    const fallback = checkScopedRateLimit(
+      [
         {
           key: FALLBACK_CALLER_KEY,
           limit: EVENT_RATE_LIMIT,
           windowMs: EVENT_RATE_WINDOW_MS,
         },
-      ]).allowed);
-  if (rateLimited) return empty(429);
+      ],
+      now,
+    );
+    if (!fallback.allowed) return throttled(fallback.resetAt, now);
+  }
 
   const declared = Number(request.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > ANALYTICS_EVENT_BODY_LIMIT) {
