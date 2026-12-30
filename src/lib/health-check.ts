@@ -28,3 +28,16 @@ export function buildHealthPayload(
     catalogueIssues,
   };
 }
+
+export interface HealthResponse {
+  status: 200 | 503;
+  body: HealthPayload;
+}
+
+export function buildHealthResponse(
+  projects: readonly HomeProject[] = HOME_PROJECTS,
+  env: NodeJS.ProcessEnv = process.env,
+): HealthResponse {
+  const body = buildHealthPayload(env, projects);
+  return { status: body.status === "ok" ? 200 : 503, body };
+}

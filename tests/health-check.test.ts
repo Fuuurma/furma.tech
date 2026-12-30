@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
-import { buildHealthPayload } from "../src/lib/health-check.ts";
+import { buildHealthPayload, buildHealthResponse } from "../src/lib/health-check.ts";
 import { GET } from "../src/app/api/health/route.ts";
 
 test("buildHealthPayload: contactProviderConfigured is false when env is unset", () => {
@@ -64,6 +64,26 @@ test("buildHealthPayload: reports degraded status when catalogue has issues", ()
   assert.equal(payload.ok, true);
   assert.equal(payload.liveProductCount, broken.filter((project) => project.live !== undefined).length);
   assert.equal(payload.advertisedProductCount, broken.length);
+});
+
+test("buildHealthResponse: maps the shipped catalogue to status 200", () => {
+  const response = buildHealthResponse(HOME_PROJECTS, {});
+  assert.equal(response.status, 200);
+  assert.equal(response.body.status, "ok");
+  assert.equal(response.body.catalogueIssues, 0);
+});
+
+test("buildHealthResponse: maps a degraded catalogue to status 503", () => {
+  const broken = HOME_PROJECTS.map((project) =>
+    project.id === "qart"
+      ? { ...project, live: "http://qart.example.com" }
+      : project,
+  );
+  const response = buildHealthResponse(broken, {});
+  assert.equal(response.status, 503);
+  assert.equal(response.body.status, "degraded");
+  assert.equal(response.body.catalogueIssues, 1);
+  assert.equal(response.body.ok, true);
 });
 
 test("GET /api/health returns 200 with no-store and health payload", async () => {

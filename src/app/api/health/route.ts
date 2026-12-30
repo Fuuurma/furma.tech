@@ -1,8 +1,9 @@
-import { buildHealthPayload } from "../../../lib/health-check.ts";
+import { buildHealthResponse } from "../../../lib/health-check.ts";
 
 export function GET() {
-  return Response.json(buildHealthPayload(), {
-    status: 200,
+  const { status, body } = buildHealthResponse();
+  return Response.json(body, {
+    status,
     headers: { "Cache-Control": "no-store" },
   });
 }
