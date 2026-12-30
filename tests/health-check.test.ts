@@ -1,8 +1,22 @@
-import { test } from "node:test";
+import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import { buildHealthPayload, buildHealthResponse } from "../src/lib/health-check.ts";
 import { GET } from "../src/app/api/health/route.ts";
+
+const CF_CONTEXT = Symbol.for("__cloudflare-context__");
+
+function installWorkerEnv(env: Record<string, unknown>): void {
+  (globalThis as unknown as Record<symbol, unknown>)[CF_CONTEXT] = {
+    env,
+    cf: undefined,
+    ctx: {},
+  };
+}
+
+afterEach(() => {
+  delete (globalThis as unknown as Record<symbol, unknown>)[CF_CONTEXT];
+});
 
 test("buildHealthPayload: contactProviderConfigured is false when env is unset", () => {
   const payload = buildHealthPayload({});
@@ -86,13 +100,50 @@ test("buildHealthResponse: maps a degraded catalogue to status 503", () => {
   assert.equal(response.body.ok, true);
 });
 
+test("buildHealthResponse: missing events dataset degrades to 503", () => {
+  const response = buildHealthResponse(HOME_PROJECTS, {}, "missing");
+  assert.equal(response.status, 503);
+  assert.equal(response.body.status, "degraded");
+  assert.equal(response.body.eventsDataset, "missing");
+  assert.equal(response.body.catalogueIssues, 0);
+  assert.equal(response.body.ok, true);
+});
+
+test("buildHealthResponse: bound events dataset stays 200", () => {
+  const response = buildHealthResponse(HOME_PROJECTS, {}, "bound");
+  assert.equal(response.status, 200);
+  assert.equal(response.body.status, "ok");
+  assert.equal(response.body.eventsDataset, "bound");
+});
+
+test("buildHealthResponse: default events dataset is outside-worker and stays 200", () => {
+  const response = buildHealthResponse(HOME_PROJECTS, {});
+  assert.equal(response.status, 200);
+  assert.equal(response.body.status, "ok");
+  assert.equal(response.body.eventsDataset, "outside-worker");
+});
+
+test("buildHealthResponse: catalogue issues still degrade while dataset is bound", () => {
+  const broken = HOME_PROJECTS.map((project) =>
+    project.id === "qart"
+      ? { ...project, live: "http://qart.example.com" }
+      : project,
+  );
+  const response = buildHealthResponse(broken, {}, "bound");
+  assert.equal(response.status, 503);
+  assert.equal(response.body.status, "degraded");
+  assert.equal(response.body.eventsDataset, "bound");
+  assert.equal(response.body.catalogueIssues, 1);
+});
+
 test("GET /api/health returns 200 with no-store and health payload", async () => {
-  const response = GET();
+  const response = await GET();
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   const body = await response.json();
   assert.equal(body.ok, true);
   assert.equal(body.status, "ok");
+  assert.equal(body.eventsDataset, "outside-worker");
   assert.equal(typeof body.contactProviderConfigured, "boolean");
   assert.equal(body.advertisedProductCount, HOME_PROJECTS.length);
   assert.equal(
@@ -100,4 +151,26 @@ test("GET /api/health returns 200 with no-store and health payload", async () =>
     HOME_PROJECTS.filter((project) => project.live !== undefined).length,
   );
   assert.equal(body.catalogueIssues, 0);
+});
+
+test("GET /api/health returns 503 when the Worker events dataset is unbound", async () => {
+  installWorkerEnv({});
+  const response = await GET();
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  const body = await response.json();
+  assert.equal(body.status, "degraded");
+  assert.equal(body.eventsDataset, "missing");
+});
+
+test("GET /api/health returns 200 when the Worker events dataset is bound", async () => {
+  installWorkerEnv({
+    FURMA_EVENTS: { writeDataPoint() {} },
+  });
+  const response = await GET();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  const body = await response.json();
+  assert.equal(body.status, "ok");
+  assert.equal(body.eventsDataset, "bound");
 });

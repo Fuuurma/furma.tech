@@ -1,59 +1,19 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import {
   ANALYTICS_EVENT_BODY_LIMIT,
   analyticsDataPoint,
   parseAnalyticsEventBody,
-  type AnalyticsDataPoint,
 } from "../../../lib/analytics-events.ts";
 import { resolveCallerOrigin } from "../../../lib/caller-origin.ts";
+import { resolveEventDataset } from "../../../lib/event-dataset.ts";
 import { checkScopedRateLimit } from "../../../lib/rate-limit.ts";
 import { isSameOriginRequest } from "../../../lib/request-origin.ts";
 import { checkWorkerRateLimitBindings } from "../../../lib/worker-rate-limit.ts";
 
 const EVENT_RATE_LIMITER = "PUBLIC_EVENT_RATE_LIMITER";
-const EVENT_DATASET = "FURMA_EVENTS";
 const EVENT_RATE_LIMIT = 30;
 const EVENT_RATE_WINDOW_MS = 60_000;
 const EVENT_RATE_WINDOW_SECONDS = EVENT_RATE_WINDOW_MS / 1000;
 const FALLBACK_CALLER_KEY = "events:caller:anonymous";
-
-interface EventDataset {
-  writeDataPoint(point: AnalyticsDataPoint): void;
-}
-
-function isEventDataset(value: unknown): value is EventDataset {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { writeDataPoint?: unknown }).writeDataPoint === "function"
-  );
-}
-
-type EventDatasetResolution =
-  | { kind: "outside-worker" }
-  | { kind: "missing" }
-  | { kind: "bound"; dataset: EventDataset };
-
-async function resolveEventDataset(): Promise<EventDatasetResolution> {
-  let env: unknown;
-  try {
-    const context = await getCloudflareContext({ async: true });
-    env = context.env;
-  } catch {
-    return { kind: "outside-worker" };
-  }
-  try {
-    const candidate =
-      typeof env === "object" && env !== null
-        ? (env as Record<string, unknown>)[EVENT_DATASET]
-        : undefined;
-    return isEventDataset(candidate)
-      ? { kind: "bound", dataset: candidate }
-      : { kind: "missing" };
-  } catch {
-    return { kind: "missing" };
-  }
-}
 
 function empty(status: number): Response {
   return new Response(null, { status });
