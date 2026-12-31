@@ -130,29 +130,219 @@ const PAGE_DIR = fileURLToPath(new URL("../src/app/portfolio", import.meta.url))
 
 let moduleCounter = 0;
 
-async function loadQArtOwnText(): Promise<{ QArtOwnText: () => React.ReactNode }> {
+function compileQArtOwnText(): string {
   const source = readFileSync(new URL(COMPONENT_PATH, import.meta.url), "utf8");
-  moduleCounter += 1;
-  const name = `.QArtOwnText-${process.pid}-${moduleCounter}.mjs`;
-  const url = new URL(`./${name}`, import.meta.url);
-  const path = fileURLToPath(url);
-  const compiled = transpileModule(source, {
+  return transpileModule(source, {
     compilerOptions: {
       jsx: JsxEmit.ReactJSX,
       module: ModuleKind.ES2022,
       target: ScriptTarget.ES2022,
     },
     fileName: "QArtOwnText.tsx",
-  }).outputText;
-  writeFileSync(
-    path,
-    compiled.replace(/"@\/lib\/([\w-]+)"/g, '"../src/lib/$1.ts"'),
-  );
+  }).outputText.replace(/"@\/lib\/([\w-]+)"/g, '"../src/lib/$1.ts"');
+}
+
+async function importTemporaryModule(compiled: string): Promise<{
+  QArtOwnText: () => React.ReactNode;
+}> {
+  moduleCounter += 1;
+  const name = `.QArtOwnText-${process.pid}-${moduleCounter}.mjs`;
+  const url = new URL(`./${name}`, import.meta.url);
+  const path = fileURLToPath(url);
+  writeFileSync(path, compiled);
   try {
     return (await import(url.href)) as { QArtOwnText: () => React.ReactNode };
   } finally {
     rmSync(path, { force: true });
   }
+}
+
+async function loadQArtOwnText(): Promise<{ QArtOwnText: () => React.ReactNode }> {
+  return importTemporaryModule(compileQArtOwnText());
+}
+
+interface HarnessHooks {
+  resetHookCursor(): void;
+}
+
+interface HarnessElement {
+  type?: unknown;
+  props?: Record<string, unknown>;
+}
+
+async function loadQArtOwnTextHarness(): Promise<{ render(): unknown }> {
+  moduleCounter += 1;
+  const hookSource = `
+const hookId = ${moduleCounter};
+let states = [];
+let effects = [];
+let cursor = 0;
+export function resetHookCursor() { cursor = 0; }
+export function useState(initial) {
+  const index = cursor++;
+  if (!(index in states)) states[index] = initial;
+  const set = (value) => {
+    states[index] = typeof value === "function" ? value(states[index]) : value;
+  };
+  return [states[index], set];
+}
+export function useSyncExternalStore(_subscribe, getSnapshot) {
+  cursor += 1;
+  return getSnapshot();
+}
+export function useEffect(callback, deps) {
+  const index = cursor++;
+  const previous = effects[index];
+  const unchanged = previous && deps && previous.deps &&
+    previous.deps.length === deps.length &&
+    deps.every((value, position) => value === previous.deps[position]);
+  if (!unchanged) {
+    if (previous && typeof previous.cleanup === "function") previous.cleanup();
+    const cleanup = callback();
+    effects[index] = { deps, cleanup };
+  }
+}
+void hookId;
+`;
+  const hookUrl = `data:text/javascript;base64,${Buffer.from(hookSource).toString("base64")}`;
+  const hooks = (await import(hookUrl)) as HarnessHooks;
+  const compiled = compileQArtOwnText().replace(
+    'from "react";',
+    `from ${JSON.stringify(hookUrl)};`,
+  );
+  const component = await importTemporaryModule(compiled);
+  return {
+    render() {
+      hooks.resetHookCursor();
+      return component.QArtOwnText();
+    },
+  };
+}
+
+function elementsIn(value: unknown, found: HarnessElement[] = []): HarnessElement[] {
+  if (Array.isArray(value)) {
+    for (const child of value) elementsIn(child, found);
+    return found;
+  }
+  if (typeof value !== "object" || value === null) return found;
+  const element = value as HarnessElement;
+  if (typeof element.props !== "object" || element.props === null) return found;
+  found.push(element);
+  elementsIn(element.props.children, found);
+  return found;
+}
+
+function textIn(value: unknown): string {
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (Array.isArray(value)) return value.map((child) => textIn(child)).join("");
+  if (typeof value !== "object" || value === null) return "";
+  const element = value as HarnessElement;
+  if (typeof element.props !== "object" || element.props === null) return "";
+  return textIn(element.props.children);
+}
+
+function buttonWithText(root: unknown, label: string): HarnessElement {
+  const button = elementsIn(root).find(
+    (element) => element.type === "button" && textIn(element.props?.children).includes(label),
+  );
+  assert.ok(button, `${label} button`);
+  return button;
+}
+
+function callHandler(element: HarnessElement, name: string, value?: unknown): void {
+  const handler = element.props?.[name];
+  assert.equal(typeof handler, "function", `${name} handler`);
+  (handler as (event?: unknown) => void)(value);
+}
+
+function typeLabelText(root: unknown, text: string): void {
+  const input = elementsIn(root).find((element) => element.type === "input");
+  assert.ok(input, "label text input");
+  callHandler(input, "onChange", { target: { value: text } });
+}
+
+interface BrowserSpy {
+  readonly order: string[];
+  readonly eventBodies: Blob[];
+  readonly createdBlobs: Blob[];
+  readonly anchor: { href: string; download: string };
+  restore(): void;
+}
+
+function installBrowserSpy(click?: () => void): BrowserSpy {
+  const order: string[] = [];
+  const eventBodies: Blob[] = [];
+  const createdBlobs: Blob[] = [];
+  const anchor = {
+    href: "",
+    download: "",
+    click() {
+      order.push("click");
+      click?.();
+    },
+    remove() {
+      order.push("remove");
+    },
+  };
+  const previousWindow = globalThis.window;
+  const previousDocument = globalThis.document;
+  const createObjectURL = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+  const revokeObjectURL = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
+  Object.defineProperty(URL, "createObjectURL", {
+    configurable: true,
+    value(blob: Blob) {
+      createdBlobs.push(blob);
+      order.push("create");
+      return `blob:qart-${createdBlobs.length}`;
+    },
+  });
+  Object.defineProperty(URL, "revokeObjectURL", {
+    configurable: true,
+    value() {
+      order.push("revoke");
+    },
+  });
+  globalThis.document = {
+    createElement(tagName: string) {
+      assert.equal(tagName, "a");
+      return anchor;
+    },
+    body: {
+      appendChild() {
+        order.push("append");
+        return anchor;
+      },
+    },
+  } as unknown as Document;
+  globalThis.window = {
+    navigator: {
+      sendBeacon(_url: string, body: Blob) {
+        eventBodies.push(body);
+        order.push("track");
+        return true;
+      },
+    },
+    setTimeout(callback: () => void) {
+      callback();
+      return 1;
+    },
+  } as unknown as Window & typeof globalThis;
+  return {
+    order,
+    eventBodies,
+    createdBlobs,
+    anchor,
+    restore() {
+      if (createObjectURL) Object.defineProperty(URL, "createObjectURL", createObjectURL);
+      else delete (URL as unknown as Record<string, unknown>).createObjectURL;
+      if (revokeObjectURL) Object.defineProperty(URL, "revokeObjectURL", revokeObjectURL);
+      else delete (URL as unknown as Record<string, unknown>).revokeObjectURL;
+      if (previousWindow === undefined) delete (globalThis as { window?: Window }).window;
+      else globalThis.window = previousWindow;
+      if (previousDocument === undefined) delete (globalThis as { document?: Document }).document;
+      else globalThis.document = previousDocument;
+    },
+  };
 }
 
 test("the panel downloads a code SVG through a blob and reports it after revoking the URL", () => {
@@ -173,7 +363,7 @@ test("the panel downloads a code SVG through a blob and reports it after revokin
     component,
     /trackEvent\("qart_code_download", \{\s*product: "qart",\s*version: code\.version,\s*treatment: "plain",?\s*\}\)/,
   );
-  const revokeAt = component.indexOf("URL.revokeObjectURL(url)");
+  const revokeAt = component.indexOf("URL.revokeObjectURL(objectUrl)");
   const eventAt = component.indexOf('trackEvent("qart_code_download"');
   assert.ok(revokeAt !== -1 && eventAt > revokeAt, "the URL is revoked before the event fires");
   assert.match(component, /aria-pressed=/);
@@ -182,6 +372,64 @@ test("the panel downloads a code SVG through a blob and reports it after revokin
   assert.doesNotMatch(component, /localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest|sendBeacon/);
   assert.doesNotMatch(component, /plastic-(label|paragraph)/);
   assert.doesNotMatch(component, /#[0-9a-fA-F]{3,8}\b|text-(white|black)|bg-(white|black)/);
+});
+
+test("a hydrated visitor chooses a width and downloads the code before the event is reported", async () => {
+  const harness = await loadQArtOwnTextHarness();
+  let root = harness.render();
+  assert.equal(textIn(root).includes("Download SVG"), false);
+  typeLabelText(root, "HELLO");
+  root = harness.render();
+  assert.equal(textIn(root).includes("The download did not start"), false);
+  assert.equal(buttonWithText(root, "30 mm").props?.["aria-pressed"], true);
+  assert.equal(buttonWithText(root, "40 mm").props?.["aria-pressed"], false);
+  callHandler(buttonWithText(root, "40 mm"), "onClick");
+  root = harness.render();
+  assert.equal(buttonWithText(root, "30 mm").props?.["aria-pressed"], false);
+  assert.equal(buttonWithText(root, "40 mm").props?.["aria-pressed"], true);
+  assert.equal(textIn(root).includes("The download did not start"), false);
+
+  const browser = installBrowserSpy();
+  try {
+    callHandler(buttonWithText(root, "Download SVG"), "onClick");
+    assert.deepEqual(browser.order, ["create", "append", "click", "remove", "revoke", "track"]);
+    assert.equal(browser.anchor.href, "blob:qart-1");
+    assert.equal(browser.anchor.download, "qart-v1-40mm.svg");
+    assert.equal(browser.createdBlobs.length, 1);
+    const svg = await browser.createdBlobs[0].text();
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="40mm" height="40mm"/);
+    assert.match(svg, /<path fill="#000000" d="M/);
+    assert.equal(browser.eventBodies.length, 1);
+    assert.deepEqual(JSON.parse(await browser.eventBodies[0].text()), {
+      name: "qart_code_download",
+      data: { product: "qart", version: 1, treatment: "plain" },
+    });
+  } finally {
+    browser.restore();
+  }
+  root = harness.render();
+  assert.equal(textIn(root).includes("The download did not start"), false);
+});
+
+test("a refused download says so and editing the text clears the alert", async () => {
+  const harness = await loadQArtOwnTextHarness();
+  let root = harness.render();
+  typeLabelText(root, "HELLO");
+  root = harness.render();
+  const browser = installBrowserSpy(() => {
+    throw new Error("download blocked");
+  });
+  try {
+    callHandler(buttonWithText(root, "Download SVG"), "onClick");
+    assert.deepEqual(browser.order, ["create", "append", "click", "remove", "revoke"]);
+  } finally {
+    browser.restore();
+  }
+  root = harness.render();
+  assert.equal(textIn(root).includes("The download did not start"), true);
+  typeLabelText(root, "HELLO AGAIN");
+  root = harness.render();
+  assert.equal(textIn(root).includes("The download did not start"), false);
 });
 
 test("the server render offers no width choice, download or copy control", async () => {

@@ -56,6 +56,7 @@ const TEXTAREA_CLASS = [
 ].join(" ");
 
 type CopyState = "idle" | "copied" | "error" | "no-clipboard" | "manual";
+type DownloadState = "idle" | "failed";
 
 const COPY_STATUS: Record<Exclude<CopyState, "idle">, string> = {
   copied: "Verdict paragraph copied.",
@@ -71,7 +72,7 @@ export function QArtOwnText() {
   const [text, setText] = useState("");
   const [printWidthMm, setPrintWidthMm] = useState(DEFAULT_PRINT_WIDTH_MM);
   const [copyState, setCopyState] = useState<CopyState>("idle");
-  const [downloadFailed, setDownloadFailed] = useState(false);
+  const [downloadState, setDownloadState] = useState<DownloadState>("idle");
   const derived = deriveOwnTextVersion(text);
   const version = derived.kind === "version" ? derived.version : null;
   const check =
@@ -110,19 +111,24 @@ export function QArtOwnText() {
     if (derived.kind !== "version") return;
     const code = encodeQArtCode(text);
     if (code.kind !== "encoded") return;
-    setDownloadFailed(false);
+    setDownloadState("idle");
+    let url: string | undefined;
     try {
       const svg = renderQArtCodeSvg(code, printWidthMm);
       const blob = new Blob([svg], { type: "image/svg+xml" });
-      const url = URL.createObjectURL(blob);
+      const objectUrl = URL.createObjectURL(blob);
+      url = objectUrl;
       const anchor = document.createElement("a");
-      anchor.href = url;
+      anchor.href = objectUrl;
       anchor.download = `qart-v${code.version}-${printWidthMm}mm.svg`;
       document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
+      try {
+        anchor.click();
+      } finally {
+        anchor.remove();
+      }
       window.setTimeout(() => {
-        URL.revokeObjectURL(url);
+        URL.revokeObjectURL(objectUrl);
         trackEvent("qart_code_download", {
           product: "qart",
           version: code.version,
@@ -130,7 +136,8 @@ export function QArtOwnText() {
         });
       }, 0);
     } catch {
-      setDownloadFailed(true);
+      if (url !== undefined) URL.revokeObjectURL(url);
+      setDownloadState("failed");
     }
   };
 
@@ -172,7 +179,7 @@ export function QArtOwnText() {
             onChange={(event) => {
               setText(event.target.value);
               setCopyState("idle");
-              setDownloadFailed(false);
+              setDownloadState("idle");
             }}
             className={INPUT_CLASS}
           />
@@ -237,7 +244,7 @@ export function QArtOwnText() {
                       aria-pressed={selected}
                       onClick={() => {
                         setPrintWidthMm(widthMm);
-                        setDownloadFailed(false);
+                        setDownloadState("idle");
                       }}
                       className={`${BUTTON_CLASS} ${selected ? PRESSED_CLASS : QUIET_CLASS}`}
                     >
@@ -263,7 +270,7 @@ export function QArtOwnText() {
               >
                 Copy verdict paragraph
               </button>
-              {downloadFailed ? (
+              {downloadState === "failed" ? (
                 <p role="alert" className={`${NOTE_CLASS} m-0 text-(--ink)`}>
                   {DOWNLOAD_FAILED}
                 </p>

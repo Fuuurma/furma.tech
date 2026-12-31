@@ -175,12 +175,12 @@ const CALL_SITE_PAYLOADS = [
     data: { product: "tic-tac-toe", outcome: "x-win" },
   },
   {
-    callSite: "src/components/portfolio/QArtOwnText.tsx:85",
+    callSite: "src/components/portfolio/QArtOwnText.tsx:86",
     name: "byo_qart_text_checked",
     data: { product: "qart", version: 1 },
   },
   {
-    callSite: "src/components/portfolio/QArtOwnText.tsx:126",
+    callSite: "src/components/portfolio/QArtOwnText.tsx:132",
     name: "qart_code_download",
     data: { product: "qart", version: 1, treatment: "plain" },
   },
