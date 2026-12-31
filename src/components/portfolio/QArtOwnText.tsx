@@ -56,7 +56,7 @@ const TEXTAREA_CLASS = [
 ].join(" ");
 
 type CopyState = "idle" | "copied" | "error" | "no-clipboard" | "manual";
-type DownloadState = "idle" | "failed";
+type DownloadState = "idle" | "failed" | "saved";
 
 const COPY_STATUS: Record<Exclude<CopyState, "idle">, string> = {
   copied: "Verdict paragraph copied.",
@@ -80,6 +80,8 @@ export function QArtOwnText() {
       ? evaluateScanCheck(derived.versionModules, printWidthMm)
       : null;
   const paragraph = composeQArtVerdictParagraph(text, derived, check);
+  const code = derived.kind === "version" ? encodeQArtCode(text) : null;
+  const previewSvg = code?.kind === "encoded" ? renderQArtCodeSvg(code, printWidthMm) : null;
 
   useEffect(() => {
     if (version === null) return;
@@ -108,13 +110,11 @@ export function QArtOwnText() {
   };
 
   const handleDownload = () => {
-    if (derived.kind !== "version") return;
-    const code = encodeQArtCode(text);
-    if (code.kind !== "encoded") return;
+    if (!code || code.kind !== "encoded" || previewSvg === null) return;
     setDownloadState("idle");
     let url: string | undefined;
     try {
-      const svg = renderQArtCodeSvg(code, printWidthMm);
+      const svg = previewSvg;
       const blob = new Blob([svg], { type: "image/svg+xml" });
       const objectUrl = URL.createObjectURL(blob);
       url = objectUrl;
@@ -134,6 +134,7 @@ export function QArtOwnText() {
           version: code.version,
           treatment: "plain",
         });
+        setDownloadState("saved");
       }, 0);
     } catch {
       if (url !== undefined) URL.revokeObjectURL(url);
@@ -227,6 +228,14 @@ export function QArtOwnText() {
               </div>
             </dl>
             <p className={`${NOTE_CLASS} mt-4`}>{check.statement}</p>
+            {previewSvg ? (
+              <div
+                aria-hidden="true"
+                className="mt-5 max-w-[240px] border border-(--line) bg-(--paper) p-3 [&_svg]:h-auto [&_svg]:w-full"
+              >
+                <div dangerouslySetInnerHTML={{ __html: previewSvg }} />
+              </div>
+            ) : null}
 
             <fieldset className="m-0 mt-6 min-w-0 border-0 p-0">
               <legend className={LABEL_CLASS}>Print width</legend>
@@ -273,6 +282,10 @@ export function QArtOwnText() {
               {downloadState === "failed" ? (
                 <p role="alert" className={`${NOTE_CLASS} m-0 text-(--ink)`}>
                   {DOWNLOAD_FAILED}
+                </p>
+              ) : downloadState === "saved" && code?.kind === "encoded" ? (
+                <p role="status" className={`${NOTE_CLASS} m-0 text-(--ink)`}>
+                  {`Saved qart-v${code.version}-${printWidthMm}mm.svg. Check the file on your device.`}
                 </p>
               ) : null}
               {copyState === "idle" ? null : (

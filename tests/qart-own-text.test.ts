@@ -409,6 +409,12 @@ test("a hydrated visitor chooses a width and downloads the code before the event
   }
   root = harness.render();
   assert.equal(textIn(root).includes("The download did not start"), false);
+  assert.equal(textIn(root).includes("Saved qart-v1-40mm.svg. Check the file on your device."), true);
+  typeLabelText(root, "HELLO AGAIN");
+  root = harness.render();
+  assert.equal(textIn(root).includes("Saved qart-v1-40mm.svg"), false);
+  assert.equal(textIn(root).includes("Check the file on your device"), false);
+  assert.equal(textIn(root).includes("The download did not start"), false);
 });
 
 test("a refused download says so and editing the text clears the alert", async () => {
@@ -427,9 +433,46 @@ test("a refused download says so and editing the text clears the alert", async (
   }
   root = harness.render();
   assert.equal(textIn(root).includes("The download did not start"), true);
+  assert.equal(textIn(root).includes("Saved qart-"), false);
   typeLabelText(root, "HELLO AGAIN");
   root = harness.render();
   assert.equal(textIn(root).includes("The download did not start"), false);
+  assert.equal(textIn(root).includes("Saved qart-"), false);
+});
+
+test("the preview shows the exact downloadable SVG for the current text and width", async () => {
+  const harness = await loadQArtOwnTextHarness();
+  let root = harness.render();
+  assert.equal(
+    elementsIn(root).some((element) => element.props?.["dangerouslySetInnerHTML"]),
+    false,
+  );
+  typeLabelText(root, "HELLO");
+  root = harness.render();
+  const preview = elementsIn(root).find(
+    (element) => element.props?.["dangerouslySetInnerHTML"],
+  );
+  assert.ok(preview, "preview");
+  const html = (preview.props?.dangerouslySetInnerHTML as { __html: string }).__html;
+  assert.match(html, /<svg /);
+  assert.match(html, /width="30mm"/);
+  assert.match(html, /height="30mm"/);
+  callHandler(buttonWithText(root, "40 mm"), "onClick");
+  root = harness.render();
+  const updated = elementsIn(root).find(
+    (element) => element.props?.["dangerouslySetInnerHTML"],
+  );
+  assert.ok(updated, "updated preview");
+  const updatedHtml = (updated.props?.dangerouslySetInnerHTML as { __html: string }).__html;
+  assert.match(updatedHtml, /width="40mm"/);
+  assert.match(updatedHtml, /height="40mm"/);
+  assert.doesNotMatch(updatedHtml, /width="30mm"/);
+  typeLabelText(root, "x".repeat(214));
+  root = harness.render();
+  assert.equal(
+    elementsIn(root).some((element) => element.props?.["dangerouslySetInnerHTML"]),
+    false,
+  );
 });
 
 test("the server render offers no width choice, download or copy control", async () => {
@@ -440,7 +483,10 @@ test("the server render offers no width choice, download or copy control", async
   assert.match(markup, /role="status"/);
   assert.match(markup, /never leaves your browser/);
   assert.equal(markup.match(/<button/g)?.length ?? 0, 0);
-  assert.doesNotMatch(markup, /Download SVG|Copy verdict paragraph|aria-pressed|<input|<fieldset/);
+  assert.doesNotMatch(
+    markup,
+    /Download SVG|Copy verdict paragraph|aria-pressed|<input|<fieldset|<svg|Saved qart-|Check the file on your device/,
+  );
 });
 
 test("only the QArt page passes the panel under the peek door, before the product screen", () => {
