@@ -186,8 +186,10 @@ function readVersionInformation(matrix: Matrix): number {
   let value = 0;
   for (let i = 0; i < 18; i += 1) {
     const offset = size - 11 + (i % 3);
-    const dark = matrix[Math.floor(i / 3)][offset] && matrix[offset][Math.floor(i / 3)];
-    value |= (dark ? 1 : 0) << i;
+    const first = matrix[Math.floor(i / 3)][offset];
+    const second = matrix[offset][Math.floor(i / 3)];
+    assert.equal(second, first, `both version information copies agree at bit ${i}`);
+    value |= (first ? 1 : 0) << i;
   }
   return value;
 }
@@ -331,6 +333,7 @@ function printableText(length: number): string {
 test("HELLO WORLD at version 1-M begins with the pinned data codewords", () => {
   const { version, matrix, mask } = assertScannableSymbol("HELLO WORLD");
   assert.equal(version, 1);
+  assert.equal(mask, 4);
   const codewords = readCodewords(matrix, version, mask);
   assert.deepEqual(codewords.slice(0, 16), [
     0x40, 0xb4, 0x84, 0x54, 0xc4, 0xc4, 0xf2, 0x05, 0x74, 0xf5, 0x24, 0xc4, 0x40, 0xec,
@@ -372,7 +375,7 @@ test("every byte length from 1 to the version-10 capacity decodes back to itself
   }
   assert.deepEqual(
     [0, 1, 2, 3, 4, 5, 6, 7].map((mask) => masks.get(mask) ?? 0),
-    [10, 14, 58, 43, 26, 14, 31, 17],
+    [11, 10, 79, 33, 30, 11, 32, 7],
   );
   assert.equal([...masks.keys()].length, 8, "every ISO mask wins for some text");
 });

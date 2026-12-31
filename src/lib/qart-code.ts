@@ -338,30 +338,29 @@ function applyMask(grid: Grid, modules: boolean[][], mask: number): void {
   }
 }
 
-function lineRuns(line: readonly boolean[]): Array<{ dark: boolean; length: number }> {
-  const runs: Array<{ dark: boolean; length: number }> = [];
-  for (const dark of line) {
-    const last = runs[runs.length - 1];
-    if (last !== undefined && last.dark === dark) last.length += 1;
-    else runs.push({ dark, length: 1 });
+function lightRun(line: readonly boolean[], start: number, end: number): boolean {
+  if (start < 0 || end > line.length) return false;
+  for (let index = start; index < end; index += 1) {
+    if (line[index]) return false;
   }
-  return runs;
+  return true;
 }
 
-function finderLikePatterns(runs: readonly { dark: boolean; length: number }[]): number {
+function finderLikePatterns(line: readonly boolean[]): number {
   let count = 0;
-  for (let i = 0; i + 6 < runs.length; i += 1) {
-    const [lead, a, b, c, d, e, tail] = runs.slice(i, i + 7);
+  for (let start = 0; start + 7 <= line.length; start += 1) {
+    const core =
+      line[start] &&
+      !line[start + 1] &&
+      line[start + 2] &&
+      line[start + 3] &&
+      line[start + 4] &&
+      !line[start + 5] &&
+      line[start + 6];
     if (
-      !lead.dark &&
-      lead.length >= 4 &&
-      a.dark && a.length === 1 &&
-      !b.dark && b.length === 1 &&
-      c.dark && c.length === 3 &&
-      !d.dark && d.length === 1 &&
-      e.dark && e.length === 1 &&
-      !tail.dark &&
-      tail.length >= 4
+      core &&
+      (lightRun(line, start - 4, start) ||
+        lightRun(line, start + 7, start + 11))
     ) {
       count += 1;
     }
@@ -370,12 +369,17 @@ function finderLikePatterns(runs: readonly { dark: boolean; length: number }[]):
 }
 
 function linePenalty(line: readonly boolean[]): number {
-  const runs = lineRuns(line);
   let score = 0;
-  for (const { length } of runs) {
-    if (length >= 5) score += PENALTY_RUN + (length - 5);
+  let runLength = 1;
+  for (let index = 1; index <= line.length; index += 1) {
+    if (index < line.length && line[index] === line[index - 1]) {
+      runLength += 1;
+    } else {
+      if (runLength >= 5) score += PENALTY_RUN + (runLength - 5);
+      runLength = 1;
+    }
   }
-  return score + finderLikePatterns(runs) * PENALTY_FINDER_LIKE;
+  return score + finderLikePatterns(line) * PENALTY_FINDER_LIKE;
 }
 
 function penaltyScore(modules: readonly (readonly boolean[])[]): number {
