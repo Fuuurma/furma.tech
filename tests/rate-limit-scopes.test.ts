@@ -384,7 +384,8 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve as pathResolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-registerHooks({
+const installHooks = registerHooks;
+installHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === 'next/headers') return { url: 'mock:next-headers', shortCircuit: true };
     if (specifier === 'next/cache') return { url: 'mock:next-cache', shortCircuit: true };
