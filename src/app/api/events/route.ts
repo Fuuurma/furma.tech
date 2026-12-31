@@ -3,6 +3,7 @@ import {
   analyticsDataPoint,
   parseAnalyticsEventBody,
 } from "../../../lib/analytics-events.ts";
+import { boundRequestBody } from "../../../lib/bounded-request-body.ts";
 import { resolveCallerOrigin } from "../../../lib/caller-origin.ts";
 import { resolveEventDataset } from "../../../lib/event-dataset.ts";
 import { checkScopedRateLimit } from "../../../lib/rate-limit.ts";
@@ -47,6 +48,23 @@ export async function POST(request: Request): Promise<Response> {
     { name: EVENT_RATE_LIMITER, key: `events:caller:${caller}` },
   ]);
   if (gate === "denied") return empty(429);
+
+  const bounded = await boundRequestBody(request);
+  if (bounded instanceof Response) return bounded;
+
+  let text: string;
+  try {
+    text = await bounded.text();
+  } catch {
+    return empty(400);
+  }
+  if (new TextEncoder().encode(text).byteLength > ANALYTICS_EVENT_BODY_LIMIT) {
+    return empty(413);
+  }
+
+  const parsed = parseAnalyticsEventBody(text);
+  if (!parsed.ok) return empty(400);
+
   if (gate === "fallback") {
     const now = Date.now();
     const fallback = checkScopedRateLimit(
@@ -61,24 +79,6 @@ export async function POST(request: Request): Promise<Response> {
     );
     if (!fallback.allowed) return throttled(fallback.resetAt, now);
   }
-
-  const declared = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > ANALYTICS_EVENT_BODY_LIMIT) {
-    return empty(413);
-  }
-
-  let text: string;
-  try {
-    text = await request.text();
-  } catch {
-    return empty(400);
-  }
-  if (new TextEncoder().encode(text).byteLength > ANALYTICS_EVENT_BODY_LIMIT) {
-    return empty(413);
-  }
-
-  const parsed = parseAnalyticsEventBody(text);
-  if (!parsed.ok) return empty(400);
 
   const resolution = await datasetPromise;
   if (resolution.kind === "missing") return empty(502);

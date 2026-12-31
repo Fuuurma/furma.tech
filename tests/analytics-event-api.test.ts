@@ -40,6 +40,21 @@ function eventRequest(
   });
 }
 
+function streamedEventRequest(chunks: Uint8Array[]): Request {
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(chunk);
+      controller.close();
+    },
+  });
+  return new Request("https://furma.tech/api/events", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body,
+    duplex: "half",
+  });
+}
+
 function recordingLimiter(keys: string[], success = true) {
   return {
     async limit({ key }: { key: string }) {
@@ -728,6 +743,56 @@ test("POST /api/events enforces the 2048 byte body cap", async () => {
   assert.equal(refused.status, 413);
   assert.equal(await refused.text(), "");
   assert.equal(points.length, 1);
+});
+
+test("POST /api/events cancels an undeclared stream once the body cap is crossed", async () => {
+  removeWorkerEnv();
+  let cancelled = false;
+  let pulled = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pulled += 1;
+      if (pulled <= 64) {
+        controller.enqueue(new Uint8Array(1024));
+      } else {
+        controller.close();
+      }
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const response = await POST(
+    new Request("https://furma.tech/api/events", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+      duplex: "half",
+    }),
+  );
+  assert.equal(response.status, 413);
+  assert.equal(await response.text(), "");
+  assert.equal(cancelled, true);
+  assert.ok(pulled <= 32, `stream pulled ${pulled} times`);
+});
+
+test("POST /api/events does not spend the shared fallback bucket on refused bodies", async () => {
+  removeWorkerEnv();
+  for (let i = 0; i < 15; i += 1) {
+    const malformed = await POST(eventRequest("not json"));
+    assert.equal(malformed.status, 400, `malformed ${i + 1}`);
+    const oversized = await POST(
+      streamedEventRequest([
+        new Uint8Array(ANALYTICS_EVENT_BODY_LIMIT),
+        new Uint8Array(1),
+      ]),
+    );
+    assert.equal(oversized.status, 413, `oversized ${i + 1}`);
+    assert.equal(await oversized.text(), "");
+  }
+  const honest = await POST(eventRequest('{"name":"home_entry_action"}'));
+  assert.equal(honest.status, 204);
+  assert.equal(await honest.text(), "");
 });
 
 test("POST /api/events never echoes payload content in refusals", async () => {
