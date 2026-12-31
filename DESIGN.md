@@ -34,7 +34,10 @@ not the default public face until a deliberate cutover.
 - The chrome carries no hue: no colour literal in a component rule, and
   none in a house file. The theme's own warm dark paper is the exception,
   and it is a theme, not a hue on the page
-- The hero carries no scroll cue — no label, no rule. The wave is the cue.
+- The opening hero carries no scroll cue: the wave is the cue. The project index
+  does carry one, "Scroll to see each one" (Furma, 2026-12-31)
+- Projects on the index are objects printed in the wave's own dots, never cards,
+  boxes or thumbnails. The big word names the one being touched
 - Full-bleed plates follow the theme: the hero, the case-study cover and the
   index are paper and ink (white/black in light, black/white in dark); the
   footer is the one painted plate, a sunset on paper or a moon on black

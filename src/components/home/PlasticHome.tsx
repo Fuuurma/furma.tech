@@ -53,7 +53,7 @@ import {
   composeShortlistLetter,
   shortlistIdsFromContactHash,
 } from "@/lib/try-shortlist-letter";
-import { EASE_OUT_EXPO } from "@/lib/motion";
+import { InkFigures } from "@/lib/ink-figures";
 import {
   buildHomeReelItems,
   HOME_SECTION,
@@ -61,8 +61,10 @@ import {
 } from "@/lib/home-reel";
 import { trackEvent } from "@/lib/track-event";
 import { HOME_RESET_EVENT } from "@/components/home/PlasticBrandLink";
+import { InkProductField } from "@/components/home/InkProductField";
 import { SectionReelBar } from "@/components/home/SectionReelBar";
 import { StudioChrome } from "@/components/studio/StudioChrome";
+import { useTheme } from "@/components/ThemeProvider";
 import ThemeToggle from "@/components/ThemeToggle";
 import { ScrollProgress } from "@/components/home/ScrollProgress";
 import { ContactTopic } from "@/components/home/ContactTopic";
@@ -86,13 +88,6 @@ import { cn } from "@/lib/utils";
 
 const DitherWave = dynamic(
   () => import("@/components/dither-wave-tw").then((mod) => mod.DitherWave),
-  { ssr: false },
-);
-const FloatingProjectCards = dynamic(
-  () =>
-    import("@/components/home/FloatingProjectCards").then(
-      (mod) => mod.FloatingProjectCards,
-    ),
   { ssr: false },
 );
 const StudioWaterFooter = dynamic(
@@ -254,100 +249,25 @@ function HeroSlide({
   );
 }
 
-/* What the studio builds, one kind at a time. The sentence stays put and only
-   the kind changes, so the line reads as a claim about one kind of work at a
-   time instead of a list. */
-const STUDIO_TYPES = ["games", "tools", "civic tech"] as const;
-const STUDIO_TYPE_HOLD = 2600;
-
-// The kind set in the biggest type on the page. It changes under the reader at
-// a walk's pace; the slot is sized for the longest kind so the centred line
-// never shifts sideways between words. The list is exposed once, in the
-// headline's own text, and the moving copy is decoration for the eye.
-const STUDIO_TYPE_TRANSITION_MS = 360;
-
-function RotatingType({ isActive }: { isActive: boolean }) {
-  const reduceMotion = useStableReducedMotion();
-  const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState<"visible" | "exiting" | "entering">(
-    "visible",
-  );
-
-  useEffect(() => {
-    if (!isActive || reduceMotion) return;
-    let swapTimer: number | null = null;
-    let enterRaf: number | null = null;
-
-    const id = window.setInterval(() => {
-      setPhase("exiting");
-      swapTimer = window.setTimeout(() => {
-        setIndex((current) => (current + 1) % STUDIO_TYPES.length);
-        setPhase("entering");
-        enterRaf = window.requestAnimationFrame(() => {
-          setPhase("visible");
-          enterRaf = null;
-        });
-        swapTimer = null;
-      }, STUDIO_TYPE_TRANSITION_MS);
-    }, STUDIO_TYPE_HOLD);
-
-    return () => {
-      window.clearInterval(id);
-      if (swapTimer !== null) window.clearTimeout(swapTimer);
-      if (enterRaf !== null) window.cancelAnimationFrame(enterRaf);
-    };
-  }, [isActive, reduceMotion]);
-
-  if (reduceMotion) {
-    return (
-      <span className="plastic-index__word plastic-index__word--static">
-        {STUDIO_TYPES.join(", ")}
-      </span>
-    );
-  }
-
-  const ease = `cubic-bezier(${EASE_OUT_EXPO.join(", ")})`;
-  const wordStyle =
-    phase === "exiting"
-      ? {
-          transform: "translate3d(0, -0.3em, 0)",
-          opacity: 0,
-          transition: `transform 0.36s ${ease}, opacity 0.36s ${ease}`,
-        }
-      : phase === "entering"
-        ? {
-            transform: "translate3d(0, 0.35em, 0)",
-            opacity: 0,
-            transition: "none",
-          }
-        : {
-            transform: "translate3d(0, 0, 0)",
-            opacity: 1,
-            transition: `transform 0.36s ${ease}, opacity 0.36s ${ease}`,
-          };
-
-  return (
-    <span className="plastic-index__type">
-      <span className="plastic-index__sizer" aria-hidden="true">
-        {STUDIO_TYPES.reduce((longest, type) =>
-          type.length > longest.length ? type : longest,
-        )}
-      </span>
-      <span className="plastic-index__word" style={wordStyle}>
-        {STUDIO_TYPES[index]}
-      </span>
-    </span>
-  );
-}
-
 function PortfolioIndexSlide({
   isActive,
   onOpenProject,
+  onContinue,
 }: {
   isActive: boolean;
   onOpenProject: (projectIndex: number) => void;
+  onContinue: () => void;
 }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const compact = useCompactViewport();
+  const { theme } = useTheme();
+  const [figures] = useState(
+    () => new InkFigures(HOME_PROJECTS.map((project) => project.id)),
+  );
+
+  useEffect(() => {
+    figures.glow(theme === "dark");
+  }, [figures, theme]);
 
   return (
     <div
@@ -368,26 +288,18 @@ function PortfolioIndexSlide({
         quality="low"
         maxFPS={45}
         composition="field"
+        cell={compact ? 4 : 7}
+        overlay={figures}
         interactive
       />
-      <FloatingProjectCards
+      <InkProductField
         projects={HOME_PROJECTS}
+        figures={figures}
+        surfaceRef={surfaceRef}
         isActive={isActive}
         onOpen={onOpenProject}
+        onContinue={onContinue}
       />
-      <div
-        // The title layer is transparent to the pointer: the windows sit under
-        // it, and a full-panel heading must not swallow their clicks.
-        className="flex-1 min-h-0 relative z-10 overflow-y-auto overscroll-contain px-6 md:px-12 pointer-events-none"
-        data-section-scroll
-      >
-        <h2 className="plastic-index min-h-full" data-screen-reserve>
-          <span className="plastic-index__type-row" aria-hidden="true">
-            <RotatingType isActive={isActive} />
-          </span>
-          <span className="sr-only">{STUDIO_TYPES.join(", ")}.</span>
-        </h2>
-      </div>
     </div>
   );
 }
@@ -1617,6 +1529,12 @@ export default function PlasticHome() {
                 {section.type === "portfolio-index" && (
                   <PortfolioIndexSlide
                     isActive={isActive}
+                    onContinue={() =>
+                      navigate(FIRST_PROJECT_SECTION, {
+                        force: true,
+                        focus: true,
+                      })
+                    }
                     onOpenProject={(projectIndex) => {
                       const product = HOME_PROJECTS[projectIndex]?.id;
                       if (product) {

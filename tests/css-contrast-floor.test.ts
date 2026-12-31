@@ -20,10 +20,9 @@ const INVERSE_TOKENS = new Set([
   "--surface-dark-foreground",
 ]);
 const AUDITED = [
-  ".plastic-float-card",
-  ".plastic-float-no",
-  ".plastic-float-name",
-  ".plastic-float-meta",
+  ".plastic-index__detail",
+  ".plastic-ink-product__name",
+  ".plastic-onward",
   ".plastic-letter__input::placeholder",
   ".plastic-letter__hint",
   ".plastic-letter__receipt",

@@ -88,16 +88,11 @@ const plasticHome = readFileSync(
 );
 
 test("the index states what the studio builds, one kind at a time", () => {
-  assert.match(
-    plasticHome,
-    /STUDIO_TYPES = \["games", "tools", "civic tech"\]/,
-    "the kinds the index rotates through must be the kinds the studio shows",
+  const field = readFileSync(
+    new URL("../src/components/home/InkProductField.tsx", import.meta.url),
+    "utf8",
   );
-  assert.match(
-    plasticHome,
-    /sr-only">\{STUDIO_TYPES\.join\(", "\)\}/,
-    "the kinds must be readable once, not four times as decoration",
-  );
+  assert.match(field, /sr-only">\{kinds\}\./);
   assert.doesNotMatch(
     plasticHome,
     /products across/,

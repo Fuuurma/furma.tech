@@ -27,6 +27,7 @@ import {
 } from "@/lib/halftone";
 import { sampleField, sampleWaveField, type WaveWarp } from "@/lib/wave-field";
 import { InkField, bindPointer } from "@/lib/ink-field";
+import type { InkOverlay } from "@/lib/ink-figures";
 import { Lobes } from "@/lib/lobes";
 import { readReserves } from "@/lib/screen-reserves";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
@@ -84,6 +85,7 @@ export interface DitherWaveProps {
    * - `field`: the whole panel at low gain, a quiet ground for a section.
    */
   composition?: "corners" | "horizon" | "field";
+  overlay?: InkOverlay;
 }
 
 /** The tone scale of the screen: how many steps of ink it can print. */
@@ -204,6 +206,7 @@ interface DitherWaveScreenOptions {
   idleCueDelay: number;
   interactive: boolean;
   composition: NonNullable<DitherWaveProps["composition"]>;
+  overlay?: InkOverlay;
 }
 
 function useDitherWaveScreen({
@@ -223,6 +226,7 @@ function useDitherWaveScreen({
   idleCueDelay,
   interactive,
   composition,
+  overlay,
 }: DitherWaveScreenOptions) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -526,6 +530,8 @@ function useDitherWaveScreen({
       const bottomReach = bottom ? bottom.radius : radius;
       const bottomGain = bottom ? bottom.gain : 1;
 
+      overlay?.fill(columns, rows, cell, reduceMotion);
+
       for (let row = 0; row < rows; row++) {
         const v = (row + 0.5) / rows;
 
@@ -576,8 +582,13 @@ function useDitherWaveScreen({
             SWELL_FLOOR * swellAmount +
             handInk;
           // Nothing to print: the type's halo is not worked out for it.
-          if (lit <= 0.001) continue;
-          const tone = lit * reserveKeep[row * columns + column];
+          const at = row * columns + column;
+          const figure = overlay ? overlay.tone[at] : -1;
+          if (lit <= 0.001 && figure < 0) continue;
+          const tone =
+            figure >= 0
+              ? Math.min(1, figure + handInk * 0.5)
+              : lit * reserveKeep[at] * (overlay ? overlay.keep[at] : 1);
           if (tone <= 0.001) continue;
 
           const level = ditherLevel(
@@ -633,7 +644,7 @@ function useDitherWaveScreen({
       // A screen nobody is touching prints at half the rate: the wave drifts
       // slowly enough that thirty frames a second is the same picture, and
       // the other thirty are the difference between a phone's fan and not.
-      const resting = !(ink && ink.active);
+      const resting = !(ink && ink.active) && !overlay?.awake;
       const rate = resting ? Math.min(maxFPS, IDLE_FPS) : maxFPS;
       const interval = (1000 / Math.max(1, rate)) * 0.9;
       if (now - lastDraw < interval) {
@@ -703,6 +714,13 @@ function useDitherWaveScreen({
       intersection.observe(wrapper);
     }
 
+    const repaint = () => {
+      if (!reduceMotion) return;
+      reserveAge = 6;
+      paint(0);
+    };
+    const unwatch = overlay?.watch(repaint);
+
     if (reduceMotion) {
       // Reduced motion gets one still frame: the wave at rest, printed once.
       reserveAge = 6;
@@ -730,6 +748,7 @@ function useDitherWaveScreen({
       intersection?.disconnect();
       resolution.removeEventListener("change", onResolution);
       unbind?.();
+      unwatch?.();
       if (idleCue) {
         window.removeEventListener("pointermove", noteTouch);
         window.removeEventListener("pointerdown", noteTouch);
@@ -756,6 +775,7 @@ function useDitherWaveScreen({
     idleCueDelay,
     interactive,
     composition,
+    overlay,
     reduceMotion,
   ]);
 
@@ -784,6 +804,7 @@ export function DitherWave({
   idleCueDelay = 5000,
   interactive = false,
   composition = "corners",
+  overlay,
 }: DitherWaveProps) {
   const { wrapperRef, canvasRef } = useDitherWaveScreen({
     surfaceRef,
@@ -802,6 +823,7 @@ export function DitherWave({
     idleCueDelay,
     interactive,
     composition,
+    overlay,
   });
 
   return (

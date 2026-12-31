@@ -983,10 +983,6 @@ html.light {
   opacity: 1;
 }
 
-/* The index is one word about the studio, set as the page's title: the kind of
-   work it means this moment, changing at a walk's pace. The slot is as wide as
-   the longest kind, so the centred word never shifts sideways, and its clip is
-   taller than the line box so the display face's ascenders and descenders are never cut. */
 .plastic-index {
   display: flex;
   flex-direction: column;
@@ -1006,177 +1002,192 @@ html.light {
   letter-spacing: -0.045em;
 }
 
-/* No mask: at this size a clip edge cuts the tops of f and the tails of g. The
-   word rises and fades instead, and nothing is ever cropped. */
-.plastic-index__type {
-  display: inline-grid;
-  grid-template-areas: "kind";
-}
-
-.plastic-index__type > * {
-  grid-area: kind;
-  justify-self: center;
-}
-
-.plastic-index__sizer {
-  visibility: hidden;
+.plastic-ink-field {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
 }
 
 .plastic-index__word {
   display: block;
   white-space: nowrap;
+  font-size: min(1em, calc(168cqw / var(--letters)));
+  animation: plastic-index-rise 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* The field of project windows. It sits between the wave and the title: the
-   cards are decoration (no pointer events, hidden from assistive tech), so the
-   wave keeps the hand and the tour keeps every gesture. Depth is one 3D stage:
-   a card pushed back on z reads smaller and moves further as the field turns. */
-.plastic-float-stage {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
+@keyframes plastic-index-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.18em, 0);
+  }
 }
 
-.plastic-float-field {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
+.plastic-index__word--static {
+  white-space: normal;
+  text-wrap: balance;
+  max-width: 62cqw;
+  letter-spacing: -0.03em;
+  font-size: clamp(24px, 6cqw, 88px);
 }
 
-.plastic-float-slot {
-  position: absolute;
-  width: clamp(158px, 20vw, 300px);
-  transform: translate(-50%, -50%);
-  transform-style: preserve-3d;
+.plastic-index__detail,
+.plastic-ink-product__name,
+.plastic-onward {
+  text-shadow:
+    0 0 3px var(--background),
+    0 0 3px var(--background),
+    0 0 6px var(--background),
+    0 0 6px var(--background);
 }
 
-/* A window is the way into its project: a real button, so the keyboard reaches
-   it and the card says what will happen. The stage around it keeps taking no
-   pointer events, so the wave still has the plate between the windows. */
-.plastic-float-card {
-  position: relative;
-  pointer-events: auto;
-  cursor: pointer;
-  appearance: none;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: clamp(96px, 13vw, 188px);
-  padding: clamp(10px, 1.1vw, 16px);
-  border: 1px solid color-mix(in oklch, var(--foreground), transparent 78%);
-  background: color-mix(in oklch, var(--background), transparent 22%);
-  color: color-mix(in oklch, var(--foreground), transparent 30%);
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-/* The edge lights as the pointer comes near, before the card moves: the
-   approach is legible even when the pointer is only passing by. */
-.plastic-float-glow {
-  position: absolute;
-  inset: -1px;
-  border: 1px solid color-mix(in oklch, var(--foreground), transparent 46%);
-  pointer-events: none;
-}
-
-/* The invitation, shown once the card has been lifted: it appears after the
-   movement has already said the window is awake. */
-.plastic-float-open {
-  position: absolute;
-  top: clamp(8px, 0.9vw, 14px);
-  right: clamp(8px, 0.9vw, 14px);
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--foreground);
-  pointer-events: none;
-}
-
-.plastic-float-card:focus-visible {
-  outline: 2px solid var(--foreground);
-  outline-offset: 4px;
-}
-
-.plastic-float-no {
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  letter-spacing: 0.14em;
-  color: color-mix(in oklch, var(--foreground), transparent 40%);
-}
-
-.plastic-float-name {
-  font-family: var(--font-sans);
-  font-size: clamp(16px, 1.7vw, 26px);
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  color: color-mix(in oklch, var(--foreground), transparent 12%);
-}
-
-.plastic-float-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  margin-top: auto;
+.plastic-index__detail {
+  margin-top: 10px;
   font-family: var(--font-mono);
   font-size: var(--text-label);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: color-mix(in oklch, var(--foreground), transparent 38%);
-  flex-wrap: wrap;
-  gap: 2px 12px;
+  color: color-mix(in oklch, var(--foreground), transparent 30%);
 }
 
-/* A phone keeps every window: each placement carries a compact seat inside
-   the frame, clear of the kind word, so the whole catalogue stays reachable.
-   A narrow card keeps name and kind; the number and status are the first
-   things to go, and the meta ink rises so the small type reads at rest. */
+.plastic-ink-list {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plastic-ink-seat {
+  position: absolute;
+  left: var(--seat-x);
+  top: var(--seat-y);
+  width: var(--figure-wide);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+
+.plastic-ink-product {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.plastic-ink-product:focus-visible {
+  outline: none;
+}
+
+.plastic-ink-product:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  border: 2px solid var(--foreground);
+  border-radius: 50%;
+}
+
+.plastic-ink-product__name {
+  transform: translateY(calc(100% + 8px));
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1.3;
+  color: color-mix(in oklch, var(--foreground), transparent 12%);
+  transition: opacity 0.18s ease-out;
+}
+
+.plastic-ink-product[data-chosen] .plastic-ink-product__name {
+  opacity: 0;
+}
+
+.plastic-onward {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px 14px;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  color: color-mix(in oklch, var(--foreground), transparent 25%);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 0.18s ease-out;
+}
+
+.plastic-onward:hover {
+  color: var(--foreground);
+}
+
+.plastic-onward:active {
+  transform: translateX(-50%) translateY(2px);
+}
+
+.plastic-onward:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -4px;
+}
+
+.plastic-onward__drip {
+  display: grid;
+  gap: 3px;
+}
+
+.plastic-onward__drip i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: plastic-onward-drip 1.8s ease-in-out infinite;
+}
+
+.plastic-onward__drip i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.plastic-onward__drip i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes plastic-onward-drip {
+  0%,
+  70%,
+  100% {
+    transform: scale(0.4);
+  }
+  30% {
+    transform: scale(1);
+  }
+}
+
 @media (max-width: 760px) {
-  .plastic-float-slot {
-    width: clamp(112px, 29vw, 140px);
+  .plastic-ink-seat {
+    left: var(--seat-compact-x);
+    top: var(--seat-compact-y);
+    width: var(--figure-compact);
   }
-  .plastic-float-card {
-    min-height: 68px;
-    gap: 5px;
-    padding: 9px;
-  }
-  .plastic-float-no,
-  .plastic-float-open {
-    display: none;
-  }
-  .plastic-float-name {
+  .plastic-ink-product__name {
     font-size: var(--text-small);
-  }
-  .plastic-float-meta {
-    font-size: var(--text-label);
-    letter-spacing: 0.08em;
-    color: color-mix(in oklch, var(--foreground), transparent 30%);
-  }
-  .plastic-float-meta > span:last-child {
-    display: none;
-  }
-  .plastic-index__word--static {
-    font-size: clamp(24px, 9vw, 44px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plastic-float-card {
-    will-change: auto;
+  .plastic-index__word,
+  .plastic-onward__drip i {
+    animation: none;
   }
-}
-
-/* Without motion the kinds are set once, and the line is allowed to wrap: a
-   reader who asked for stillness gets the whole sentence, not a moving one. */
-.plastic-index__word--static {
-  white-space: normal;
-  text-wrap: balance;
 }
 
 /* ── Contact ────────────────────────────────────────────────────────────────

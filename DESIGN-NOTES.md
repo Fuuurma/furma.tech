@@ -303,83 +303,31 @@ Rules:
 - The motion stops when the panel is not active and when the reader asked for
   less motion.
 
-## The field of windows — five projects float behind the title (2026-10-27)
+## The ink becomes the products (2026-12-31)
 
-Owner's call, after the index settled on one rotating word: *3dcard — make the bg
-to have floating 3dcards. lets start with 5.*
+Furma called the floating cards horrible and asked for an artistic way to bring
+the projects in, plus a small hint that the page continues. The wave stayed.
 
-The index panel's background is now a field of five project windows around the
-centred type: name, kind, status, hairline on paper, each at its own depth. It
-is the first slice of the project showcase; five is the smallest number that
-reads as a field rather than a stack.
+Nine objects replace the nine cards: a cross and a nought, a pawn with a playing
+card, a flame, bars, a robot, a code, studded bricks, two speech bubbles and a
+train. Furma chose the robot, the card and the bricks. They are solids, lit and
+printed through the wave's own lattice and ink ceiling, so the picture and the
+navigation are one print. `src/lib/ink-figures.ts` holds the shapes and seats;
+`DitherWave` prints them through its `overlay`.
 
-**The windows are the way into the work.** Each one is a real button: the
-pointer lifts it, an `Open →` line appears once it has actually come forward,
-and activating it walks the tour to that project's panel (`navigate` — the same
-move the old "Start with…" button made). The keyboard reaches them in reading
-order, and a focused window comes forward exactly as a hovered one does. The
-stage around them still takes no pointer events, so the wave keeps the plate
-between the windows, and the field still carries no wheel or touch handler, so
-the tour keeps every gesture.
+- The headline and the objects say the same thing. When the word is "games", the
+  games come forward. Pointing at an object makes its name the headline.
+- Every object is a named button. The name is always visible at rest.
+- The wave clears around an object and its name. No box does that job.
+- Dark ink is light, so the shading is inverted there: lit faces carry the ink.
+- A pointer that has not moved chooses nothing, so arriving on the panel does not
+  open on whichever object sits under the cursor.
+- An object is at most 300px. Cost follows its area: about 5 ms a frame at 1720px.
+- Reduced motion prints one still frame and still answers focus and hover.
 
-**Something happens before the pointer.** Until a pointer is seen — a touch
-screen, or a visitor who has not moved yet — the field offers one window at a
-time (3.6s each), so the interaction is discoverable rather than waiting to be
-guessed. Any real pointer takes over from the offer.
-
-**The title keeps the middle.** A card whose home is close to the centre of the
-plate answers less (`clearance`, down to 0.45), so a lift never grows into the
-word. Measured: the two outer windows answer at full strength, the centre-bottom
-one at about half.
-
-**Each card answers alone.** The field is not one board that tilts. Every card
-measures the pointer's distance to *its own* centre and answers on its own
-spring: the nearer it is, the more it lifts on `z` (up to +260px), the more it
-turns toward the pointer (up to 30° at the edge of its reach) and the more it
-drifts toward it (up to 44px). Its edge lights before it moves — the glow is
-full at about three-fifths of the way in — so an approach is legible even when
-the pointer is only passing by.
-
-Reach and strength differ per card (440–620px, 0.62–1.0), and so do stiffness
-and damping, so a sweep strings them out instead of arriving as one block:
-measured mid-sweep, the near card sat at `z 167` fully lit while the next was
-33% lit, the third 12%, and the two furthest were still asleep.
-
-**Depth is printed, not only placed.** A window further back is set lighter
-(`opacity` falls to about 0.66 on the deepest card), so the field reads as depth
-at rest, before the pointer moves anything. The field fades in, card by card,
-when the panel becomes active.
-
-**The springs run in unit space.** `−1…1` across a card's reach and `0…1` near,
-never on raw pointer pixels: a spring over a coordinate that starts offscreen
-spends a second travelling in from 10,000px, which reads as a card that ignores
-the pointer entirely. The tilt itself is still the studied `furma.bloxs`
-`3d-card` mechanic — an offset from the centre is a degree of rotation per 25px
-under a 1000px perspective — folded into that unit-space answer.
-
-**One card wins.** The falloff is cubed, not squared: the nearest window is
-clearly forward and the others trail well behind, so the field never has two of
-them shouting at once. The invitation line waits for 62% of the glow, so a card
-merely within reach keeps a lit edge and nothing else.
-
-**Five becomes three on a phone.** Below 760px the two furthest windows are
-dropped, the status line goes with them, and the remaining three move inside the
-frame — a card half off the glass reads as a bug, not as depth.
-
-Rules:
-- A window that looks pressable is pressable: every card in the field is a
-  button that opens its project. A field that lifts and does nothing is the
-  defect this record exists to prevent.
-- The field breathes, it does not bounce: one slow cycle per card, `easeInOut`,
-  staggered, and nothing that repeats faster than ten seconds.
-- A phone keeps three windows and moves them inside the frame; a card half off
-  the glass reads as a bug, not as depth.
-- Two cards never share a spring. If a change makes them move as one, it is the
-  wrong change.
-- Depth is one 3D stage. A card's size comes from its `z`, never from a scale
-  typed next to it.
-- Reduced motion stops the breath and the tilt; the cards stay where they are.
-- The title keeps the centre. A card that covers the word is a placement bug.
+References: rauno.me (one idea per plate, the shape is the composition),
+teenage.engineering (the object is the page), Paper Shaders (halftone as a
+material). No library was added: the house screen already prints dots.
 
 ## The catalogue is what is real (2026-10-27)
 

@@ -15,7 +15,7 @@ const FRAMER_FREE_FILES = [
   "src/components/motion/SlideReveal.tsx",
   "src/components/portfolio/PortfolioListItem.tsx",
   "src/components/portfolio/portfolio-list-motion.ts",
-  "src/components/home/FloatingProjectCards.tsx",
+  "src/components/home/InkProductField.tsx",
   "src/components/home/PlasticHome.tsx",
   "src/components/home/useSmoothSectionScroll.ts",
   "src/components/home/ScrollProgress.tsx",
@@ -23,7 +23,6 @@ const FRAMER_FREE_FILES = [
 
 const slideReveal = read("src/components/motion/SlideReveal.tsx");
 const scrollProgress = read("src/components/home/ScrollProgress.tsx");
-const home = read("src/components/home/PlasticHome.tsx");
 
 test("v1 home, portfolio and SlideReveal modules contain no framer-motion dependency", () => {
   for (const path of FRAMER_FREE_FILES) {
@@ -108,16 +107,4 @@ test("ScrollProgress uses the local spring and keeps the reduced-motion display"
   assert.match(scrollProgress, /restDelta:\s*0\.001/);
   assert.match(scrollProgress, /height:\s*`\$\{progress \* 100\}%`/);
   assert.match(scrollProgress, /scaleY\(/);
-});
-
-test("RotatingType keeps hold cadence, sizing slot, vertical transition and static fallback", () => {
-  assert.match(home, /const STUDIO_TYPES = \["games", "tools", "civic tech"\] as const;/);
-  assert.match(home, /const STUDIO_TYPE_HOLD = 2600;/);
-  assert.match(home, /plastic-index__sizer/);
-  assert.match(home, /plastic-index__word--static/);
-  assert.match(home, /STUDIO_TYPES\.join\(", "\)/);
-  assert.match(home, /translate3d\(0, -0\.3em, 0\)/);
-  assert.match(home, /translate3d\(0, 0\.35em, 0\)/);
-  assert.match(home, /0\.36s/);
-  assert.match(home, /EASE_OUT_EXPO/);
 });
