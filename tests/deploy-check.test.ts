@@ -118,11 +118,11 @@ async function renderQArtHero(origin: string | undefined): Promise<string> {
   }
 }
 
-test("the Worker deployment contract is the furma-tech workers.dev service", () => {
+test("the Worker deployment contract is the furma-tech service", () => {
   const wrangler = JSON.parse(readSource("wrangler.jsonc"));
   assert.equal(wrangler.name, "furma-tech");
   assert.equal(wrangler.main, "./src/worker.mjs");
-  assert.equal(wrangler.workers_dev, true);
+  assert.notEqual(wrangler.workers_dev, true);
   assert.deepEqual(wrangler.routes, [
     { pattern: "furma.tech", zone_name: "furma.tech" },
   ]);

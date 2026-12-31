@@ -4,7 +4,6 @@
   "name": "furma-tech",
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "workers_dev": true,
   "routes": [
     {
       "pattern": "furma.tech",
