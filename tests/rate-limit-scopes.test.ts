@@ -375,6 +375,81 @@ test("with no Cloudflare context the gate falls back to the in-memory limiter", 
   assert.equal(verdict, "fallback");
 });
 
+test("outside the Worker, rotated caller headers share one fallback caller bucket", async () => {
+  removeWorkerEnv();
+  const { spawnSync } = await import("node:child_process");
+  const script = `
+import { registerHooks } from 'node:module';
+import { existsSync } from 'node:fs';
+import { dirname, resolve as pathResolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === 'next/headers') return { url: 'mock:next-headers', shortCircuit: true };
+    if (specifier === 'next/cache') return { url: 'mock:next-cache', shortCircuit: true };
+    if ((specifier.startsWith('./') || specifier.startsWith('../')) && !specifier.match(/\\.[a-z]+$/)) {
+      const parent = context.parentURL ? dirname(fileURLToPath(context.parentURL)) : process.cwd();
+      const candidate = pathResolve(parent, specifier + '.ts');
+      if (existsSync(candidate)) return { url: pathToFileURL(candidate).href, shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (url === 'mock:next-headers') return { format: 'module', shortCircuit: true, source: "export async function headers() { return globalThis.__testHeaders(); }" };
+    if (url === 'mock:next-cache') return { format: 'module', shortCircuit: true, source: 'export function revalidatePath() {}' };
+    return nextLoad(url, context);
+  }
+});
+
+globalThis.__testHeaders = () => new Headers({ 'cf-connecting-ip': '203.0.113.1' });
+process.env.CONTACT_PROVIDER_URL = 'https://example.test/hook';
+delete process.env.CONTACT_PROVIDER_TOKEN;
+let fetchCalls = 0;
+globalThis.fetch = async () => {
+  fetchCalls++;
+  return new Response(JSON.stringify({ acknowledged: true }), { status: 200, headers: { 'content-type': 'application/json' } });
+};
+
+const { submitContactForm } = await import('./src/lib/server-actions.ts');
+const { __resetRateLimiterForTests } = await import('./src/lib/rate-limit.ts');
+__resetRateLimiterForTests();
+
+for (let i = 0; i < 15; i++) {
+  globalThis.__testHeaders = () => new Headers({ 'cf-connecting-ip': '203.0.113.' + i });
+  const fd = new FormData();
+  fd.set('name', 'Test');
+  fd.set('email', 'person' + i + '@example.test');
+  fd.set('subject', 'general');
+  fd.set('message', 'Hello there this is a test message.');
+  const result = await submitContactForm(fd);
+  if (!result.success) { console.error('FAIL_EARLY:' + i + ':' + JSON.stringify(result)); process.exit(2); }
+}
+globalThis.__testHeaders = () => new Headers({ 'cf-connecting-ip': '203.0.113.250' });
+const fd = new FormData();
+fd.set('name', 'Test');
+fd.set('email', 'person15@example.test');
+fd.set('subject', 'general');
+fd.set('message', 'Hello there this is a test message.');
+const denied = await submitContactForm(fd);
+console.log(JSON.stringify({ denied, fetchCalls }));
+`;
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+    cwd: join(fileURLToPath(new URL(".", import.meta.url)), ".."),
+    encoding: "utf8",
+    env: { ...process.env, CONTACT_PROVIDER_URL: "https://example.test/hook" },
+    timeout: 30_000,
+  });
+  assert.equal(r.status, 0, r.stderr || r.stdout);
+  const out = JSON.parse(String(r.stdout).trim().split("\n").at(-1) ?? "{}");
+  assert.equal(out.fetchCalls, 15);
+  assert.equal(out.denied.success, false);
+  assert.equal(
+    out.denied.error,
+    "Too many attempts — please wait a minute and try again, or email hello@furma.tech directly.",
+  );
+});
+
 test("resolveWorkerRateLimitBinding distinguishes the three states", async () => {
   removeWorkerEnv();
   assert.deepEqual(await resolveWorkerRateLimitBinding("CONTACT_EMAIL_RATE_LIMITER"), {
@@ -426,7 +501,7 @@ test("server-actions wires the caller binding before the email binding", () => {
   assert.ok(callerIdx > gateIdx, "the caller binding must be named in the gate call");
   assert.ok(emailIdx > callerIdx, "the email binding must follow the caller binding");
   assert.ok(
-    source.indexOf("checkScopedRateLimit(scopes)") > gateIdx,
+    source.indexOf("checkScopedRateLimit(") > gateIdx,
     "the in-memory limiter must remain the fallback after the gate",
   );
 });

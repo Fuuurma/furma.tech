@@ -40,6 +40,7 @@ const CONTACT_RATE_WINDOW_MS = 60_000;
 // enough for a shared office NAT, tight enough that rotation buys nothing.
 const CALLER_RATE_LIMIT = 15;
 const CALLER_RATE_WINDOW_MS = 60_000;
+const FALLBACK_CALLER = "anonymous";
 
 /**
  * Truthful copy shown when no durable provider is configured (or the provider
@@ -122,11 +123,9 @@ export async function submitContactForm(
     return { success: false, error: "Please check the form and try again." };
   }
 
-  const scopes = contactScopes(
-    "contact",
-    rateLimitIdentifier(formData),
-    await callerScope(),
-  );
+  const email = rateLimitIdentifier(formData);
+  const caller = await callerScope();
+  const scopes = contactScopes("contact", email, caller);
   const [emailEntry, callerEntry] = scopes;
   const gate = await checkWorkerRateLimitBindings([
     { name: "CONTACT_CALLER_RATE_LIMITER", key: callerEntry.key },
@@ -134,7 +133,10 @@ export async function submitContactForm(
   ]);
   const rateLimited =
     gate === "denied" ||
-    (gate === "fallback" && !checkScopedRateLimit(scopes).allowed);
+    (gate === "fallback" &&
+      !checkScopedRateLimit(
+        contactScopes("contact", email, FALLBACK_CALLER),
+      ).allowed);
   if (rateLimited) {
     return { success: false, error: RATE_LIMIT_MESSAGE };
   }
