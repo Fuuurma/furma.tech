@@ -87,19 +87,6 @@ const pawn: Distance = (x, y, z) => {
   return blend(min(head, collar), blend(body, foot, 0.14), 0.06);
 };
 
-function tongue(
-  x: number,
-  y: number,
-  z: number,
-  foot: number,
-  height: number,
-  girth: number,
-): number {
-  const rise = clamp((y - foot) / height, 0, 1);
-  const waist = girth * sqrt(rise * 5.2) * (1 - rise) ** 0.95;
-  return max(hypot(x, z) - waist, foot - y, y - foot - height);
-}
-
 const HEAVY = 2;
 const CARD_FIELD = 0.62;
 const CARD_OVAL = 0.1;
@@ -133,28 +120,83 @@ const cardStain: Stain = (x, y, z) => {
   return hypot(along / 0.56, across / 0.3) < 1 ? CARD_OVAL : CARD_FIELD;
 };
 
-const flame: Distance = (x, y, z, time) => {
-  const free = clamp(y + 0.5, 0, 1.5);
-  const sway = free * (0.1 * sin(y * 3.6 - time * 2.2) + 0.07);
-  const main = tongue(x - sway, y, z, -0.75, 1.65, 0.4);
-  const right = tongue(x - 0.42 - sway * 0.8, y, z, -0.7, 1.2, 0.25);
-  const left = tongue(x + 0.42 - sway * 0.8, y, z, -0.7, 0.98, 0.25);
-  const bowl = (hypot(x / 0.62, (y + 0.56) / 0.36, z / 0.44) - 1) * 0.36;
-  return blend(min(main, right, left), bowl, 0.1) * 0.6;
+const FLAME_FOOT = -0.32;
+const FLAME = 0.86;
+const BURN_SCALE = 0.84;
+const BURN_RISE = 0.08;
+const TOKEN_GAP = 0.25;
+const TOKEN_TOP = 0.1;
+const TOKEN_SIDE = 0.84;
+
+function tongue(
+  x: number,
+  y: number,
+  z: number,
+  foot: number,
+  height: number,
+  girth: number,
+): number {
+  const rise = clamp((y - foot) / height, 0, 1);
+  const waist = girth * 1.62 * sqrt(rise) * (1 - rise) ** 0.8;
+  return max(hypot(x, z) - waist, foot - y, y - foot - height);
+}
+
+function flameSway(y: number, time: number): number {
+  const free = clamp(y - FLAME_FOOT, 0, 1.4);
+  return 0.17 * sin(free * 3.5 - 0.5) + 0.07 * free * sin(y * 3 - time * 2.6);
+}
+
+const burningTokens: Distance = (px, py, pz, time) => {
+  const x = px / BURN_SCALE;
+  const y = (py - BURN_RISE) / BURN_SCALE;
+  const z = pz / BURN_SCALE;
+  let stack = 9;
+  for (let i = 0; i < 3; i++) {
+    const shift = (i - 1) * (i === 1 ? 0 : 0.05);
+    stack = min(stack, cylinder(x - shift, y + 0.9 - i * TOKEN_GAP, z, 0.72, 0.09) - 0.02);
+  }
+  const sway = flameSway(y, time);
+  const main = tongue(x + 0.04 - sway, y, z, FLAME_FOOT, 1.4, 0.4);
+  const side = tongue(x - 0.3 - sway * 0.4, y, z, FLAME_FOOT, 0.74, 0.17);
+  return min(stack, blend(main, side, 0.05) * 0.55) * BURN_SCALE;
 };
 
-const BAR_HEIGHTS = [0.42, 0.78, 0.6, 1] as const;
-
-const bars: Distance = (x, y, z, time) => {
-  let nearest = cylinder(x, y + 0.84, z, 0.02, 0.01);
-  for (let i = 0; i < BAR_HEIGHTS.length; i++) {
-    const half = BAR_HEIGHTS[i] * (0.78 + 0.05 * sin(time * 0.9 + i * 1.7));
-    nearest = min(
-      nearest,
-      box(x + 0.72 - i * 0.48, y + 0.82 - half, z, 0.17, half, 0.2, 0.03),
-    );
+const burningStain: Stain = (px, py, pz, time) => {
+  const x = px / BURN_SCALE;
+  const y = (py - BURN_RISE) / BURN_SCALE;
+  const z = pz / BURN_SCALE;
+  if (y < FLAME_FOOT + 0.05) {
+    if (y > -0.31) return hypot(x - 0.05, z) > 0.6 ? -1 : TOKEN_TOP;
+    const level = (y + 0.9) / TOKEN_GAP;
+    return level - Math.round(level) > 0.2 ? -1 : TOKEN_SIDE;
   }
-  return nearest;
+  const core = tongue(x + 0.04 - flameSway(y, time), y, 0, FLAME_FOOT, 0.82, 0.24);
+  return z > 0 && core < 0 ? -1 : FLAME;
+};
+
+const TROPHY_RISE = 0.06;
+
+const trophy: Distance = (x, py, z) => {
+  const y = py - TROPHY_RISE;
+  const r = hypot(x, z);
+  const rise = clamp((y + 0.12) / 0.6, 0, 1);
+  const bowl = max(r - 0.12 - 0.44 * sqrt(rise), abs(y - 0.4) - 0.52) * 0.7;
+  const cup = max(bowl, -cylinder(x, y - 0.96, z, 0.46, 0.16));
+  const handle = hypot(hypot(abs(x) - 0.6, (y - 0.46) * 0.85) - 0.25, z) - 0.075;
+  const stem = cylinder(x, y + 0.28, z, 0.1, 0.22);
+  const foot = cylinder(x, y + 0.5, z, 0.3, 0.05) - 0.02;
+  const plinth = box(x, y + 0.77, z, 0.42, 0.19, 0.34, 0.03);
+  return min(cup, max(handle, 0.52 - abs(x)), stem, foot, plinth);
+};
+
+const trophyStain: Stain = (x, py, z) => {
+  const y = py - TROPHY_RISE;
+  if (y > 0.76 && hypot(x, z) < 0.47) return 1;
+  if (y < -0.6) return HEAVY;
+  if (z < 0.1) return 0;
+  const post = abs(x) < 0.1 && y > 0.12 && y < 0.7;
+  const flag = x < 0 && x > -0.24 && abs(y - 0.58 - x * 0.5) < 0.08;
+  return post || flag ? -1 : 0;
 };
 
 const robot: Distance = (x, y, z, time) => {
@@ -282,8 +324,8 @@ const trainStain: Stain = (px, py, pz) => {
 export const INK_FIGURES: Readonly<Record<string, InkFigure>> = {
   "tic-tac-toe": { distance: noughtsAndCrosses, yaw: -0.35, pitch: 0.22, roll: 0, swing: 0.4 },
   "gambit-deck": { distance: pawnAndCard, stain: cardStain, yaw: 0.1, pitch: 0.16, roll: 0, swing: 0.28 },
-  burned: { distance: flame, yaw: 0, pitch: 0, roll: 0, swing: 0.3 },
-  benxer: { distance: bars, yaw: 0.55, pitch: 0.36, roll: 0, swing: 0.25 },
+  burned: { distance: burningTokens, stain: burningStain, yaw: 0, pitch: 0.3, roll: 0, swing: 0.12 },
+  benxer: { distance: trophy, stain: trophyStain, yaw: 0.12, pitch: 0.24, roll: 0, swing: 0.3 },
   triail: { distance: robot, stain: robotStain, yaw: 0.1, pitch: 0.06, roll: 0, swing: 0.3 },
   qart: { distance: codeSlab, stain: codeStain, yaw: -0.42, pitch: 0.2, roll: 0.08, swing: 0.25 },
   bloxs: { distance: bricks, yaw: 0.5, pitch: 0.34, roll: 0, swing: 0.3 },

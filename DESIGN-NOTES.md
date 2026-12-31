@@ -309,7 +309,7 @@ Furma called the floating cards horrible and asked for an artistic way to bring
 the projects in, plus a small hint that the page continues. The wave stayed.
 
 Nine objects replace the nine cards: a cross and a nought, a pawn with a playing
-card, a flame, bars, a robot, a code, studded bricks, two speech bubbles and a
+card, burning tokens, a trophy, a robot, a code, studded bricks, two speech bubbles and a
 train. Furma chose the robot, the card and the bricks. They are solids, lit and
 printed through the wave's own lattice and ink ceiling, so the picture and the
 navigation are one print. `src/lib/ink-figures.ts` holds the shapes and seats;
