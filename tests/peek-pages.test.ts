@@ -441,3 +441,31 @@ test("peek door offers a quiet copy-link control after the state line", () => {
   assert.ok(minHeight, "peek-copy__button sets min-height");
   assert.ok(Number(minHeight[1]) >= 44, "peek-copy__button min-height >= 44px");
 });
+
+test("the qart peek mounts the own-text example slot below the stage and above the screen", () => {
+  assert.match(shell, /example\?:\s*ReactNode/);
+  const sectionClose = shell.indexOf("</section>");
+  const exampleSlot = shell.indexOf("{example}");
+  const screenMount = shell.indexOf("<PeekScreen");
+  assert.ok(
+    sectionClose !== -1 && exampleSlot > sectionClose && screenMount > exampleSlot,
+  );
+
+  const qart = pages.find(({ project }) => project.id === "qart");
+  assert.ok(qart);
+  assert.match(
+    qart.source,
+    /import\s*\{\s*QArtOwnText\s*\}\s*from\s*["']@\/components\/portfolio\/QArtOwnText["']/,
+  );
+  assert.match(qart.source, /example=\{<QArtOwnText\s*\/>\}/);
+  for (const { project, source } of pages) {
+    if (project.id === "qart") continue;
+    assert.doesNotMatch(source, /example=/, `${project.id} must not mount the example slot`);
+  }
+
+  const rule = styles.match(/\.peek-example\s*\{([^}]*)\}/);
+  assert.ok(rule, "peek.css has a .peek-example rule");
+  assert.match(rule[1], /--background:\s*var\(--paper\)/);
+  assert.match(rule[1], /--foreground:\s*var\(--ink\)/);
+  assert.match(rule[1], /clamp\(20px,\s*5vw,\s*80px\)/);
+});

@@ -56,6 +56,7 @@ export default function Page() {
       line="A painting you can scan."
       state="The studio is open. Accounts and change-after-print links are not hosted yet."
       fontClassName={spaceGroteskDisplay.variable}
+      example={<QArtOwnText />}
       afterDoor={<QArtOwnText />}
     >
       <PaintScene />

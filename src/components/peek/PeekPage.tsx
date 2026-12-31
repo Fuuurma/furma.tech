@@ -20,6 +20,7 @@ interface PeekPageProps {
   state: string;
   openLabel?: string;
   fontClassName?: string;
+  example?: ReactNode;
   afterDoor?: ReactNode;
   children: ReactNode;
 }
@@ -30,6 +31,7 @@ export async function PeekPage({
   state,
   openLabel = "Open it",
   fontClassName,
+  example,
   afterDoor,
   children,
 }: PeekPageProps) {
@@ -88,11 +90,14 @@ export async function PeekPage({
           <PeekCopyLink projectId={project.id} shareUrl={shareUrl} />
         </div>
       </section>
+      {example ? <div className="peek-example">{example}</div> : null}
 
       {afterDoor ? (
-        <div className="px-[clamp(20px,5vw,80px)]">
-          <div className="mx-auto w-full max-w-[1180px]">{afterDoor}</div>
-        </div>
+        example ? null : (
+          <div className="px-[clamp(20px,5vw,80px)]">
+            <div className="mx-auto w-full max-w-[1180px]">{afterDoor}</div>
+          </div>
+        )
       ) : null}
 
       {screen ? (
