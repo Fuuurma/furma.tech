@@ -4,11 +4,13 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   DEFAULT_PRINT_WIDTH_MM,
   PRINT_DPI,
+  QART_PRINT_WIDTHS_MM,
   evaluateScanCheck,
   formatModuleMm,
   formatModulePx,
 } from "@/lib/qart-scan-check";
 import { deriveOwnTextVersion } from "@/lib/qart-own-text";
+import { encodeQArtCode, renderQArtCodeSvg } from "@/lib/qart-code";
 import { composeQArtVerdictParagraph } from "@/lib/qart-verdict-travel";
 import { trackEvent } from "@/lib/track-event";
 
@@ -16,38 +18,42 @@ const subscribe = () => () => {};
 const clientSnapshot = () => true;
 const serverSnapshot = () => false;
 
+const PANEL_CLASS = "border border-(--line)";
+
+const LABEL_CLASS =
+  "m-0 font-mono text-label uppercase tracking-[0.14em] text-(color-mix(in_oklab,var(--ink)_72%,var(--paper)))";
+
+const INTRO_CLASS =
+  "m-0 mt-3 max-w-[62ch] font-sans text-body leading-relaxed text-(--ink)";
+
 const INPUT_CLASS = [
-  "mt-3 block min-h-[44px] w-full border border-foreground/25 bg-background px-3 py-2",
-  "font-mono text-body text-foreground",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+  "mt-3 block min-h-[44px] w-full border border-(--line) bg-transparent px-3 py-2",
+  "font-mono text-body text-(--ink)",
 ].join(" ");
 
-const NOTE_CLASS = "font-mono text-meta leading-relaxed m-0 mt-4 text-foreground/60";
+const NOTE_CLASS =
+  "m-0 mt-2 font-mono text-meta leading-relaxed text-(color-mix(in_oklab,var(--ink)_72%,var(--paper)))";
 
-const VALUE_CLASS = "font-sans text-body font-semibold tracking-tight m-0 mt-2";
+const VALUE_CLASS = "m-0 mt-2 font-sans text-body font-semibold tracking-tight text-(--ink)";
 
-const LEGEND_CLASS = "plastic-label m-0 p-0 text-foreground/60";
+const CELL_CLASS = "min-w-0 bg-(--paper) p-4";
 
-const STATUS_CLASS = [
-  "font-sans text-body leading-relaxed m-0 mt-4 max-w-[62ch] min-h-[1.6em]",
-  "text-foreground/80",
-].join(" ");
+const STATUS_CLASS =
+  "m-0 mt-4 min-h-[1.6em] max-w-[62ch] font-sans text-body leading-relaxed text-(--ink)";
 
 const BUTTON_CLASS = [
-  "plastic-label inline-flex min-h-[44px] cursor-pointer items-center justify-center",
-  "border border-foreground/25 px-3 text-left",
-  "hover:border-foreground/60 hover:bg-foreground/5",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+  "inline-flex min-h-[44px] cursor-pointer items-center justify-center border px-4",
+  "font-sans text-small font-semibold transition-colors",
 ].join(" ");
+
+const QUIET_CLASS = "border-(--line) bg-transparent text-(--ink) hover:border-(--ink)";
+
+const PRESSED_CLASS = "border-(--ink) bg-(--ink) text-(--paper)";
 
 const TEXTAREA_CLASS = [
-  "mt-3 block w-full resize-none border border-foreground/25 bg-background px-3 py-2",
-  "font-mono text-meta leading-relaxed text-foreground",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+  "mt-3 block w-full resize-none border border-(--line) bg-transparent px-3 py-2",
+  "font-mono text-meta leading-relaxed text-(--ink)",
 ].join(" ");
-
-const COPY_STATUS_CLASS =
-  "m-0 font-sans text-small leading-relaxed text-foreground/75";
 
 type CopyState = "idle" | "copied" | "error" | "no-clipboard" | "manual";
 
@@ -58,15 +64,19 @@ const COPY_STATUS: Record<Exclude<CopyState, "idle">, string> = {
   manual: "Copy failed. Select the paragraph and copy it yourself.",
 };
 
+const DOWNLOAD_FAILED = "The download did not start. Check that your browser allows file downloads.";
+
 export function QArtOwnText() {
   const hydrated = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
   const [text, setText] = useState("");
+  const [printWidthMm, setPrintWidthMm] = useState(DEFAULT_PRINT_WIDTH_MM);
   const [copyState, setCopyState] = useState<CopyState>("idle");
+  const [downloadFailed, setDownloadFailed] = useState(false);
   const derived = deriveOwnTextVersion(text);
   const version = derived.kind === "version" ? derived.version : null;
   const check =
     derived.kind === "version"
-      ? evaluateScanCheck(derived.versionModules, DEFAULT_PRINT_WIDTH_MM)
+      ? evaluateScanCheck(derived.versionModules, printWidthMm)
       : null;
   const paragraph = composeQArtVerdictParagraph(text, derived, check);
 
@@ -96,6 +106,34 @@ export function QArtOwnText() {
     );
   };
 
+  const handleDownload = () => {
+    if (derived.kind !== "version") return;
+    const code = encodeQArtCode(text);
+    if (code.kind !== "encoded") return;
+    setDownloadFailed(false);
+    try {
+      const svg = renderQArtCodeSvg(code, printWidthMm);
+      const blob = new Blob([svg], { type: "image/svg+xml" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `qart-v${code.version}-${printWidthMm}mm.svg`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => {
+        URL.revokeObjectURL(url);
+        trackEvent("qart_code_download", {
+          product: "qart",
+          version: code.version,
+          treatment: "plain",
+        });
+      }, 0);
+    } catch {
+      setDownloadFailed(true);
+    }
+  };
+
   const statusText =
     derived.kind === "empty"
       ? "Type the text on your label to see the smallest code version that fits."
@@ -104,20 +142,23 @@ export function QArtOwnText() {
         : `Version ${derived.version} (${derived.versionModules} × ${derived.versionModules} modules) is the smallest that fits ${derived.bytes} of ${derived.capacity} UTF-8 bytes at error correction M.`;
 
   return (
-    <div className="mt-10 border border-foreground/10">
-      <div className="border-b border-foreground/10 p-5 md:p-6">
-        <p className="plastic-label m-0">Your own label text</p>
-        <p className="plastic-paragraph m-0 mt-3 max-w-[62ch] text-foreground/80">
-          Type the text you plan to carry in the code. The check measures it in
-          UTF-8 bytes, finds the smallest code version that fits at error
-          correction M, and runs the same quiet-zone and width arithmetic as
-          the check above at {DEFAULT_PRINT_WIDTH_MM} mm. It reads no code and
-          decodes nothing.
+    <section className={PANEL_CLASS} aria-labelledby="qart-own-text-name">
+      <div className="border-b border-(--line) p-5 md:p-6">
+        <h2 id="qart-own-text-name" className={LABEL_CLASS}>
+          Your own label text
+        </h2>
+        <p className={INTRO_CLASS}>
+          Type the text you plan to carry in the code, pick a print width, and
+          download an SVG that holds a real QR code of exactly that text. The
+          panel measures the text in UTF-8 bytes, finds the smallest code
+          version that fits at error correction M, and checks the module size
+          at your width. Nothing is stored and the text never leaves your
+          browser.
         </p>
       </div>
 
       <div className="p-5 md:p-6">
-        <label htmlFor="qart-own-text" className="plastic-label block">
+        <label htmlFor="qart-own-text" className={`${LABEL_CLASS} block`}>
           Label text
         </label>
         {hydrated ? (
@@ -131,6 +172,7 @@ export function QArtOwnText() {
             onChange={(event) => {
               setText(event.target.value);
               setCopyState("idle");
+              setDownloadFailed(false);
             }}
             className={INPUT_CLASS}
           />
@@ -145,51 +187,91 @@ export function QArtOwnText() {
         >
           {statusText}
         </p>
-        {derived.kind === "version" && check ? (
+        {hydrated && derived.kind === "version" && check ? (
           <>
-            <dl className="mt-5 grid gap-px border border-foreground/10 bg-foreground/10 sm:grid-cols-3">
-              <div className="min-w-0 bg-background p-4">
-                <dt className={LEGEND_CLASS}>Code version</dt>
+            <dl className="mt-5 grid gap-px border border-(--line) bg-(--line) sm:grid-cols-3">
+              <div className={CELL_CLASS}>
+                <dt className={LABEL_CLASS}>Code version</dt>
                 <dd className={VALUE_CLASS}>Version {derived.version}</dd>
               </div>
-              <div className="min-w-0 bg-background p-4">
-                <dt className={LEGEND_CLASS}>Modules per side</dt>
+              <div className={CELL_CLASS}>
+                <dt className={LABEL_CLASS}>Modules per side</dt>
                 <dd className={VALUE_CLASS}>
                   {derived.versionModules} × {derived.versionModules}
                 </dd>
               </div>
-              <div className="min-w-0 bg-background p-4">
-                <dt className={LEGEND_CLASS}>UTF-8 bytes</dt>
+              <div className={CELL_CLASS}>
+                <dt className={LABEL_CLASS}>UTF-8 bytes</dt>
                 <dd className={VALUE_CLASS}>
                   {derived.bytes} of {derived.capacity}
                 </dd>
               </div>
-              <div className="min-w-0 bg-background p-4">
-                <dt className={LEGEND_CLASS}>Module size</dt>
+              <div className={CELL_CLASS}>
+                <dt className={LABEL_CLASS}>Module size</dt>
                 <dd className={VALUE_CLASS}>{formatModuleMm(check.moduleMm)}</dd>
               </div>
-              <div className="min-w-0 bg-background p-4">
-                <dt className={LEGEND_CLASS}>At {PRINT_DPI} dpi</dt>
+              <div className={CELL_CLASS}>
+                <dt className={LABEL_CLASS}>At {PRINT_DPI} dpi</dt>
                 <dd className={VALUE_CLASS}>{formatModulePx(check.modulePx)}</dd>
               </div>
-              <div className="min-w-0 bg-background p-4">
-                <dt className={LEGEND_CLASS}>Verdict</dt>
+              <div className={CELL_CLASS}>
+                <dt className={LABEL_CLASS}>Verdict</dt>
                 <dd className={VALUE_CLASS}>{check.verdictLabel}</dd>
               </div>
             </dl>
-            <p className={NOTE_CLASS}>{check.statement}</p>
-            <div className="mt-5 flex flex-wrap items-center gap-4">
+            <p className={`${NOTE_CLASS} mt-4`}>{check.statement}</p>
+
+            <fieldset className="m-0 mt-6 min-w-0 border-0 p-0">
+              <legend className={LABEL_CLASS}>Print width</legend>
+              <p className={NOTE_CLASS}>
+                The width of the printed code in millimetres, quiet zone
+                included.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {QART_PRINT_WIDTHS_MM.map((widthMm) => {
+                  const selected = printWidthMm === widthMm;
+                  return (
+                    <button
+                      key={widthMm}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setPrintWidthMm(widthMm);
+                        setDownloadFailed(false);
+                      }}
+                      className={`${BUTTON_CLASS} ${selected ? PRESSED_CLASS : QUIET_CLASS}`}
+                    >
+                      {widthMm} mm
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={handleDownload}
+                className={`${BUTTON_CLASS} ${QUIET_CLASS}`}
+              >
+                Download SVG
+              </button>
               <button
                 type="button"
                 onClick={handleCopyParagraph}
-                className={BUTTON_CLASS}
+                className={`${BUTTON_CLASS} ${QUIET_CLASS}`}
               >
                 Copy verdict paragraph
               </button>
+              {downloadFailed ? (
+                <p role="alert" className={`${NOTE_CLASS} m-0 text-(--ink)`}>
+                  {DOWNLOAD_FAILED}
+                </p>
+              ) : null}
               {copyState === "idle" ? null : (
                 <p
                   role={copyState === "error" ? "alert" : "status"}
-                  className={COPY_STATUS_CLASS}
+                  className={`${NOTE_CLASS} m-0 text-(--ink)`}
                 >
                   {COPY_STATUS[copyState]}
                 </p>
@@ -210,6 +292,6 @@ export function QArtOwnText() {
           </>
         ) : null}
       </div>
-    </div>
+    </section>
   );
 }

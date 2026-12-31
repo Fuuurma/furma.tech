@@ -104,7 +104,7 @@ test("QArtOwnText keeps the copy door and stays free of the evaluation-room door
   const events = [...componentSource.matchAll(/trackEvent\("([^"]+)"/g)].map(
     (match) => match[1],
   );
-  assert.deepEqual(events, ["byo_qart_text_checked"]);
+  assert.deepEqual(events, ["byo_qart_text_checked", "qart_code_download"]);
 });
 
 test("the travel lib uses the landed codec and stays pure", () => {

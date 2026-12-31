@@ -25,6 +25,7 @@ export const TRACKED_EVENTS: Record<string, readonly string[]> = {
   pond_import_note_download: ["product"],
   pond_own_calendar_download: ["product"],
   pond_own_note_download: ["product"],
+  qart_code_download: ["product", "version", "treatment"],
   qart_print_sheet_download: ["printWidthMm", "verdict"],
   renfe_route_brief_copy: ["product"],
   try_link_copy: ["product"],
@@ -68,6 +69,7 @@ export const ANALYTICS_FIELD_SLOTS = [
   { field: "version", slot: "double" },
   { field: "printWidthMm", slot: "double" },
   { field: "notes", slot: "double" },
+  { field: "treatment", slot: "blob" },
 ] as const;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -115,6 +117,7 @@ const KNOWN_PIECES = new Set(
 const KNOWN_CARDS = new Set(GAMBIT_CARDS.map((card) => card.id));
 const KNOWN_OUTCOMES = new Set(["x-win", "o-win", "draw"]);
 const KNOWN_PRINT_WIDTHS = new Set<number>(QART_PRINT_WIDTHS_MM);
+const KNOWN_TREATMENTS = new Set(["plain"]);
 const MAX_VERSION = BYTE_MODE_EC_M_CAPACITY.length;
 const MAX_NOTES = 1000;
 
@@ -127,6 +130,7 @@ const STRING_FIELD_SETS: Record<string, ReadonlySet<string>> = {
   card: KNOWN_CARDS,
   outcome: KNOWN_OUTCOMES,
   interest: KNOWN_INTERESTS,
+  treatment: KNOWN_TREATMENTS,
 };
 
 const FLAG_FIELDS = new Set(["hasTried", "hasBrief", "hasShortlist"]);

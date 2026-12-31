@@ -175,9 +175,14 @@ const CALL_SITE_PAYLOADS = [
     data: { product: "tic-tac-toe", outcome: "x-win" },
   },
   {
-    callSite: "src/components/portfolio/QArtOwnText.tsx:75",
+    callSite: "src/components/portfolio/QArtOwnText.tsx:85",
     name: "byo_qart_text_checked",
     data: { product: "qart", version: 1 },
+  },
+  {
+    callSite: "src/components/portfolio/QArtOwnText.tsx:126",
+    name: "qart_code_download",
+    data: { product: "qart", version: 1, treatment: "plain" },
   },
   {
     callSite: "src/components/portfolio/TryLink.tsx:110",
@@ -399,6 +404,7 @@ test("parseAnalyticsEventBody accepts the exact string values emitted at call si
     ["byo_times_checked", { product: "putarenfe", kind: "unknown" }],
     ["byo_piece_checked", { product: "bloxs", verdict: "ready" }],
     ["byo_piece_checked", { product: "bloxs", verdict: "gaps" }],
+    ["qart_code_download", { product: "qart", version: 7, treatment: "plain" }],
     ["qart_print_sheet_download", { printWidthMm: 20, verdict: "too-small" }],
     ["qart_print_sheet_download", { printWidthMm: 30, verdict: "comfortable" }],
     ["qart_print_sheet_download", { printWidthMm: 40, verdict: "tight" }],
@@ -427,6 +433,11 @@ test("parseAnalyticsEventBody accepts the exact string values emitted at call si
     '{"name":"bloxs_piece_source_download","data":{"product":"bloxs","piece":"Inbox"}}',
     '{"name":"gambit_own_position_move","data":{"card":"queen-move"}}',
     '{"name":"vanishing_game_finish","data":{"product":"tic-tac-toe","outcome":"tie"}}',
+    '{"name":"qart_code_download","data":{"product":"qart","version":1,"treatment":"art"}}',
+    '{"name":"qart_code_download","data":{"product":"qart","version":1,"treatment":"Plain"}}',
+    '{"name":"qart_code_download","data":{"product":"qart","version":1,"treatment":""}}',
+    '{"name":"qart_code_download","data":{"product":"qart","version":1,"treatment":null}}',
+    '{"name":"qart_code_download","data":{"product":"qart","version":"0","treatment":"plain"}}',
   ]) {
     assert.deepEqual(parseAnalyticsEventBody(body), { ok: false }, body);
   }
@@ -443,6 +454,18 @@ test("parseAnalyticsEventBody accepts only in-range integer versions, print widt
       ).ok,
       true,
       `version ${version}`,
+    );
+  }
+  for (let version = 1; version <= 10; version += 1) {
+    assert.equal(
+      parseAnalyticsEventBody(
+        JSON.stringify({
+          name: "qart_code_download",
+          data: { product: "qart", version, treatment: "plain" },
+        }),
+      ).ok,
+      true,
+      `qart_code_download version ${version}`,
     );
   }
   for (const printWidthMm of [20, 30, 40, 50]) {
@@ -475,6 +498,9 @@ test("parseAnalyticsEventBody accepts only in-range integer versions, print widt
     '{"name":"byo_qart_text_checked","data":{"product":"qart","version":1.5}}',
     '{"name":"byo_qart_text_checked","data":{"product":"qart","version":"4"}}',
     '{"name":"byo_qart_text_checked","data":{"product":"qart","version":1e9}}',
+    '{"name":"qart_code_download","data":{"product":"qart","version":0,"treatment":"plain"}}',
+    '{"name":"qart_code_download","data":{"product":"qart","version":11,"treatment":"plain"}}',
+    '{"name":"qart_code_download","data":{"product":"qart","version":7.5,"treatment":"plain"}}',
     '{"name":"qart_print_sheet_download","data":{"printWidthMm":25,"verdict":"comfortable"}}',
     '{"name":"qart_print_sheet_download","data":{"printWidthMm":1e9,"verdict":"comfortable"}}',
     '{"name":"qart_print_sheet_download","data":{"printWidthMm":"30","verdict":"comfortable"}}',
@@ -507,6 +533,7 @@ test("analyticsDataPoint writes the fixed blob, double and index schema", () => 
       version: 4,
       printWidthMm: 62.5,
       notes: 7,
+      treatment: "plain",
     },
   });
   assert.deepEqual(point.blobs, [
@@ -522,6 +549,7 @@ test("analyticsDataPoint writes the fixed blob, double and index schema", () => 
     "true",
     "false",
     null,
+    "plain",
   ]);
   assert.deepEqual(point.doubles, [1, 4, 62.5, 7]);
   assert.deepEqual(point.indexes, ["synthetic_full"]);
@@ -531,6 +559,7 @@ test("analyticsDataPoint nulls absent fields and marks absent numbers -1", () =>
   const point = analyticsDataPoint({ name: "home_entry_action" });
   assert.deepEqual(point.blobs, [
     "home_entry_action",
+    null,
     null,
     null,
     null,
@@ -567,6 +596,7 @@ test("POST /api/events writes one data point for a valid event inside the Worker
       null,
       null,
       "projects",
+      null,
       null,
       null,
       null,
