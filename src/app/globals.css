@@ -21,6 +21,10 @@
   --text-body: 15px;
 }
 
+:where(button, [role="button"], summary, a[href]):where(:active):where(:not(:disabled, [aria-disabled="true"])) {
+  opacity: 0.6;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1649,6 +1653,12 @@ html.light {
   color: var(--entry-ink);
   background: transparent;
   border-color: var(--entry-ink);
+}
+
+.plastic-cta.plastic-cta:active,
+.plastic-entry .plastic-cta.plastic-cta:active {
+  opacity: 0.6;
+  transition-duration: 0s;
 }
 
 .plastic-entry .plastic-cta:focus-visible {
