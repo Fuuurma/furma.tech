@@ -489,23 +489,24 @@ test("the server render offers no width choice, download or copy control", async
   );
 });
 
-test("only the QArt page passes the panel under the peek door, before the product screen", () => {
+test("only the QArt page passes the panel through the example slot, before the product screen", () => {
   const shell = read("../src/components/peek/PeekPage.tsx");
-  assert.match(shell, /afterDoor\?: ReactNode/);
+  assert.match(shell, /example\?: ReactNode/);
+  assert.doesNotMatch(shell, /afterDoor/);
   const stageClose = shell.indexOf("</section>");
-  const slot = shell.indexOf("{afterDoor ? (");
+  const slot = shell.indexOf("{example}");
   const screen = shell.indexOf("<PeekScreen");
   const nextLink = shell.indexOf("peek-next");
   assert.ok(stageClose !== -1 && slot > stageClose && screen > slot && nextLink > screen);
-  assert.match(shell, /\{afterDoor\}/);
 
   const pages = readdirSync(PAGE_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => read(`../src/app/portfolio/${entry.name}/page.tsx`));
-  const withSlot = pages.filter((page) => page.includes("afterDoor="));
+  const withSlot = pages.filter((page) => page.includes("example="));
   assert.equal(withSlot.length, 1);
   assert.match(withSlot[0], /import \{ QArtOwnText \} from "@\/components\/portfolio\/QArtOwnText"/);
-  assert.match(withSlot[0], /afterDoor=\{<QArtOwnText \/>\}/);
+  assert.match(withSlot[0], /example=\{<QArtOwnText \/>\}/);
   assert.match(withSlot[0], /<PaintScene \/>/);
   assert.match(withSlot[0], /line="A painting you can scan\."/);
+  assert.equal(pages.filter((page) => page.includes("afterDoor=")).length, 0);
 });

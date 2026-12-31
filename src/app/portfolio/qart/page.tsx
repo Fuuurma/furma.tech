@@ -57,7 +57,6 @@ export default function Page() {
       state="The studio is open. Accounts and change-after-print links are not hosted yet."
       fontClassName={spaceGroteskDisplay.variable}
       example={<QArtOwnText />}
-      afterDoor={<QArtOwnText />}
     >
       <PaintScene />
     </PeekPage>

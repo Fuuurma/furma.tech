@@ -444,6 +444,7 @@ test("peek door offers a quiet copy-link control after the state line", () => {
 
 test("the qart peek mounts the own-text example slot below the stage and above the screen", () => {
   assert.match(shell, /example\?:\s*ReactNode/);
+  assert.doesNotMatch(shell, /afterDoor/);
   const sectionClose = shell.indexOf("</section>");
   const exampleSlot = shell.indexOf("{example}");
   const screenMount = shell.indexOf("<PeekScreen");
@@ -462,6 +463,7 @@ test("the qart peek mounts the own-text example slot below the stage and above t
     if (project.id === "qart") continue;
     assert.doesNotMatch(source, /example=/, `${project.id} must not mount the example slot`);
   }
+  assert.equal(pages.filter(({ source }) => source.includes("afterDoor=")).length, 0);
 
   const rule = styles.match(/\.peek-example\s*\{([^}]*)\}/);
   assert.ok(rule, "peek.css has a .peek-example rule");

@@ -21,7 +21,6 @@ interface PeekPageProps {
   openLabel?: string;
   fontClassName?: string;
   example?: ReactNode;
-  afterDoor?: ReactNode;
   children: ReactNode;
 }
 
@@ -32,7 +31,6 @@ export async function PeekPage({
   openLabel = "Open it",
   fontClassName,
   example,
-  afterDoor,
   children,
 }: PeekPageProps) {
   const index = HOME_PROJECTS.findIndex((project) => project.id === projectId);
@@ -91,14 +89,6 @@ export async function PeekPage({
         </div>
       </section>
       {example ? <div className="peek-example">{example}</div> : null}
-
-      {afterDoor ? (
-        example ? null : (
-          <div className="px-[clamp(20px,5vw,80px)]">
-            <div className="mx-auto w-full max-w-[1180px]">{afterDoor}</div>
-          </div>
-        )
-      ) : null}
 
       {screen ? (
         <PeekScreen projectId={project.id} screen={screen}>
