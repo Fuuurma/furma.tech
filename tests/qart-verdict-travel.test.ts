@@ -4,8 +4,11 @@ import { registerTestHooks, readSource } from "./harness.ts";
 
 registerTestHooks({ relative: "dot-only" });
 
-const { composeQArtVerdictParagraph, QART_VERDICT_PARAGRAPHS } =
-  await import("../src/lib/qart-verdict-travel.ts");
+const {
+  composeQArtVerdictParagraph,
+  isQArtVerdictLabelSafe,
+  QART_VERDICT_PARAGRAPHS,
+} = await import("../src/lib/qart-verdict-travel.ts");
 const { deriveOwnTextVersion } = await import("../src/lib/qart-own-text.ts");
 const {
   DEFAULT_PRINT_WIDTH_MM,
@@ -78,6 +81,32 @@ test("the verdict paragraph carries no visitor measurements", () => {
       paragraph,
       /\b(version|modules?|bytes?|mm|dpi|utf-8)\b/i,
     );
+    assert.doesNotMatch(paragraph, /station|scheduled|observed|minutes/i);
+  }
+});
+
+test("carryable labels are well-formed text without control characters", () => {
+  for (const label of [
+    "QÄrt 🙂",
+    "furma.tech",
+    "a\tb",
+    "line\nbreak",
+    "carriage\rreturn",
+    "õ".repeat(7),
+  ]) {
+    assert.equal(isQArtVerdictLabelSafe(label), true, JSON.stringify(label));
+  }
+  for (const label of [
+    "a\x00b",
+    "\x01\x02",
+    "bell\x07",
+    "unit\x1f",
+    "delete\x7f",
+    "nel\x85",
+    `ok${String.fromCharCode(0xd800)}end`,
+    `ok${String.fromCharCode(0xdc00)}end`,
+  ]) {
+    assert.equal(isQArtVerdictLabelSafe(label), false, JSON.stringify(label));
   }
 });
 
@@ -123,6 +152,19 @@ test("the room href is null for bad versions and labels the room cannot carry ve
   const { derived, check } = versionCheck("furma.tech");
   const paragraph = composeQArtVerdictParagraph(derived, check);
   assert.ok(paragraph !== null);
+});
+
+test("QArtOwnText offers the verdict surface only for carryable labels", () => {
+  assert.match(
+    componentSource,
+    /derived\.kind === "version" && isQArtVerdictLabelSafe\(text\)/,
+  );
+  assert.match(
+    componentSource,
+    /check === null \? null : encodeQArtCode\(text\)/,
+  );
+  assert.match(componentSource, /evaluateScanCheck\(derived\.versionModules, printWidthMm\)/);
+  assert.doesNotMatch(componentSource, /<form[\s>]/);
 });
 
 test("QArtOwnText keeps the copy and letter doors and stays free of the evaluation-room door", () => {

@@ -11,7 +11,10 @@ import {
 } from "@/lib/qart-scan-check";
 import { deriveOwnTextVersion } from "@/lib/qart-own-text";
 import { encodeQArtCode, renderQArtCodeSvg } from "@/lib/qart-code";
-import { composeQArtVerdictParagraph } from "@/lib/qart-verdict-travel";
+import {
+  composeQArtVerdictParagraph,
+  isQArtVerdictLabelSafe,
+} from "@/lib/qart-verdict-travel";
 import { verdictLetterHref } from "@/lib/try-verdict-letter";
 import { tryLetterBriefHref } from "@/lib/try-takeaway";
 import { trackEvent } from "@/lib/track-event";
@@ -78,7 +81,7 @@ export function QArtOwnText() {
   const derived = deriveOwnTextVersion(text);
   const version = derived.kind === "version" ? derived.version : null;
   const check =
-    derived.kind === "version"
+    derived.kind === "version" && isQArtVerdictLabelSafe(text)
       ? evaluateScanCheck(derived.versionModules, printWidthMm)
       : null;
   const paragraph = composeQArtVerdictParagraph(derived, check);
@@ -86,7 +89,7 @@ export function QArtOwnText() {
     check === null
       ? null
       : verdictLetterHref(tryLetterBriefHref("qart"), "qart", check.verdict);
-  const code = derived.kind === "version" ? encodeQArtCode(text) : null;
+  const code = check === null ? null : encodeQArtCode(text);
   const previewSvg = code?.kind === "encoded" ? renderQArtCodeSvg(code, printWidthMm) : null;
 
   useEffect(() => {

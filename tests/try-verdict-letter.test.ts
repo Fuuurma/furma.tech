@@ -27,11 +27,21 @@ const { CONTACT_MESSAGE_LIMIT, insertBriefIntoMessage } = await import(
 );
 const { evaluateOwnArrival } = await import("../src/lib/renfe-own-times.ts");
 const { briefFor, tryLetterBriefHref } = await import("../src/lib/try-takeaway.ts");
-const { TRACKED_EVENTS } = await import("../src/lib/analytics-events.ts");
+const { TRACKED_EVENTS, parseAnalyticsEventBody } = await import(
+  "../src/lib/analytics-events.ts"
+);
 const { encodeBloxsVerdict, composeBloxsVerdictParagraph } = await import(
   "../src/lib/bloxs-verdict-travel.ts"
 );
 const { checkBloxsOwnPiece } = await import("../src/lib/bloxs-own-piece.ts");
+const { deriveOwnTextVersion } = await import("../src/lib/qart-own-text.ts");
+const { DEFAULT_PRINT_WIDTH_MM, evaluateScanCheck } = await import(
+  "../src/lib/qart-scan-check.ts"
+);
+const {
+  composeQArtVerdictParagraph,
+  isQArtVerdictLabelSafe,
+} = await import("../src/lib/qart-verdict-travel.ts");
 
 const EXPECTED_PARAGRAPHS = {
   "on-time":
@@ -194,6 +204,7 @@ test("each QArt verdict paragraph is one bounded sentence with no visitor measur
     assert.doesNotMatch(paragraph, /[\r\n]/);
     assert.doesNotMatch(paragraph, /\d/);
     assert.doesNotMatch(paragraph, /\b(version|modules?|bytes?|mm|dpi|utf-8)\b/i);
+    assert.doesNotMatch(paragraph, /station|scheduled|observed|minutes/i);
   }
 });
 
@@ -252,6 +263,105 @@ test("the QArt verdict appends once after typed words and overflow leaves the le
   const overflow = insertVerdictIntoMessage(full, "qart:too-small");
   assert.equal(overflow.message, full);
   assert.equal(overflow.overflow, true);
+});
+
+test("a multibyte QArt label lands its verdict in the letter verbatim exactly once", () => {
+  const label = "QÄrt 🙂";
+  const derived = deriveOwnTextVersion(label);
+  assert.equal(derived.kind, "version");
+  const check =
+    derived.kind === "version" && isQArtVerdictLabelSafe(label)
+      ? evaluateScanCheck(derived.versionModules, DEFAULT_PRINT_WIDTH_MM)
+      : null;
+  assert.ok(check);
+  const paragraph = composeQArtVerdictParagraph(derived, check);
+  assert.ok(paragraph);
+  assert.equal(paragraph, verdictParagraphFor("qart", check.verdict));
+  assert.ok(!paragraph.includes(label));
+
+  const minted = verdictCodeFor("qart", check.verdict);
+  assert.ok(minted);
+  const parsed = parseVerdictCode(minted);
+  assert.deepEqual(parsed, { productId: "qart", kind: check.verdict });
+  assert.ok(parsed);
+  const href = verdictLetterHref(
+    tryLetterBriefHref(parsed.productId),
+    parsed.productId,
+    parsed.kind,
+  );
+  assert.ok(href);
+  const code = verdictCodeFromContactHash(href.slice(href.indexOf("#")));
+  assert.equal(code, `qart:${check.verdict}`);
+
+  const ownWords = "I want to ask about printing a label for my shop window.";
+  const inserted = insertVerdictIntoMessage(ownWords, code);
+  assert.equal(inserted.overflow, false);
+  assert.equal(inserted.message, `${ownWords}\n\n${paragraph}`);
+  assert.equal(inserted.message.split(paragraph).length - 1, 1);
+  assert.ok(!inserted.message.includes(label));
+
+  assert.deepEqual(insertVerdictIntoMessage(inserted.message, code), inserted);
+  const continued = `${inserted.message} It is going on a bottle, not a poster.`;
+  const reapplied = insertVerdictIntoMessage(continued, code);
+  assert.equal(reapplied.message, continued);
+  assert.equal(reapplied.overflow, false);
+});
+
+test("oversized, control-character and ill-formed QArt labels carry no verdict to the letter", () => {
+  const labels = [
+    "x".repeat(214),
+    "a\x00b",
+    "\x01\x02",
+    "bell\x07",
+    "unit\x1f",
+    "delete\x7f",
+    "nel\x85",
+    `ok${String.fromCharCode(0xd800)}end`,
+    `ok${String.fromCharCode(0xdc00)}end`,
+    "   ",
+  ];
+  for (const label of labels) {
+    const derived = deriveOwnTextVersion(label);
+    const check =
+      derived.kind === "version" && isQArtVerdictLabelSafe(label)
+        ? evaluateScanCheck(derived.versionModules, DEFAULT_PRINT_WIDTH_MM)
+        : null;
+    assert.equal(check, null, JSON.stringify(label));
+    assert.equal(composeQArtVerdictParagraph(derived, check), null);
+  }
+});
+
+test("a tampered, duplicate or free-text QArt verdict code leaves the letter byte-identical", () => {
+  const message = "Already typed words about the print run.\n\nKeep this exactly.";
+  for (const raw of [
+    "qart:delayed",
+    "qart:too small",
+    "qart:Too-Small",
+    "QArt:comfortable",
+    "gart:comfortable",
+    "putarenfe:comfortable",
+    "bloxs:comfortable",
+    "qart:comfortable:extra",
+    "qart:my own label was fine",
+    "qart:comfortable because it scanned",
+    `qart:${"x".repeat(2000)}`,
+  ]) {
+    const result = insertVerdictIntoMessage(message, raw);
+    assert.equal(result.message, message, raw);
+    assert.equal(result.overflow, false, raw);
+  }
+  assert.equal(
+    verdictCodeFromContactHash(
+      "#contact?verdict=qart:comfortable&verdict=qart:tight",
+    ),
+    null,
+  );
+  assert.equal(
+    insertVerdictIntoMessage(message, verdictCodeFromContactHash(
+      "#contact?verdict=qart:comfortable&verdict=qart:tight",
+    )).message,
+    message,
+  );
 });
 
 test("the verdict paragraph inserts exactly once and overflow leaves the letter unchanged", () => {
@@ -586,4 +696,36 @@ test("no verdict means no letter door, and every verdict kind gets its exact cod
 
 test("the verdict door activation is catalogued with only product and kind", () => {
   assert.deepEqual(TRACKED_EVENTS.try_verdict_letter_open, ["product", "kind"]);
+  assert.deepEqual(
+    parseAnalyticsEventBody(
+      JSON.stringify({
+        name: "try_verdict_letter_open",
+        data: { product: "qart", kind: "comfortable" },
+      }),
+    ),
+    {
+      ok: true,
+      event: {
+        name: "try_verdict_letter_open",
+        data: { product: "qart", kind: "comfortable" },
+      },
+    },
+  );
+  for (const kind of [
+    "QArt:comfortable",
+    "qart:comfortable",
+    "QÄrt 🙂",
+    "my own label",
+  ]) {
+    assert.equal(
+      parseAnalyticsEventBody(
+        JSON.stringify({
+          name: "try_verdict_letter_open",
+          data: { product: "qart", kind },
+        }),
+      ).ok,
+      false,
+      kind,
+    );
+  }
 });
