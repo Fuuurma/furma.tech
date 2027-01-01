@@ -98,7 +98,7 @@ test("composeShortlistLetter writes the header and one catalogue-ordered line pe
     composeShortlistLetter(["putarenfe", "burned", "bogus", "burned", ...ARCHIVED]),
     "Products I picked from the Furma.tech portfolio:\n" +
       "- Burned (In Development): burn a word — /portfolio/burned#example\n" +
-      "- Puta Renfe (In Development): send a train — /portfolio/putarenfe#example",
+      "- Puta Renfe (Beta): send a train — /portfolio/putarenfe#example",
   );
 });
 

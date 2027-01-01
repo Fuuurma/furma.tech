@@ -92,7 +92,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     category: "Marketing",
     description:
       "QR codes drawn into a picture and scanned in the browser before you download them, so the art never costs you the scan. Links you can change after print are being built.",
-    status: "In Development",
+    status: "Beta",
     href: "/portfolio/qart",
     layout: "stacked",
     live: "https://qart.sergiformatjer1999.workers.dev",
@@ -123,7 +123,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     category: "Civic Tech",
     description:
       "How late Renfe trains really run, measured from official data: delays, cancellations, public money and safety, each figure with its source.",
-    status: "In Development",
+    status: "Beta",
     href: "/portfolio/putarenfe",
     layout: "stacked",
     live: "https://puta-renfe.sergiformatjer1999.workers.dev",

@@ -67,7 +67,7 @@ const EXACT_BRIEFS: Record<string, string> = {
     "Contact: /#contact",
   ].join("\n"),
   qart: [
-    "QArt — In Development",
+    "QArt — Beta",
     "Furma.tech local example — scan a painting",
     "Case page: /portfolio/qart#example",
     "Live product: https://qart.sergiformatjer1999.workers.dev",
@@ -86,7 +86,7 @@ const EXACT_BRIEFS: Record<string, string> = {
     "Contact: /#contact",
   ].join("\n"),
   putarenfe: [
-    "Puta Renfe — In Development",
+    "Puta Renfe — Beta",
     "Furma.tech local example — send a train",
     "Case page: /portfolio/putarenfe#example",
     "Live product: https://puta-renfe.sergiformatjer1999.workers.dev",

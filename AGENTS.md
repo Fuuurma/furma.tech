@@ -21,10 +21,10 @@ fails when this list drifts from it.
 - **Burned** — Your year with AI, read on your own computer (In Development)
 - **Benxer** — AI models ranked from published benchmarks (In Development)
 - **Triail** — Which AI gets your own questions right (In Development)
-- **QArt** — QR codes drawn into pictures that still scan (In Development)
+- **QArt** — QR codes drawn into pictures that still scan (Beta)
 - **Bloxs** — React components you copy and own (Prototype)
 - **LinkUp** — Conversations with strangers, with consent first (In Development)
-- **Puta Renfe** — How late Renfe trains run, from official data (In Development)
+- **Puta Renfe** — How late Renfe trains run, from official data (Beta)
 
 **Archived (`ARCHIVED_PROJECTS`, reachable, not advertised):** Pond, Aitlas, restauManager, GuideTours, FinanceHub, PicksTracker, OneToMany, OpenGovern.
 

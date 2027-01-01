@@ -30,12 +30,12 @@ test("home card description states the 3-piece rule", () => {
   assert.doesNotMatch(homeDescription, /vanish after each turn/i);
 });
 
-// FT-CONTENT-02: QArt is stage=building, so index/home/detail must all
-// say In Development like the other building projects — never the
-// expired "Coming Soon · Q2 2026" promise, and never three different
-// stages at once. (The row text said "roadmap", but the hub STATE and
-// sibling convention both say building → In Development; roadmap
-// would understate a product with landed slices. Deviation annotated.)
+// FT-CONTENT-02: QArt is playable like the other open betas, so index
+// and home must both say Beta — never the expired "Coming Soon · Q2
+// 2026" promise, and never two different stages at once. (The row
+// text said "roadmap", but the hub STATE and sibling convention both
+// mark open products beta; roadmap would understate a product with
+// landed slices. Deviation annotated.)
 
 const qartIndex = V2_PROJECTS.find((p) => p.id === "qart");
 const qartHome = HOME_PROJECTS.find((p) => p.id === "qart");
@@ -44,12 +44,12 @@ const qartDetail = readFileSync(
   "utf8",
 );
 
-test("QArt index badge says in-dev", () => {
-  assert.equal(qartIndex?.status, "in-dev");
+test("QArt index badge says beta", () => {
+  assert.equal(qartIndex?.status, "beta");
 });
 
-test("QArt home card says In Development", () => {
-  assert.equal(qartHome?.status, "In Development");
+test("QArt home card says Beta", () => {
+  assert.equal(qartHome?.status, "Beta");
 });
 
 // FT-CONTENT-03: numeric marketing claims must not stand as bare facts.

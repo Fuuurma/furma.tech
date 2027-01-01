@@ -44,7 +44,7 @@ test("only products a stranger can open today carry live URLs", () => {
   }
 });
 
-test("open products still in development keep their status and real hosts", () => {
+test("open products carry Beta status and their real hosts", () => {
   const qart = HOME_PROJECTS.find((project) => project.id === "qart");
   const renfe = HOME_PROJECTS.find((project) => project.id === "putarenfe");
   assert.ok(qart);
@@ -54,6 +54,6 @@ test("open products still in development keep their status and real hosts", () =
     renfe.live,
     "https://puta-renfe.sergiformatjer1999.workers.dev",
   );
-  assert.equal(qart.status, "In Development");
-  assert.equal(renfe.status, "In Development");
+  assert.equal(qart.status, "Beta");
+  assert.equal(renfe.status, "Beta");
 });
