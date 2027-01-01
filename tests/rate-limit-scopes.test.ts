@@ -119,6 +119,8 @@ const REPO_ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const CONTACT_DIRECT_EMAIL_MESSAGE =
   "We couldn't record your message right now. Email hello@furma.tech directly and we'll reply within 48 hours.";
 const CONTACT_PROVIDER_REFERENCE = "provider-ref-1";
+const CONTACT_PROVIDER_TIMEOUT_MESSAGE =
+  "We couldn't confirm that your message was recorded. Email hello@furma.tech directly and we'll reply within 48 hours.";
 
 const CONTACT_ACTION_HARNESS = `
 import { registerHooks } from 'node:module';
@@ -457,7 +459,7 @@ test("with no Cloudflare context the gate falls back to the in-memory limiter", 
   assert.equal(verdict, "fallback");
 });
 
-test("outside the Worker, rotated caller headers share one fallback caller bucket", async () => {
+test("outside the Worker, absent-Origin submissions record and rotated callers share one fallback bucket", async () => {
   removeWorkerEnv();
   const out = runContactActionScenario(`
 for (let i = 0; i < 15; i++) {
@@ -481,6 +483,7 @@ test("contact refuses cross-site and mismatched Origin submissions before record
   const out = runContactActionScenario(`
 const cases = [
   { name: 'cross-site', headers: { host: 'furma.tech', 'sec-fetch-site': 'cross-site' } },
+  { name: 'cross-site-same-origin', headers: { host: 'furma.tech', origin: 'https://furma.tech', 'sec-fetch-site': 'cross-site' } },
   { name: 'cross-origin', headers: { host: 'furma.tech', origin: 'https://evil.example' } },
   { name: 'malformed-origin', headers: { host: 'furma.tech', origin: 'not-a-url' } },
   { name: 'null-origin', headers: { host: 'furma.tech', origin: 'null' } },
@@ -682,6 +685,68 @@ console.log(JSON.stringify({ results, malformed, maximal }));
     success: true,
     data: { messageId: CONTACT_PROVIDER_REFERENCE },
   });
+});
+
+test("contact provider failure and acknowledgment outcomes stay truthful", () => {
+  const out = runContactActionScenario(`
+const actionHeaders = (ip) => ({
+  host: 'furma.tech',
+  origin: 'https://furma.tech',
+  'sec-fetch-site': 'same-origin',
+  'cf-connecting-ip': ip,
+});
+setHeaders(actionHeaders('203.0.113.20'));
+const happy = await submitContactForm(contactForm({ email: 'outcomes@example.test' }));
+
+resetState();
+delete process.env.CONTACT_PROVIDER_URL;
+setHeaders(actionHeaders('203.0.113.21'));
+const unconfigured = await submitContactForm(contactForm({ email: 'unconfigured@example.test' }));
+const unconfiguredFetchCalls = fetchCalls;
+
+process.env.CONTACT_PROVIDER_URL = 'https://example.test/hook';
+resetState();
+const realTimeout = AbortSignal.timeout;
+AbortSignal.timeout = () => {
+  const controller = new AbortController();
+  controller.abort(new DOMException('The operation timed out.', 'TimeoutError'));
+  return controller.signal;
+};
+globalThis.fetch = async (_url, init) => {
+  fetchCalls += 1;
+  if (init?.signal?.aborted) throw init.signal.reason;
+  return new Response(JSON.stringify({ acknowledged: true, reference: 'provider-ref-1' }), { status: 200, headers: { 'content-type': 'application/json' } });
+};
+setHeaders(actionHeaders('203.0.113.22'));
+const timedOut = await submitContactForm(contactForm({ email: 'timeout@example.test' }));
+const timeoutFetchCalls = fetchCalls;
+AbortSignal.timeout = realTimeout;
+
+resetState();
+globalThis.fetch = async () => {
+  fetchCalls += 1;
+  return new Response(JSON.stringify({ acknowledged: true }), { status: 200, headers: { 'content-type': 'application/json' } });
+};
+setHeaders(actionHeaders('203.0.113.23'));
+const unreferenced = await submitContactForm(contactForm({ email: 'unreferenced@example.test' }));
+console.log(JSON.stringify({ happy, unconfigured, unconfiguredFetchCalls, timedOut, timeoutFetchCalls, unreferenced, finalFetchCalls: fetchCalls }));
+`);
+  assert.deepEqual(out.happy, {
+    success: true,
+    data: { messageId: CONTACT_PROVIDER_REFERENCE },
+  });
+  assert.deepEqual(out.unconfigured, {
+    success: false,
+    error: CONTACT_DIRECT_EMAIL_MESSAGE,
+  });
+  assert.equal(out.unconfiguredFetchCalls, 0);
+  assert.deepEqual(out.timedOut, {
+    success: false,
+    error: CONTACT_PROVIDER_TIMEOUT_MESSAGE,
+  });
+  assert.equal(out.timeoutFetchCalls, 2);
+  assert.deepEqual(out.unreferenced, { success: true, data: {} });
+  assert.equal(out.finalFetchCalls, 1);
 });
 
 test("the Server Action body ceiling is explicit and admits the largest legitimate form", () => {

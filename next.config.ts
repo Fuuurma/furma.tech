@@ -9,6 +9,9 @@ const STATIC_SECURITY_HEADERS =
 const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react"],
+    serverActions: {
+      bodySizeLimit: 32_768,
+    },
   },
 
   logging: {
