@@ -1,14 +1,6 @@
 /**
- * The plate is the picture's own box.
- *
- * The cover used to give a picture a frame the size of the room it was in, and
- * the picture (a 520:340 drawing) letterboxed inside it: a grey bar down two
- * sides on a desk, a grey slab above and below on a phone. The plate is now
- * sized from the picture's ratio, so the paper is one even margin. That holds
- * only while every picture keeps that ratio, and while every layout the data
- * names has something that renders it.
- *
- * Run: `node --test "tests/*.test.ts"`
+ * The plate is sized from the picture's ratio, which gives one even margin only while
+ * every picture is 520:340 and every layout in the data has a renderer.
  */
 
 import { test } from "node:test";

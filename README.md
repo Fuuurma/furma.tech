@@ -1,45 +1,23 @@
-# Furma.tech
+# furma.tech
 
-**Bootstrapped studio building games, tools, and civic tech.**
-
-- **In beta** — Tic-Tac-Toe, Gambit Deck
-- **In development** — Burned, Benxer, Triail, QArt, LinkUp, Puta Renfe
-- **Prototype** — Bloxs
-- **0% VC** | Estonian OÜ
-
----
-
-## Stack
-
-Next.js 16.5.3 (App Router) | React 19.2 | TypeScript (strict) | Tailwind CSS v4 | Zod | Base UI | Lucide
-
----
-
-## Getting Started
+The showcase of Furma's own products: games, tools and civic tech, built by an
+Estonian OÜ with no outside money. Next.js App Router, React, Tailwind, on
+Cloudflare Workers.
 
 ```bash
 pnpm install
-pnpm dev
+pnpm dev        # http://127.0.0.1:3080
 ```
 
-Open [http://127.0.0.1:3080](http://127.0.0.1:3080)
+[AGENTS.md](AGENTS.md) has the map, the gate and the rules.
 
----
-
-## Commands
-
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Start dev server (Turbopack enabled) |
-| `pnpm build` | Production build |
-| `pnpm start` | Start production server |
-| `pnpm lint` | Comment ratchet, then ESLint |
-| `pnpm test` | node:test contract suites in `tests/` |
-| `pnpm test:smoke` | Runtime smoke gate (needs `pnpm start` on :3080) |
-| `pnpm deploy:check` | Build the Cloudflare Worker and verify origin + 3 MB compressed size limit |
-| `pnpm deploy:site` | Run the check, then deploy the site to Cloudflare Workers (`furma-tech`) |
+- [PRODUCT-SPEC.md](PRODUCT-SPEC.md): who the site is for and what it must prove
+- [DESIGN.md](DESIGN.md): the visual contract
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the parts fit
 
 ## Deploy
+
+Furma reviews the site locally first. Do not publish it until they say so.
 
 The site deploys to Cloudflare Workers as the `furma-tech` service with a
 workers.dev address and no custom route. Build output lives in `.open-next/`
@@ -63,21 +41,16 @@ layout omits `metadataBase` and JSON-LD, robots omits the sitemap and host
 lines, the sitemap is empty, preview images and downloaded try-packet links
 stay root-relative, and no page emits `https://furma.tech`.
 
-### Commands
+### Check and publish
 
-| Command | What it does |
-|---------|--------------|
-| `pnpm deploy:check` | Validates `NEXT_PUBLIC_SITE_ORIGIN`, builds OpenNext, populates the local static cache, runs `wrangler deploy --dry-run`, and reads `bundle_size.gzip_bytes` from a fresh `WRANGLER_OUTPUT_FILE_PATH` record. Fails closed when the record is missing, malformed or over the compressed size limit. Needs no Cloudflare login. |
-| `pnpm deploy:site` | Runs `pnpm deploy:check` first, then `wrangler deploy` with the same `NEXT_PUBLIC_SITE_ORIGIN`. Publishes only when the check passes. |
-
-The compressed Worker must not exceed **3,145,728 bytes (3 MiB)**, the Workers
-Free plan compressed Worker limit. The check stops on the first failure and
-never infers the size from rounded console output.
+`pnpm deploy:check` needs no login. It validates the origin, builds the Worker,
+runs a dry deploy and fails when the compressed Worker passes **3 MiB**, the
+Workers Free plan limit, or when the size record is missing.
+`pnpm deploy:site` runs that check and then publishes.
 
 ### Authentication for publish
 
-`pnpm deploy:check` and `wrangler deploy --dry-run` are login-free. To publish
-with `pnpm deploy:site`, authenticate Wrangler once with an interactive login:
+To publish, authenticate Wrangler once with an interactive login:
 
 ```bash
 pnpm exec wrangler login
@@ -92,8 +65,6 @@ export CLOUDFLARE_API_TOKEN="<token>"
 export CLOUDFLARE_ACCOUNT_ID="<account-id>"
 pnpm deploy:site
 ```
-
----
 
 ## Contact provider
 
@@ -174,40 +145,14 @@ sends are failing.
 
 ### Rate limits
 
-Submissions are throttled over a 60-second sliding window: 5 per minute per
-email address and 15 per minute per caller (network origin). Excess attempts
-get the rate-limit copy, not a submission.
+5 submissions a minute for each email address and 15 for each caller. Excess
+attempts get the rate-limit copy. Outside the Worker the window lives in memory;
+inside it, Cloudflare's rate-limit bindings count per location, so the limit is
+approximate.
 
 `src/lib/contact-provider.ts` is the source of truth for the boundary;
 `src/lib/server-actions.ts` wires it into the forms.
 
----
-
-## Key Pages
-
-| Route | Description |
-|-------|-------------|
-| `/` | Fullscreen studio home |
-| `/portfolio` | Editorial project list |
-| `/portfolio/[project]` | Case study pages |
-| `/privacy` | Privacy policy |
-| `/brand` | Brand assets (noindex) |
-| `/showcase` | Product films index |
-| `/v2` | Alternate "Workshop" UI concept (noindex) |
-
-Contact lives on the home experience at `/#contact`.
-
----
-
-## Documentation
-
-- [AGENTS.md](AGENTS.md): working in the code: map, commands, rules
-- [PRODUCT-SPEC.md](PRODUCT-SPEC.md): who the site is for and what it must prove
-- [DESIGN.md](DESIGN.md): the visual contract
-- [ARCHITECTURE.md](ARCHITECTURE.md): how the parts fit
-
----
-
 ## License
 
-Proprietary — Furma.tech OÜ
+Proprietary. Furma.tech OÜ.

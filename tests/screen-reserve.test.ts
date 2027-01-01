@@ -1,18 +1,6 @@
 /**
- * The type thins the ink; it does not cut a hole in it.
- *
- * Type used to knock a clean rectangle out of the screen, and a clean
- * rectangle reads as a black box: the eye catches the box instead of the
- * words, which is readable and bad design in the same breath. The rule that
- * replaces it has three parts, and each is a behaviour the reader can see:
- *
- * - **Behind the words the ink thins, it does not vanish.** The picture stays
- *   one picture, with a faint stipple showing through the type's own ground.
- * - **Far from the words nothing changes.**
- * - **The thinning eases back with no edge**: as distance from the words
- *   grows, the ink only ever returns — it never steps, and it never dips.
- *
- * Run: `node --test "tests/*.test.ts"`
+ * Type thins the ink and never clears it: some remains behind the words, nothing
+ * changes far from them, and it returns with no visible edge.
  */
 
 import { test } from "node:test";

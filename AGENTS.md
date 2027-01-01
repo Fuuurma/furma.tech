@@ -7,7 +7,7 @@ Nothing on it is invented: no numbers, no claims, no door that does not open.
 Not online yet, on purpose: Furma reviews it locally first. Do not deploy it or
 work on the domain until Furma says so.
 
-**Stack:** Next.js 16.5.3 (App Router), React 19, TypeScript strict, Tailwind v4,
+**Stack:** Next.js App Router, React 19, TypeScript strict, Tailwind v4,
 Zod, Base UI, `node:test`. pnpm only. No database.
 
 ## Catalogue
@@ -32,8 +32,9 @@ fails when this list drifts from it.
 
 | Path | Holds |
 |---|---|
-| `src/app/` | Routes: `/`, `/portfolio`, `/portfolio/[project]`, `/showcase`, `/privacy`. `/v2` is a separate concept with its own layout |
+| `src/app/` | Routes: `/`, `/portfolio`, `/portfolio/[project]`, `/showcase`, `/privacy`, `/brand`, `/styleguide`. `/v2` is a separate concept with its own layout |
 | `src/components/home/` | The home tour. `portfolio/` holds case pages and the try-it examples |
+| `src/components/peek/` | The product pages: one scene each, one shared frame |
 | `src/lib/` | Pure logic behind each example, the contact boundary, SEO and the ink effects |
 | `src/app/globals.css` | Tailwind setup and design tokens |
 | `tests/` | Contract tests: they import `src/lib` or read component source |
@@ -42,7 +43,8 @@ fails when this list drifts from it.
 
 - `pnpm dev`: http://127.0.0.1:3080
 - `pnpm lint && pnpm exec tsc --noEmit && pnpm test`: the merge gate. Lint
-  includes a comment ratchet, so do not add code comments.
+  includes a comment ratchet, so do not add code comments. Comments and docs
+  describe the present: no history, dates or task ids.
 - `pnpm build`, `pnpm start`, then `pnpm test:smoke`: the built site. Run it when
   a route, metadata or the contact form changes.
 
@@ -72,9 +74,8 @@ project `furma.tech`; its milestone defines finished.
 - Planning or judging scope: [PRODUCT-SPEC.md](PRODUCT-SPEC.md)
 - Changing anything visible: [DESIGN.md](DESIGN.md)
 - Changing the hero, footer, index, contact letter or type ladder: the matching
-  section of [DESIGN-NOTES.md](DESIGN-NOTES.md), which records what was
-  tried and why it stayed or went
-- Working on `/v2`: [.impeccable.md](.impeccable.md)
+  section of [DESIGN-NOTES.md](DESIGN-NOTES.md), which says why each rule holds
+- Working on `/v2`: [DESIGN-V2.md](DESIGN-V2.md)
 - Placing a module: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 <!-- BEGIN:nextjs-agent-rules -->

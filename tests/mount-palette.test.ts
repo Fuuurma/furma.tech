@@ -1,13 +1,6 @@
 /**
- * The v1 pages are monochrome.
- *
- * The mount — the sheet a product's picture is printed on — used to be a
- * pastel per project: a decorative wash that carried a hue the studio's brand
- * does not have, ignored the theme, and split the home into three worlds
- * between the two black-and-white screens. One neutral plate instead, and the
- * products keep their colours inside their own pictures.
- *
- * Run: `node --test "tests/*.test.ts"`
+ * Every product's picture sits on one neutral plate, and keeps its colours inside
+ * itself.
  */
 
 import { test } from "node:test";

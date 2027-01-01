@@ -239,13 +239,8 @@ export interface ScreenReserve {
 }
 
 /**
- * The share of its ink the screen keeps behind a word.
- *
- * Type used to knock a clean hole out of the ink, and a clean hole reads as a
- * black box: the eye sees the rectangle, not the words. The ink now thins to a
- * faint stipple behind the type instead of vanishing — enough of the print
- * stays that the picture is one picture, little enough that the words keep
- * their ground.
+ * The share of its ink the screen keeps behind a word. Zero would read as a black box:
+ * the eye sees the rectangle, not the words.
  */
 export const RESERVE_FLOOR = 0.14;
 

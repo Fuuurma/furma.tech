@@ -1,7 +1,7 @@
 # Furma.tech — Architecture
 
-Marketing and portfolio site for the Furma.tech studio. Next.js 16
-App Router + React 19 + TypeScript strict + Tailwind v4, dev on
+Marketing and portfolio site for the Furma.tech studio. Next.js
+App Router, React, strict TypeScript, Tailwind, dev on
 `http://127.0.0.1:3080`. No database: the only writes are contact
 submissions through server actions to a configured provider, with a
 truthful non-success when no provider is configured. See `DESIGN.md` for
@@ -10,7 +10,7 @@ the visual contract.
 ## Modules
 
 - `src/app/` — routes: `/` (composition root over `PlasticHome`), `/portfolio`
-  + `/portfolio/[project]`, `/privacy`, `/styleguide`, `/v2` (self-contained
+  + `/portfolio/[project]`, `/privacy`, `/brand`, `/showcase`, `/styleguide`, `/v2` (self-contained
   "Workshop" concept: own layout, fonts, CSS), `sitemap.ts` + `robots.ts`;
   API routes: `/api/health`, `/api/events` (same-origin product-event intake
   writing one point per event to the `furma_site_events` Analytics Engine

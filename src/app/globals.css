@@ -2,18 +2,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* The chrome's type ladder. Every small size on the v1 pages comes from one
-   of these four steps: 10 for the house's mono meta label, 11 for small meta
-   and links, 13 for the smallest step that is still read as text, 15 for
-   small body copy. The band used to carry ten sizes between 8px and 17px —
-   8, 9, 10, 10.4, 11, 12, 13, 14, 16 and 17 — most of them a pixel apart,
-   and two of them below the floor a label can be read at.
-
-   These live in a plain @theme, not in the @theme inline block below, so the
-   `text-label` / `text-meta` / `text-small` / `text-body` utilities reference
-   the token instead of freezing its value at build time. The larger sizes
-   stay where they are: each has one role, and the display sizes are locked
-   by the hero. */
+/* The type ladder for small text: 10 for mono labels, 11 for small meta and links, 13
+   for the smallest text that is read, 15 for small copy. A plain @theme, not the
+   inline block below, so the utilities reference the token instead of freezing its
+   value at build time. */
 @theme {
   --text-label: 10px;
   --text-meta: 11px;
@@ -2948,11 +2940,7 @@ a.studio-chrome__view-link:hover {
   color: color-mix(in oklch, var(--row-ink), transparent 40%);
 }
 
-/* The status tag: one treatment for every state. It used to carry a hue —
-   green for "In Development", amber for "Roadmap" — which was the last
-   colour on the page outside a product's own picture, and the state was
-   already on the page twice over in words. The tag is a tag: a hairline
-   frame and the word. */
+/* One treatment for every state: the state is in the word, never in a colour. */
 .portfolio-list-page__status {
   font-family: var(--font-mono);
   font-size: var(--text-label);

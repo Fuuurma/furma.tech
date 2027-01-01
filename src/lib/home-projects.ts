@@ -25,14 +25,8 @@ export interface HomeProject {
 }
 
 /**
- * What the studio shows. This is the honest list, not the whole history: the
- * home tour, the portfolio index, the footers and the sitemap all read from
- * here, so a project that is paused or still a roadmap line does not advertise
- * itself as current work.
- *
- * Furma's 2026-12-24 call: keep the nine products that are real today — two
- * in public beta, six being built, one prototype — and stop carrying paused
- * ideas as products.
+ * What the site advertises. The home tour, the portfolio index, the footers and the
+ * sitemap read from here, so a paused project must not be listed.
  */
 export const HOME_PROJECTS: HomeProject[] = [
   {

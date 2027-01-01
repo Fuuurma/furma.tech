@@ -102,7 +102,7 @@ test("root layout sets metadataBase, canonical, OG image, and JSON-LD", () => {
   const src = readFileSync("src/app/layout.tsx", "utf8");
   assert.ok(src.includes("metadataBase"), "layout.tsx missing metadataBase");
   assert.match(src, /canonical:\s*"\/"/, "layout.tsx missing canonical /");
-  // F99: the shared card is the designed /og.png asset; per-title cards keep
+  // The shared card is the designed /og.png asset; per-title cards keep
   // the dynamic /og route through getOgImageUrl.
   assert.match(src, /images:\s*\["\/og\.png"\]/, "layout.tsx missing OG image");
   assert.ok(src.includes("application/ld+json"), "layout.tsx missing JSON-LD");

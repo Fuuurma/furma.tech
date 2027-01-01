@@ -1,21 +1,6 @@
 /**
- * The water is a body of water.
- *
- * The footer used to carry a particle fluid that lost **94% of its volume in
- * five seconds** and collapsed into a sliver on the floor: the water in the
- * picture was not the water in the simulation, and the footer read as a
- * smear at the bottom of the page rather than as a body of water.
- *
- * The house solver is now a row of columns of shallow water, and the rule it
- * has to keep is the rule the picture depends on: **the body keeps its
- * volume**. The flow between two columns is one number that leaves one
- * column and enters the next, so the water can slosh, be pressed, be pulled
- * and be struck without ever gaining or losing a drop.
- *
- * A picture of water that slowly drained away would not be a body of water,
- * and a body of water that is not a body of water is a puddle.
- *
- * Run: `node --test "tests/*.test.ts"`
+ * The water keeps its volume: the flow between two columns is one number that leaves
+ * one and enters the other, so no gesture may gain or lose any.
  */
 
 import { test } from "node:test";

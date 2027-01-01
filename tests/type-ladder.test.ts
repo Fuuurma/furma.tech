@@ -1,19 +1,7 @@
 /**
- * The v1 pages' type is governed by a ladder.
- *
- * The chrome's small type used to carry ten sizes between 8px and 17px —
- * 8, 9, 10, 10.4, 11, 12, 13, 14, 16 and 17 — most of them a pixel apart,
- * and two of them below the floor a label can be read at. It is now four
- * steps, declared once: `--text-label` (10), `--text-meta` (11),
- * `--text-small` (13) and `--text-body` (15).
- *
- * The second half of the file is the trap that came with the ladder.
- * tailwind-merge classifies any `text-*` class it does not recognise as a
- * *colour*, so `text-meta` and `text-background` land in the same group and
- * the size is dropped — the element silently falls back to 16px. The merge
- * in `src/lib/utils.ts` teaches it the four steps; these tests hold it there.
- *
- * Run: `node --test "tests/*.test.ts"`
+ * tailwind-merge takes an unknown `text-*` class for a colour, so `text-meta` next to
+ * `text-background` loses its size. `src/lib/utils.ts` teaches it the ladder, and
+ * these tests hold that.
  */
 
 import { test } from "node:test";

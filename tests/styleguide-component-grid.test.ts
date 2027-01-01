@@ -1,17 +1,6 @@
 /**
- * The component-reference grid prints a label only when its metadata
- * array actually has entries.
- *
- * Every card row renders `{cond && <div>Label: {arr.join(", ")}</div>}`.
- * The metadata props are arrays, and an empty array is truthy — so a bare
- * `comp.length &&` check prints a stray "Length: " label with no content
- * for an entry like `length: []` (react-doctor
- * rendering-conditional-render; WORK.md auto-intake 2026-11-12).
- *
- * The gate has to be the array's length, not the array itself — and not
- * `arr?.length` bare either, because `0 &&` renders a literal "0".
- *
- * Run: `node --test "tests/*.test.ts"`
+ * An empty array is truthy and `0 &&` renders a literal "0", so a metadata label has
+ * to be gated on a comparison with the array's length.
  */
 
 import { test } from "node:test";

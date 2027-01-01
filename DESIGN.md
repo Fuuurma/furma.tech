@@ -1,6 +1,7 @@
 # DESIGN.md — furma.tech
 
-> Hard contract. Authority: this file > `.impeccable.md` (v2 notes) > `AGENTS.md`.
+> Hard contract for every page except `/v2`, which has
+> [its own notes](DESIGN-V2.md).
 
 ## Direction
 
@@ -11,7 +12,6 @@ not the default public face until a deliberate cutover.
 ### References
 - gionatannese.com — nerdy details, restraint
 - Experimental Jetset — identity systems
-- `.impeccable.md` — v1 vs v2 already written
 
 ### NEVER
 - Dual public identities without a chosen `/`
@@ -60,7 +60,6 @@ not the default public face until a deliberate cutover.
 - The shot fills its mount. A picture shown as a thumbnail inside a frame is
   a caption with a picture attached. The home's plate is the picture's own box
   (520:340) with one even margin of paper; no bar on any side
-- Invoke `design-arsenal` + `impeccable` on UI passes
 
 ### Product pages
 
@@ -78,7 +77,7 @@ The palettes live in `src/components/peek/peek.css`.
 The first viewport is one centred line on the wave: the studio's name, the kind
 of studio under it, and the two ways in at the foot of the plate — See projects
 and Contact, right aligned over a hairline. No project shares the opening; the
-work begins one section later, in the contents index. The wave stays the
+work begins one section later, in the index. The wave stays the
 picture, and the swell still waits for an idle reader. The entry is a scroll
 region, so a swipe that begins inside it scrolls the entry instead of advancing
 the tour. V1 motion reads media preference through the SSR-safe hook so server

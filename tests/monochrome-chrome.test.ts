@@ -1,20 +1,6 @@
 /**
- * The v1 chrome carries no hue.
- *
- * The rule the mount pass installed: **the page is monochrome, and the
- * product keeps its colours inside its own picture.** A colour that appears
- * outside the artifact's own frame is a bug.
- *
- * The one thing that used to break it was the portfolio's status tag: green
- * for "In Development", amber for "Roadmap", the last colour on the page
- * outside a product's picture — and the state was already on the page twice
- * over in words.
- *
- * The site's own dark theme is warm on purpose, and the shadcn floor keeps
- * its own tokens, so the token blocks are exempt. Everything else — every
- * component rule, every house file — has to be neutral.
- *
- * Run: `node --test "tests/*.test.ts"`
+ * The chrome carries no hue: a product keeps its colours inside its own picture. Token
+ * blocks are exempt, because the dark theme is warm on purpose.
  */
 
 import { test } from "node:test";
