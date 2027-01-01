@@ -455,6 +455,145 @@ test("an invalid or absent verdict fragment leaves an existing letter byte-ident
   }
 });
 
+const TRIAIL_PARAGRAPHS = {
+  separating:
+    "I graded my own answers on the Triail page: the honest verdict was separating.",
+  "not-separating":
+    "I graded my own answers on the Triail page: the honest verdict was not separating.",
+} as const;
+
+test("every Triail verdict kind round-trips through the exact allowlisted code", () => {
+  for (const [kind, paragraph] of Object.entries(TRIAIL_PARAGRAPHS)) {
+    const code = verdictCodeFor("triail", kind);
+    assert.equal(code, `triail:${kind}`);
+    assert.ok((code ?? "").length <= 64);
+    assert.deepEqual(parseVerdictCode(code), { productId: "triail", kind });
+    assert.equal(verdictParagraphFor("triail", kind), paragraph);
+  }
+});
+
+test("Triail verdict codes reject incomplete, malformed and free-text carriers", () => {
+  const rejected = [
+    "triail",
+    "triail:",
+    "triail:incomplete",
+    "triail:delayed",
+    "triail:separating:extra",
+    "triail: separating",
+    "triail:separating ",
+    " Triail:separating",
+    "triail:my own answers were fine",
+    "triail:separating because it worked",
+    "putarenfe:separating",
+    "qart:separating",
+  ];
+  for (const raw of rejected) {
+    assert.equal(parseVerdictCode(raw), null, raw);
+  }
+  for (const [productId, kind] of [
+    ["triail", "incomplete"],
+    ["triail", "delayed"],
+    ["", "separating"],
+    ["triail", ""],
+  ]) {
+    assert.equal(verdictCodeFor(productId, kind), null, `${productId}:${kind}`);
+    assert.equal(
+      verdictParagraphFor(productId, kind),
+      null,
+      `${productId}:${kind}`,
+    );
+  }
+});
+
+test("each Triail verdict paragraph is one bounded sentence with no marks, answer text or measurements", () => {
+  const markValues = ["right", "wrong", "unsure"];
+  const forbiddenFragments = [
+    "€20",
+    "€24",
+    "€100",
+    "€120",
+    "VAT",
+    "invoice",
+    "net €100",
+    "twenty per cent",
+    "Answer A",
+    "Answer B",
+  ];
+  for (const paragraph of Object.values(TRIAIL_PARAGRAPHS)) {
+    assert.ok(paragraph.length <= 120, `${paragraph.length} must stay bounded`);
+    assert.equal((paragraph.match(/[.!?]/g) ?? []).length, 1);
+    assert.ok(paragraph.endsWith("."));
+    assert.doesNotMatch(paragraph, /[\r\n]/);
+    assert.doesNotMatch(paragraph, /\d/);
+    for (const mark of markValues) {
+      assert.ok(
+        !paragraph.toLowerCase().includes(mark),
+        `paragraph must not contain mark "${mark}"`,
+      );
+    }
+    for (const fragment of forbiddenFragments) {
+      assert.ok(
+        !paragraph.includes(fragment),
+        `paragraph must not contain "${fragment}"`,
+      );
+    }
+    assert.doesNotMatch(paragraph, /station|scheduled|observed|minutes/i);
+  }
+});
+
+test("the Triail verdict letter href preserves the brief carriers and the code round-trips", () => {
+  const base = tryLetterBriefHref("triail");
+  assert.equal(base, "/#contact?interest=triail&tried=triail&brief=triail");
+  for (const kind of ["separating", "not-separating"] as const) {
+    const href = verdictLetterHref(base, "triail", kind);
+    assert.equal(href, `${base}&verdict=triail:${kind}`);
+    assert.ok(href);
+    assert.equal(
+      verdictCodeFromContactHash(href.slice(href.indexOf("#"))),
+      `triail:${kind}`,
+    );
+  }
+  assert.equal(
+    verdictCodeFromContactHash("#contact?verdict=triail%3Aseparating"),
+    "triail:separating",
+  );
+  for (const hash of [
+    "#contact?verdict=triail",
+    "#contact?verdict=triail:",
+    "#contact?verdict=triail:incomplete",
+    "#contact?verdict=triail:separating:extra",
+    "#contact?verdict=triail:my%20own%20answers",
+    "#contact?verdict=triail:separating&verdict=triail:not-separating",
+    "#contact?verdict=Triail:separating",
+  ]) {
+    assert.equal(verdictCodeFromContactHash(hash), null, hash);
+  }
+});
+
+test("the Triail verdict appends once after typed words and overflow leaves the letter unchanged", () => {
+  const paragraph = verdictParagraphFor("triail", "separating");
+  assert.ok(paragraph);
+  const ownWords = "I want to ask about the grading work.";
+  const inserted = insertVerdictIntoMessage(ownWords, "triail:separating");
+  assert.equal(inserted.overflow, false);
+  assert.equal(inserted.message, `${ownWords}\n\n${paragraph}`);
+  assert.deepEqual(
+    insertVerdictIntoMessage(inserted.message, "triail:separating"),
+    inserted,
+  );
+
+  const continued = `${inserted.message} It was for a model comparison.`;
+  assert.equal(
+    insertVerdictIntoMessage(continued, "triail:separating").message,
+    continued,
+  );
+
+  const full = "x".repeat(CONTACT_MESSAGE_LIMIT);
+  const overflow = insertVerdictIntoMessage(full, "triail:not-separating");
+  assert.equal(overflow.message, full);
+  assert.equal(overflow.overflow, true);
+});
+
 test("a bloxs verdict code round-trips and the paragraph names the piece, source and verdict", () => {
   const input = {
     piece: "Popover",

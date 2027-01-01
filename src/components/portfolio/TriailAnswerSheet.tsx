@@ -6,6 +6,9 @@ import {
   evaluateTriailMarks,
   type TriailMark,
 } from "@/lib/triail-grading";
+import { trackEvent } from "@/lib/track-event";
+import { verdictLetterHref } from "@/lib/try-verdict-letter";
+import { tryLetterBriefHref } from "@/lib/try-takeaway";
 
 const subscribe = () => () => {};
 const clientSnapshot = () => true;
@@ -20,15 +23,35 @@ const MARKS: readonly { value: Exclude<TriailMark, null>; label: string }[] = [
 const INPUT_CLASS =
   "mt-1 h-4 w-4 shrink-0 accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed";
 
+const DOOR_CLASS = [
+  "plastic-label inline-flex min-h-[44px] cursor-pointer items-center justify-center",
+  "border border-foreground/25 px-3 text-left",
+  "hover:border-foreground/60 hover:bg-foreground/5",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+].join(" ");
+
 export function TriailAnswerSheet() {
   const hydrated = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
   const [marks, setMarks] = useState<Record<string, TriailMark>>({});
   const first = marks[TRIAIL_EXAMPLE.answers[0].id] ?? null;
   const second = marks[TRIAIL_EXAMPLE.answers[1].id] ?? null;
   const verdict = evaluateTriailMarks(first, second);
+  const completed =
+    verdict.state === "separating" || verdict.state === "not-separating";
+  const letterHref = completed
+    ? verdictLetterHref(tryLetterBriefHref("triail"), "triail", verdict.state)
+    : null;
 
   function mark(answerId: string, value: TriailMark) {
     setMarks((current) => ({ ...current, [answerId]: value }));
+  }
+
+  function handleAddVerdictToLetter() {
+    if (!completed) return;
+    trackEvent("try_verdict_letter_open", {
+      product: "triail",
+      kind: verdict.state,
+    });
   }
 
   return (
@@ -80,6 +103,17 @@ export function TriailAnswerSheet() {
           <p className="m-0 mt-3 max-w-[62ch] font-mono text-meta leading-relaxed text-foreground/70">
             {verdict.detail}
           </p>
+          {letterHref !== null ? (
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <a
+                href={letterHref}
+                onClick={handleAddVerdictToLetter}
+                className={DOOR_CLASS}
+              >
+                Add this verdict to my letter
+              </a>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

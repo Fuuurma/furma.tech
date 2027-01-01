@@ -20,6 +20,12 @@ const VERDICT_PARAGRAPHS: Readonly<
       "I checked my own times on the Renfe case page: the honest verdict was unknown.",
   },
   qart: QART_VERDICT_PARAGRAPHS,
+  triail: {
+    separating:
+      "I graded my own answers on the Triail page: the honest verdict was separating.",
+    "not-separating":
+      "I graded my own answers on the Triail page: the honest verdict was not separating.",
+  },
 };
 
 export interface VerdictCode {
