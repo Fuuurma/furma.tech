@@ -68,6 +68,42 @@ export function getProductScreen(projectId: string): ProductScreen | undefined {
   return SCREENS[projectId];
 }
 
+const PEEK_MASTER_IDS = new Set([
+  "tic-tac-toe",
+  "gambit-deck",
+  "burned",
+  "benxer",
+  "triail",
+  "qart",
+  "bloxs",
+  "putarenfe",
+]);
+
+const PEEK_MASTER_WIDTH = 2080;
+
+export const PEEK_SCREEN_SIZES =
+  "(min-width: 1312px) 1180px, (min-width: 400px) 90vw, calc(100vw - 40px)";
+
+export interface PeekScreenImage {
+  src: string;
+  srcSet: string;
+  sizes: string;
+}
+
+export function getPeekScreenImage(
+  projectId: string,
+  screen: ProductScreen,
+): PeekScreenImage {
+  const master = PEEK_MASTER_IDS.has(projectId);
+  const src = master ? `/peek/${projectId}-screen.webp` : screen.src;
+  const width = master ? PEEK_MASTER_WIDTH : screen.width;
+  return {
+    src,
+    srcSet: `/peek/${projectId}-screen-960.webp 960w, ${src} ${width}w`,
+    sizes: PEEK_SCREEN_SIZES,
+  };
+}
+
 export interface ProductScreenShareImage {
   url: string;
   width: number;

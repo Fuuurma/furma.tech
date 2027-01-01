@@ -1,9 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
+import {
+  getPeekScreenImage,
+  getProductScreen,
+} from "../src/lib/product-screens.ts";
 
 const read = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+const ADVERTISED_SCREENS = HOME_PROJECTS.flatMap((project) => {
+  const screen = getProductScreen(project.id);
+  return screen ? [{ id: project.id, screen }] : [];
+});
 
 const EDITORIAL_MODULES = [
   "src/components/motion/ScrollProgressBar.tsx",
@@ -218,4 +228,67 @@ test("LayoutChrome still mounts editorial chrome off the fullscreen routes", () 
     /useSiteMotion = !isImmersiveHome && !isV2/,
     "editorial scroll chrome must stay off / and /v2",
   );
+});
+
+test("every advertised product screen pairs its master with a 960w derivative", () => {
+  assert.equal(
+    ADVERTISED_SCREENS.length,
+    9,
+    "the advertised catalogue shows nine product screens",
+  );
+  for (const { id, screen } of ADVERTISED_SCREENS) {
+    const image = getPeekScreenImage(id, screen);
+    const expectedSrc =
+      id === "linkup" ? screen.src : `/peek/${id}-screen.webp`;
+    const expectedWidth = id === "linkup" ? screen.width : 2080;
+    assert.equal(
+      image.src,
+      expectedSrc,
+      `${id} fallback src must not change`,
+    );
+    assert.deepEqual(
+      image.srcSet.split(",").map((entry) => entry.trim()),
+      [
+        `/peek/${id}-screen-960.webp 960w`,
+        `${expectedSrc} ${expectedWidth}w`,
+      ],
+      `${id} srcSet must offer the phone derivative before the full master`,
+    );
+    assert.ok(
+      image.sizes.includes("1180px") && image.sizes.includes("vw"),
+      `${id} sizes must track the rendered width up to the 1180px cap`,
+    );
+  }
+});
+
+test("every advertised product has a 960px WebP derivative under the byte ceiling", () => {
+  for (const { id } of ADVERTISED_SCREENS) {
+    const path = `public/peek/${id}-screen-960.webp`;
+    const file = new URL(`../${path}`, import.meta.url);
+    assert.ok(existsSync(file), `${path} must exist`);
+    const bytes = statSync(file).size;
+    assert.ok(
+      bytes <= 80_000,
+      `${path} is ${bytes} bytes, over the 80,000-byte phone ceiling`,
+    );
+  }
+});
+
+test("PeekScreen hands the responsive contract to the real-screen image", () => {
+  const source = read("src/components/peek/PeekScreen.tsx");
+  for (const kept of [
+    /getPeekScreenImage/,
+    /src=\{image\.src\}/,
+    /srcSet=\{image\.srcSet\}/,
+    /sizes=\{image\.sizes\}/,
+    /alt=\{screen\.alt\}/,
+    /width=\{screen\.width\}/,
+    /height=\{screen\.height\}/,
+    /loading="lazy"/,
+    /useScroll/,
+    /useTransform/,
+    /useStableReducedMotion/,
+  ]) {
+    assert.match(source, kept, `PeekScreen lost ${kept}`);
+  }
 });
