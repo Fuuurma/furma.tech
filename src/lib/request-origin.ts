@@ -1,3 +1,5 @@
+import { siteOriginHost } from "./site-origin.ts";
+
 export type HeaderReader = {
   get(name: string): string | null | undefined;
 };
@@ -38,8 +40,10 @@ function readOriginHeader(headers: HeaderReader): OriginHeader {
 
 function serverActionHost(headers: HeaderReader): string | null {
   const forwarded = headers.get("x-forwarded-host");
-  const forwardedHost = forwarded?.split(",", 1)[0]?.trim();
-  if (forwardedHost) return forwardedHost.toLowerCase();
+  const forwardedHost = forwarded?.split(",", 1)[0]?.trim().toLowerCase();
+  if (forwardedHost && forwardedHost === siteOriginHost()) {
+    return forwardedHost;
+  }
 
   const host = headers.get("host");
   if (host === null || host === undefined) return null;
@@ -51,8 +55,7 @@ export function isSameOriginRequest(request: Request): boolean {
   if (crossSiteFetchMetadata(request.headers)) return false;
 
   const header = readOriginHeader(request.headers);
-  if (header.kind === "absent") return true;
-  if (header.kind === "invalid") return false;
+  if (header.kind !== "origin") return false;
 
   let requestOrigin: string;
   try {
@@ -69,8 +72,7 @@ export function isSameOriginServerAction(headers: HeaderReader): boolean {
   if (crossSiteFetchMetadata(headers)) return false;
 
   const header = readOriginHeader(headers);
-  if (header.kind === "absent") return true;
-  if (header.kind === "invalid") return false;
+  if (header.kind !== "origin") return false;
 
   const host = serverActionHost(headers);
   return host !== null && header.host.toLowerCase() === host;

@@ -122,3 +122,10 @@ export function getSiteOrigin(
 ): string | null {
   return siteOrigin(env[SITE_ORIGIN_ENV]);
 }
+
+export function siteOriginHost(
+  value: string | null | undefined = process.env.NEXT_PUBLIC_SITE_ORIGIN,
+): string | null {
+  const result = validateSiteOrigin(value);
+  return result.ok ? new URL(result.origin).host.toLowerCase() : null;
+}

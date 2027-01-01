@@ -41,7 +41,11 @@ function eventRequest(
 ): Request {
   return new Request("https://furma.tech/api/events", {
     method: "POST",
-    headers: { "content-type": "application/json", ...headers },
+    headers: {
+      "content-type": "application/json",
+      origin: "https://furma.tech",
+      ...headers,
+    },
     body,
   });
 }
@@ -55,7 +59,7 @@ function streamedEventRequest(chunks: Uint8Array[]): Request {
   });
   return new Request("https://furma.tech/api/events", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: "https://furma.tech" },
     body,
     duplex: "half",
   });
@@ -876,7 +880,7 @@ test("POST /api/events cancels an undeclared stream once the body cap is crossed
   const response = await POST(
     new Request("https://furma.tech/api/events", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", origin: "https://furma.tech" },
       body,
       duplex: "half",
     }),
@@ -946,6 +950,29 @@ test("POST /api/events rejects cross-origin, malformed Origin and cross-site req
   assert.deepEqual(points, []);
 });
 
+test("POST /api/events refuses absent-Origin requests with 403 before rate limiting", async () => {
+  const keys: string[] = [];
+  const points: unknown[] = [];
+  installWorkerEnv(workerEnv(keys, points));
+  for (const headers of [
+    {},
+    { "sec-fetch-site": "same-origin" },
+    { "sec-fetch-site": "none" },
+  ]) {
+    const response = await POST(
+      new Request("https://furma.tech/api/events", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: '{"name":"home_entry_action"}',
+      }),
+    );
+    assert.equal(response.status, 403, JSON.stringify(headers));
+    assert.equal(await response.text(), "");
+  }
+  assert.deepEqual(keys, []);
+  assert.deepEqual(points, []);
+});
+
 test("POST /api/events rejects non-JSON Content-Type with 415 before rate limiting", async () => {
   const keys: string[] = [];
   const points: unknown[] = [];
@@ -961,7 +988,7 @@ test("POST /api/events rejects non-JSON Content-Type with 415 before rate limiti
   for (const headers of cases) {
     const request = new Request("https://furma.tech/api/events", {
       method: "POST",
-      headers,
+      headers: { origin: "https://furma.tech", ...headers },
       body: '{"name":"home_entry_action"}',
     });
     const response = await POST(request);
