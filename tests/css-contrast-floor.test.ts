@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -217,6 +217,170 @@ function audit(): { failures: string[]; seen: Set<string> } {
   return { failures, seen };
 }
 
+const AA_FLOOR = 4.5;
+
+type Rgb = [number, number, number];
+
+function encodeChannel(channel: number): number {
+  const c = Math.max(0, channel);
+  return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+}
+
+function oklchToSrgb(value: string): Rgb | null {
+  const m = value
+    .trim()
+    .match(
+      /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(?:deg|rad|grad|turn)?\s*\)$/,
+    );
+  if (!m) return null;
+  const lightness = Number(m[1]) / (m[2] === "%" ? 100 : 1);
+  const chroma = Number(m[3]);
+  const hue = (Number(m[4]) * Math.PI) / 180;
+  const a = chroma * Math.cos(hue);
+  const b = chroma * Math.sin(hue);
+  const lPrimed = lightness + 0.3963377774 * a + 0.2158037573 * b;
+  const mPrimed = lightness - 0.1055613458 * a - 0.0638541728 * b;
+  const sPrimed = lightness - 0.0894841775 * a - 1.2914855480 * b;
+  const l = lPrimed ** 3;
+  const mid = mPrimed ** 3;
+  const s = sPrimed ** 3;
+  const linear: Rgb = [
+    4.0767416621 * l - 3.3077115913 * mid + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * mid - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * mid + 1.7076147010 * s,
+  ];
+  return [
+    Math.min(1, encodeChannel(linear[0])),
+    Math.min(1, encodeChannel(linear[1])),
+    Math.min(1, encodeChannel(linear[2])),
+  ];
+}
+
+function luminance([r, g, b]: Rgb): number {
+  const linear = (c: number): number =>
+    c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+
+interface ThemePair {
+  name: string;
+  ink: Rgb;
+  paper: Rgb;
+}
+
+function themePairs(): ThemePair[] {
+  const { rules } = parse(MASKED);
+  const bySelector = new Map<string, Map<string, string>>();
+  for (const rule of rules) {
+    for (const part of splitSelectors(rule.selector)) {
+      if (part !== ":root" && part !== ".dark") continue;
+      let defs = bySelector.get(part);
+      if (!defs) {
+        defs = new Map<string, string>();
+        bySelector.set(part, defs);
+      }
+      for (const decl of rule.decls) {
+        if (decl.prop.startsWith("--")) defs.set(decl.prop, decl.value);
+      }
+    }
+  }
+  const pairs: ThemePair[] = [];
+  for (const [name, defs] of bySelector) {
+    const inkValue = defs.get("--foreground");
+    const paperValue = defs.get("--background");
+    if (!inkValue || !paperValue) continue;
+    const ink = oklchToSrgb(inkValue);
+    const paper = oklchToSrgb(paperValue);
+    if (ink && paper) pairs.push({ name, ink, paper });
+  }
+  return pairs;
+}
+
+function labelAlpha(): number | null {
+  const { rules, defs } = parse(MASKED);
+  for (const rule of rules) {
+    if (!splitSelectors(rule.selector).includes(".plastic-label")) continue;
+    for (const decl of rule.decls) {
+      if (decl.prop !== "color") continue;
+      const resolved = resolveVar(decl.value, defs);
+      if (resolved === null) continue;
+      const m = resolved.match(MIX);
+      if (m && m[1] === "--foreground") return (100 - Number(m[2])) / 100;
+    }
+  }
+  return null;
+}
+
+function contrastAt(theme: ThemePair, alpha: number): number {
+  const blended: Rgb = [
+    alpha * theme.ink[0] + (1 - alpha) * theme.paper[0],
+    alpha * theme.ink[1] + (1 - alpha) * theme.paper[1],
+    alpha * theme.ink[2] + (1 - alpha) * theme.paper[2],
+  ];
+  const inkLum = luminance(blended);
+  const paperLum = luminance(theme.paper);
+  const hi = Math.max(inkLum, paperLum);
+  const lo = Math.min(inkLum, paperLum);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function sourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...sourceFiles(full));
+    else if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name)) out.push(full);
+  }
+  return out;
+}
+
+interface DimmedLabel {
+  file: string;
+  line: number;
+  opacity: number;
+}
+
+function opacityOf(token: string): number | null {
+  if (token.includes(":")) return null;
+  const bare = token.replace(/!$/, "");
+  const scale = bare.match(/^opacity-(\d+(?:\.\d+)?)$/);
+  if (scale) return Number(scale[1]) / 100;
+  const arbitrary = bare.match(/^opacity-\[(\d+(?:\.\d+)?)%?\]$/);
+  if (arbitrary) {
+    const v = Number(arbitrary[1]);
+    return v > 1 ? v / 100 : v;
+  }
+  return null;
+}
+
+function scanLabels(): { dimmed: DimmedLabel[]; labelCount: number } {
+  const dimmed: DimmedLabel[] = [];
+  let labelCount = 0;
+  for (const file of sourceFiles(join(ROOT, "src"))) {
+    const text = readFileSync(file, "utf8");
+    for (const match of text.matchAll(/"([^"\n]*)"|`([^`]*)`/g)) {
+      const literal = match[1] ?? match[2] ?? "";
+      const tokens = literal.split(/\s+/).filter(Boolean);
+      const isLabel = tokens.some(
+        (t) => t === "plastic-label" || t.endsWith(":plastic-label"),
+      );
+      if (!isLabel) continue;
+      labelCount++;
+      for (const token of tokens) {
+        const opacity = opacityOf(token);
+        if (opacity === null) continue;
+        const line = text.slice(0, match.index).split("\n").length;
+        dimmed.push({
+          file: file.slice(ROOT.length + 1),
+          line,
+          opacity,
+        });
+      }
+    }
+  }
+  return { dimmed, labelCount };
+}
+
 test("v1 chrome text colour clears the theme contrast floor", () => {
   const { failures } = audit();
   assert.deepEqual(
@@ -235,4 +399,48 @@ test("the audit reaches every named chrome text selector", () => {
     "selectors whose colour the audit never resolved to a color-mix: " +
       missing.join(", "),
   );
+});
+
+test("plastic-label colour clears 4.5:1 in both themes", () => {
+  const alpha = labelAlpha();
+  assert.ok(alpha !== null, "could not resolve the .plastic-label colour");
+  const baseAlpha: number = alpha ?? 0;
+  const pairs = themePairs();
+  assert.ok(
+    pairs.some((p) => p.name === ":root") && pairs.some((p) => p.name === ".dark"),
+    "expected foreground/background pairs for :root and .dark",
+  );
+  const failures = pairs
+    .filter((p) => contrastAt(p, baseAlpha) < AA_FLOOR)
+    .map(
+      (p) =>
+        `.plastic-label is ${contrastAt(p, baseAlpha).toFixed(2)}:1 in ${p.name} (floor ${AA_FLOOR}:1)`,
+    );
+  assert.deepEqual(failures, [], failures.join("\n"));
+});
+
+test("a plastic-label dimmed by opacity clears 4.5:1 in both themes", () => {
+  const alpha = labelAlpha();
+  assert.ok(alpha !== null, "could not resolve the .plastic-label colour");
+  const baseAlpha: number = alpha ?? 0;
+  const pairs = themePairs();
+  assert.ok(
+    pairs.some((p) => p.name === ":root") && pairs.some((p) => p.name === ".dark"),
+    "expected foreground/background pairs for :root and .dark",
+  );
+  const { dimmed, labelCount } = scanLabels();
+  assert.ok(labelCount > 0, "the opacity scan never found a plastic-label");
+  const failures: string[] = [];
+  for (const use of dimmed) {
+    const effective = baseAlpha * use.opacity;
+    for (const pair of pairs) {
+      const ratio = contrastAt(pair, effective);
+      if (ratio < AA_FLOOR) {
+        failures.push(
+          `${use.file}:${use.line} — plastic-label at ${Math.round(effective * 100)}% effective opacity is ${ratio.toFixed(2)}:1 in ${pair.name} (floor ${AA_FLOOR}:1)`,
+        );
+      }
+    }
+  }
+  assert.deepEqual(failures, [], failures.join("\n"));
 });

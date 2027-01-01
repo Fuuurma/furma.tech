@@ -31,7 +31,7 @@ export function ProjectCoverVisual({
             className,
           )}
         />
-        <figcaption className="plastic-label mt-2 opacity-80">
+        <figcaption className="plastic-label mt-2">
           Product screen
         </figcaption>
       </figure>
@@ -62,7 +62,7 @@ export function ProjectCoverVisual({
           className,
         )}
       />
-      <figcaption className="plastic-label mt-2 opacity-80">
+      <figcaption className="plastic-label mt-2">
         Concept visual — illustrative mock, not a product screenshot
       </figcaption>
     </figure>

@@ -39,7 +39,7 @@ export function ProjectFilm({
         <source src={film.mp4} type="video/mp4" />
       </video>
       <figcaption className="mt-2">
-        <span className="block plastic-label opacity-80">{caption}</span>
+        <span className="block plastic-label">{caption}</span>
         {summaryId ? null : (
           <span
             id={ownSummaryId}

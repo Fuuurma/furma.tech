@@ -115,7 +115,7 @@ export default function ShowcasePage() {
                       className="block aspect-video w-full object-cover object-top"
                     />
                     <figcaption className="mt-2">
-                      <span className="block plastic-label opacity-80">
+                      <span className="block plastic-label">
                         Product screen
                       </span>
                     </figcaption>
