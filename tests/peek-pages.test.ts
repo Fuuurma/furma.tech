@@ -209,7 +209,7 @@ test("peek scenes hold still when the visitor asks for reduced motion", () => {
   }
 });
 
-test("product screen alts describe the current tic-tac-toe and gambit deck screens", () => {
+test("product screen alts describe the current screens of all nine advertised products", () => {
   const ticTacToe = PRODUCT_SCREENS["tic-tac-toe"];
   assert.equal(ticTacToe.src, "/showcase/tictactoe-screen.jpg");
   assert.equal(ticTacToe.width, 1040);
@@ -237,6 +237,63 @@ test("product screen alts describe the current tic-tac-toe and gambit deck scree
   assert.doesNotMatch(gambitDeck.alt, /GrumpyMaster/);
   assert.doesNotMatch(gambitDeck.alt, /STRIP/);
   assert.doesNotMatch(gambitDeck.alt, /SKIP/);
+
+  const burned = PRODUCT_SCREENS["burned"];
+  assert.equal(burned.src, "/showcase/burned-screen.jpg");
+  assert.equal(burned.width, 1040);
+  assert.equal(burned.height, 680);
+  assert.match(burned.alt, /How many tokens did you burn\?/);
+  assert.match(burned.alt, /Copy the prompt/);
+  assert.match(burned.alt, /chat apps/);
+
+  const benxer = PRODUCT_SCREENS["benxer"];
+  assert.equal(benxer.src, "/showcase/benxer-screen.jpg");
+  assert.equal(benxer.width, 1040);
+  assert.equal(benxer.height, 680);
+  assert.match(benxer.alt, /Benxer rankings/);
+  assert.match(benxer.alt, /index score with bars/);
+  assert.match(benxer.alt, /score against cost per task/);
+
+  const triail = PRODUCT_SCREENS["triail"];
+  assert.equal(triail.src, "/showcase/triail-screen.jpg");
+  assert.equal(triail.width, 1040);
+  assert.equal(triail.height, 680);
+  assert.match(triail.alt, /What do you need AI to get right\?/);
+  assert.match(triail.alt, /box for the question/);
+  assert.match(triail.alt, /three ready examples/);
+
+  const qart = PRODUCT_SCREENS["qart"];
+  assert.equal(qart.src, "/showcase/qart-screen.jpg");
+  assert.equal(qart.width, 1040);
+  assert.equal(qart.height, 680);
+  assert.match(qart.alt, /Hokusai's South Wind, Clear Sky/);
+  assert.match(qart.alt, /QR codes people actually want to scan/);
+  assert.match(qart.alt, /row of picture choices/);
+
+  const bloxs = PRODUCT_SCREENS["bloxs"];
+  assert.equal(bloxs.src, "/showcase/bloxs-screen.jpg");
+  assert.equal(bloxs.width, 1040);
+  assert.equal(bloxs.height, 680);
+  assert.match(bloxs.alt, /Copy-owned React components for agent interfaces/);
+  assert.match(bloxs.alt, /prompt box/);
+  assert.match(bloxs.alt, /source code/);
+
+  const linkup = PRODUCT_SCREENS["linkup"];
+  assert.equal(linkup.src, "/showcase/linkup-screen.jpg");
+  assert.equal(linkup.width, 1040);
+  assert.equal(linkup.height, 680);
+  assert.match(linkup.alt, /Strangers for a second/);
+  assert.match(linkup.alt, /text, voice or video/);
+  assert.match(linkup.alt, /topic/);
+
+  const putarenfe = PRODUCT_SCREENS["putarenfe"];
+  assert.equal(putarenfe.src, "/showcase/puta-renfe-screen.jpg");
+  assert.equal(putarenfe.width, 1040);
+  assert.equal(putarenfe.height, 680);
+  assert.match(putarenfe.alt, /monthly punctuality figure/);
+  assert.match(putarenfe.alt, /Murcia\/Alicante/);
+  assert.match(putarenfe.alt, /commuter networks/);
+  assert.doesNotMatch(putarenfe.alt, /52,8/);
 });
 
 test("peek share link renders a server fallback field and hydrates the copy button", () => {
