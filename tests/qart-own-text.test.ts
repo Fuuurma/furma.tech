@@ -566,24 +566,22 @@ test("the server render offers no width choice, download, copy or letter control
   );
 });
 
-test("only the QArt page passes the panel through the example slot, before the product screen", () => {
+test("no portfolio page mounts the panel through an example slot", () => {
   const shell = read("../src/components/peek/PeekPage.tsx");
-  assert.match(shell, /example\?: ReactNode/);
+  assert.doesNotMatch(shell, /example\?: ReactNode/);
+  assert.doesNotMatch(shell, /\{example\}/);
   assert.doesNotMatch(shell, /afterDoor/);
-  const stageClose = shell.indexOf("</section>");
-  const slot = shell.indexOf("{example}");
-  const screen = shell.indexOf("<PeekScreen");
-  const nextLink = shell.indexOf("peek-next");
-  assert.ok(stageClose !== -1 && slot > stageClose && screen > slot && nextLink > screen);
 
   const pages = readdirSync(PAGE_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => read(`../src/app/portfolio/${entry.name}/page.tsx`));
   const withSlot = pages.filter((page) => page.includes("example="));
-  assert.equal(withSlot.length, 1);
-  assert.match(withSlot[0], /import \{ QArtOwnText \} from "@\/components\/portfolio\/QArtOwnText"/);
-  assert.match(withSlot[0], /example=\{<QArtOwnText \/>\}/);
-  assert.match(withSlot[0], /<PaintScene \/>/);
-  assert.match(withSlot[0], /line="A painting you can scan\."/);
+  assert.equal(withSlot.length, 0);
   assert.equal(pages.filter((page) => page.includes("afterDoor=")).length, 0);
+
+  const qart = pages.find((page) => page.includes("QArt"));
+  assert.ok(qart);
+  assert.doesNotMatch(qart, /QArtOwnText/);
+  assert.match(qart, /<PaintScene \/>/);
+  assert.match(qart, /line="A painting you can scan\."/);
 });

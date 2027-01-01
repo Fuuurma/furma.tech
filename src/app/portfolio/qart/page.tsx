@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { QArtOwnText } from "@/components/portfolio/QArtOwnText";
 import { PeekPage } from "@/components/peek/PeekPage";
 import { PaintScene } from "@/components/peek/scenes/PaintScene";
 import { getOgImageUrl } from "@/lib/metadata";
@@ -56,7 +55,6 @@ export default function Page() {
       line="A painting you can scan."
       state="The studio is open. Accounts and change-after-print links are not hosted yet."
       fontClassName={spaceGroteskDisplay.variable}
-      example={<QArtOwnText />}
     >
       <PaintScene />
     </PeekPage>

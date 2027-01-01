@@ -20,7 +20,6 @@ interface PeekPageProps {
   state: string;
   openLabel?: string;
   fontClassName?: string;
-  example?: ReactNode;
   children: ReactNode;
 }
 
@@ -30,7 +29,6 @@ export async function PeekPage({
   state,
   openLabel = "Open it",
   fontClassName,
-  example,
   children,
 }: PeekPageProps) {
   const index = HOME_PROJECTS.findIndex((project) => project.id === projectId);
@@ -88,7 +86,6 @@ export async function PeekPage({
           <PeekCopyLink projectId={project.id} shareUrl={shareUrl} />
         </div>
       </section>
-      {example ? <div className="peek-example">{example}</div> : null}
 
       {screen ? (
         <PeekScreen projectId={project.id} screen={screen}>
