@@ -124,17 +124,22 @@ test("the seed event follows the applied seed and reports raw carriers", () => {
   }
 });
 
-test("the seed payload carries only the interest and three carriers", () => {
+test("the seed payload carries only the interest and its flags", () => {
   assert.deepEqual(payloadKeys(seedEvent), [
     "hasBrief",
     "hasShortlist",
     "hasTried",
+    "hasVerdict",
     "interest",
   ]);
   assert.match(seedEvent, /interest: location\.interest/);
   assert.match(seedEvent, /hasTried: carriers\.has\("tried"\)/);
   assert.match(seedEvent, /hasBrief: carriers\.has\("brief"\)/);
   assert.match(seedEvent, /hasShortlist: carriers\.has\("shortlist"\)/);
+  assert.match(
+    seedEvent,
+    /hasVerdict: verdictCodeFromContactHash\(hash\) !== null/,
+  );
   const hash = seedBlock.indexOf("const hash = window.location.hash");
   const carriers = seedBlock.indexOf("const carriers = new URLSearchParams");
   assert.ok(hash >= 0, "the carriers must come from the raw location");
@@ -154,17 +159,19 @@ test("the submit event waits for the provider's success", () => {
   assert.ok(track > rejected, "the event must fire only on success");
 });
 
-test("the submit payload carries only the interest and three carriers", () => {
+test("the submit payload carries only the interest and its flags", () => {
   assert.deepEqual(payloadKeys(submitEvent), [
     "hasBrief",
     "hasShortlist",
     "hasTried",
+    "hasVerdict",
     "interest",
   ]);
   assert.match(submitEvent, /interest,/);
   assert.match(submitEvent, /hasTried: Boolean\(tryWrite\)/);
   assert.match(submitEvent, /hasBrief: Boolean\(briefId\)/);
   assert.match(submitEvent, /hasShortlist: shortlist\.length > 0/);
+  assert.match(submitEvent, /hasVerdict: verdictCode !== undefined/);
 });
 
 test("no event carries the letter's text, address or provider receipt", () => {
