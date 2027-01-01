@@ -1,10 +1,15 @@
 import type { NextConfig } from "next";
-import { SECURITY_HEADERS } from "./src/lib/security-headers.ts";
+import { SECURITY_HEADERS, SVG_CONTENT_SECURITY_POLICY } from "./src/lib/security-headers.ts";
 
 const STATIC_SECURITY_HEADERS =
   process.env.NODE_ENV === "development"
     ? SECURITY_HEADERS
     : SECURITY_HEADERS.filter((header) => header.key !== "Content-Security-Policy");
+
+const SVG_SECURITY_HEADERS = [
+  ...STATIC_SECURITY_HEADERS.filter((header) => header.key !== "Content-Security-Policy"),
+  { key: "Content-Security-Policy", value: SVG_CONTENT_SECURITY_POLICY },
+];
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -29,16 +34,20 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/:file.:ext(svg)",
+        headers: [...SVG_SECURITY_HEADERS],
+      },
+      {
         source: "/peek/:file.:ext(webp|svg)",
         headers: [
-          ...STATIC_SECURITY_HEADERS,
+          ...SVG_SECURITY_HEADERS,
           { key: "Cache-Control", value: "public, max-age=86400" },
         ],
       },
       {
         source: "/peek/labs/:file.:ext(svg)",
         headers: [
-          ...STATIC_SECURITY_HEADERS,
+          ...SVG_SECURITY_HEADERS,
           { key: "Cache-Control", value: "public, max-age=86400" },
         ],
       },

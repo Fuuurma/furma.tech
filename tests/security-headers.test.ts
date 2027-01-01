@@ -8,6 +8,7 @@ import {
   CSP_NONCE_PLACEHOLDER,
   NONCE_HEADER,
   SECURITY_HEADERS,
+  SVG_CONTENT_SECURITY_POLICY,
   contentSecurityPolicy,
   generateNonce,
 } from "../src/lib/security-headers.ts";
@@ -126,7 +127,7 @@ test("MIME sniffing is off and referrer leakage is bounded", () => {
   assert.equal(byKey.get("Referrer-Policy"), "strict-origin-when-cross-origin");
 });
 
-test("static config headers keep the pinned non-CSP headers and emit no production CSP", async () => {
+test("static config headers keep the pinned non-CSP headers and emit CSP only on public SVG assets", async () => {
   const rules = await nextConfig.headers();
   const globalRule = rules.find((rule) => rule.source === "/(.*)");
   assert.ok(globalRule, "missing global header rule");
@@ -135,13 +136,16 @@ test("static config headers keep the pinned non-CSP headers and emit no producti
   for (const { key, value } of nonCspHeaders) {
     assert.equal(globalHeaders.get(key), value, `global rule missing security header ${key}`);
   }
-  for (const rule of rules) {
-    assert.equal(
-      rule.headers.some((header) => header.key === "Content-Security-Policy"),
-      false,
-      `${rule.source} must not emit a competing static CSP`,
-    );
-  }
+
+  const cspSources = rules
+    .filter((rule) => rule.headers.some((header) => header.key === "Content-Security-Policy"))
+    .map((rule) => rule.source)
+    .sort();
+  assert.deepEqual(cspSources, [
+    "/:file.:ext(svg)",
+    "/peek/:file.:ext(webp|svg)",
+    "/peek/labs/:file.:ext(svg)",
+  ]);
 });
 
 test("showcase media responses carry a bounded one-day cache and all security headers", async () => {
@@ -194,7 +198,9 @@ test("peek media responses carry a bounded one-day cache and all security header
 
     const headers = new Map(rule.headers.map((header) => [header.key, header.value]));
     assert.equal(headers.get("Cache-Control"), "public, max-age=86400");
-    assert.equal(headers.has("Content-Security-Policy"), false);
+    const cspHeaders = rule.headers.filter((header) => header.key === "Content-Security-Policy");
+    assert.equal(cspHeaders.length, 1, `${source} must emit exactly one CSP`);
+    assert.equal(cspHeaders[0].value, SVG_CONTENT_SECURITY_POLICY);
 
     for (const { key, value } of nonCspHeaders) {
       assert.equal(headers.get(key), value, `${source} missing security header ${key}`);
@@ -233,5 +239,48 @@ test("the peek cache rules cover media files, never non-media paths", async () =
     "/peek/labs/anthropic.svg",
   ]) {
     assert.equal(matchesAny(pathname), true, `missing cache rule match for ${pathname}`);
+  }
+});
+
+test("root-level SVG assets carry the sandboxing CSP and no cache override", async () => {
+  assert.equal(SVG_CONTENT_SECURITY_POLICY, "default-src 'none'; sandbox");
+
+  const rules = await nextConfig.headers();
+  const rule = rules.find((item) => item.source === "/:file.:ext(svg)");
+  assert.ok(rule, "missing root SVG header rule");
+
+  const cspHeaders = rule.headers.filter((header) => header.key === "Content-Security-Policy");
+  assert.equal(cspHeaders.length, 1, "the root SVG rule must emit exactly one CSP");
+  assert.equal(cspHeaders[0].value, SVG_CONTENT_SECURITY_POLICY);
+
+  const headers = new Map(rule.headers.map((header) => [header.key, header.value]));
+  assert.equal(headers.has("Cache-Control"), false);
+  for (const { key, value } of nonCspHeaders) {
+    assert.equal(headers.get(key), value, `root SVG rule missing security header ${key}`);
+  }
+
+  const match = pathToRegexp(rule.source, [], {
+    delimiter: "/",
+    sensitive: false,
+    strict: true,
+  });
+
+  for (const pathname of [
+    "/favicon.svg",
+    "/logo.svg",
+    "/logo-clean.svg",
+    "/logo-dark.svg",
+    "/logo-minimal.svg",
+  ]) {
+    assert.equal(match.test(pathname), true, `missing SVG header match for ${pathname}`);
+  }
+  for (const pathname of [
+    "/logo",
+    "/logo.png",
+    "/peek/qart-plain.svg",
+    "/peek/labs/openai.svg",
+    "/showcase/qart.svg",
+  ]) {
+    assert.equal(match.test(pathname), false, `${pathname} must not match the root SVG rule`);
   }
 });

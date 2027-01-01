@@ -1,5 +1,6 @@
 export const NONCE_HEADER = "x-nonce";
 export const CSP_NONCE_PLACEHOLDER = "__CSP_NONCE__";
+export const SVG_CONTENT_SECURITY_POLICY = "default-src 'none'; sandbox";
 
 export function contentSecurityPolicy(
   development: boolean,
