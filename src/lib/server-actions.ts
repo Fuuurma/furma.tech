@@ -25,6 +25,7 @@ import {
 } from "./contact-provider";
 import { reportContactFailure } from "./contact-failure-signal";
 import { resolveCallerOrigin } from "./caller-origin";
+import { isSameOriginServerAction } from "./request-origin.ts";
 
 interface ServerActionResponse<T = unknown> {
   success: boolean;
@@ -61,11 +62,6 @@ function rateLimitIdentifier(formData: FormData): string {
   return email || "anonymous";
 }
 
-async function callerScope(): Promise<string> {
-  const h = await headers();
-  return resolveCallerOrigin(h);
-}
-
 /**
  * Two scopes per submission: the address and the caller. Both must allow
  * before anything is recorded, so a fresh address behind an exhausted
@@ -86,6 +82,23 @@ function contactScopes(channel: "contact", email: string, caller: string) {
   ];
 }
 
+const CONTACT_LENGTH_FIELDS = ["name", "email", "message"] as const;
+
+type ContactLengthField = (typeof CONTACT_LENGTH_FIELDS)[number];
+
+function codePointLength(value: string): number {
+  return [...value].length;
+}
+
+function hasOversizedContactField(
+  data: Record<ContactLengthField, string>,
+): boolean {
+  return CONTACT_LENGTH_FIELDS.some((field) => {
+    const maximum = contactFormSchema.shape[field].maxLength;
+    return maximum !== null && codePointLength(data[field].trim()) > maximum;
+  });
+}
+
 function fieldErrorMap(
   errors: Record<string, string[]>,
 ): Record<string, string> {
@@ -100,6 +113,11 @@ function fieldErrorMap(
 export async function submitContactForm(
   formData: FormData,
 ): Promise<ServerActionResponse> {
+  const requestHeaders = await headers();
+  if (!isSameOriginServerAction(requestHeaders)) {
+    return { success: false, error: PROVIDER_UNAVAILABLE_MESSAGE };
+  }
+
   const interestResult = contactFormSchema.shape.interest.safeParse(
     String(formData.get("interest") ?? "") || undefined,
   );
@@ -117,14 +135,20 @@ export async function submitContactForm(
     const first =
       Object.values(fieldErrors)[0] ??
       "Please check the form and try again.";
-    return { success: false, error: first, fieldErrors };
+    return {
+      success: false,
+      error: hasOversizedContactField(data)
+        ? PROVIDER_UNAVAILABLE_MESSAGE
+        : first,
+      fieldErrors,
+    };
   }
   if (!validation.data) {
     return { success: false, error: "Please check the form and try again." };
   }
 
   const email = rateLimitIdentifier(formData);
-  const caller = await callerScope();
+  const caller = resolveCallerOrigin(requestHeaders);
   const scopes = contactScopes("contact", email, caller);
   const [emailEntry, callerEntry] = scopes;
   const gate = await checkWorkerRateLimitBindings([

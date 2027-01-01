@@ -21,6 +21,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -35,6 +36,9 @@ import {
   resolveWorkerRateLimitBinding,
   workerRateLimitAllows,
 } from "../src/lib/worker-rate-limit.ts";
+import { isSameOriginRequest } from "../src/lib/request-origin.ts";
+import { contactFormSchema } from "../src/lib/schemas.ts";
+import nextConfig from "../next.config.ts";
 
 test.beforeEach(() => __resetRateLimiterForTests());
 
@@ -110,6 +114,84 @@ const CONTACT_CHECKS = [
 
 const bucketCount = (): number =>
   rateLimiter.__rateLimiterBucketCountForTests?.() ?? Number.POSITIVE_INFINITY;
+
+const REPO_ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
+const CONTACT_DIRECT_EMAIL_MESSAGE =
+  "We couldn't record your message right now. Email hello@furma.tech directly and we'll reply within 48 hours.";
+const CONTACT_PROVIDER_REFERENCE = "provider-ref-1";
+
+const CONTACT_ACTION_HARNESS = `
+import { registerHooks } from 'node:module';
+import { existsSync } from 'node:fs';
+import { dirname, resolve as pathResolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const installHooks = registerHooks;
+installHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === 'next/headers') return { url: 'mock:next-headers', shortCircuit: true };
+    if (specifier === 'next/cache') return { url: 'mock:next-cache', shortCircuit: true };
+    if ((specifier.startsWith('./') || specifier.startsWith('../')) && !specifier.match(/\\.[a-z]+$/)) {
+      const parent = context.parentURL ? dirname(fileURLToPath(context.parentURL)) : process.cwd();
+      const candidate = pathResolve(parent, specifier + '.ts');
+      if (existsSync(candidate)) return { url: pathToFileURL(candidate).href, shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (url === 'mock:next-headers') return { format: 'module', shortCircuit: true, source: "export async function headers() { return globalThis.__testHeaders(); }" };
+    if (url === 'mock:next-cache') return { format: 'module', shortCircuit: true, source: 'export function revalidatePath() {}' };
+    return nextLoad(url, context);
+  }
+});
+
+process.env.CONTACT_PROVIDER_URL = 'https://example.test/hook';
+delete process.env.CONTACT_PROVIDER_TOKEN;
+let fetchCalls = 0;
+globalThis.fetch = async () => {
+  fetchCalls += 1;
+  return new Response(JSON.stringify({ acknowledged: true, reference: 'provider-ref-1' }), { status: 200, headers: { 'content-type': 'application/json' } });
+};
+
+const { submitContactForm } = await import('./src/lib/server-actions.ts');
+const { __resetRateLimiterForTests } = await import('./src/lib/rate-limit.ts');
+
+function setHeaders(values) {
+  globalThis.__testHeaders = () => new Headers(values);
+}
+
+function contactForm(fields = {}) {
+  const fd = new FormData();
+  fd.set('name', fields.name ?? 'Test');
+  fd.set('email', fields.email ?? 'person@example.test');
+  fd.set('subject', fields.subject ?? 'general');
+  fd.set('interest', fields.interest ?? 'all');
+  fd.set('message', fields.message ?? 'Hello there this is a test message.');
+  return fd;
+}
+
+function resetState() {
+  fetchCalls = 0;
+  __resetRateLimiterForTests();
+}
+
+setHeaders({});
+resetState();
+`;
+
+function runContactActionScenario(scenario: string) {
+  const r = spawnSync(
+    process.execPath,
+    ["--input-type=module", "-e", `${CONTACT_ACTION_HARNESS}\n${scenario}`],
+    {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      env: { ...process.env, CONTACT_PROVIDER_URL: "https://example.test/hook" },
+    },
+  );
+  assert.equal(r.status, 0, r.stderr || r.stdout);
+  return JSON.parse(String(r.stdout).trim().split("\n").at(-1) ?? "{}");
+}
 
 test("rotation cannot dilute the throttle: the caller scope denies", () => {
   const scopes = (email: string) => [
@@ -377,78 +459,240 @@ test("with no Cloudflare context the gate falls back to the in-memory limiter", 
 
 test("outside the Worker, rotated caller headers share one fallback caller bucket", async () => {
   removeWorkerEnv();
-  const { spawnSync } = await import("node:child_process");
-  const script = `
-import { registerHooks } from 'node:module';
-import { existsSync } from 'node:fs';
-import { dirname, resolve as pathResolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-
-const installHooks = registerHooks;
-installHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier === 'next/headers') return { url: 'mock:next-headers', shortCircuit: true };
-    if (specifier === 'next/cache') return { url: 'mock:next-cache', shortCircuit: true };
-    if ((specifier.startsWith('./') || specifier.startsWith('../')) && !specifier.match(/\\.[a-z]+$/)) {
-      const parent = context.parentURL ? dirname(fileURLToPath(context.parentURL)) : process.cwd();
-      const candidate = pathResolve(parent, specifier + '.ts');
-      if (existsSync(candidate)) return { url: pathToFileURL(candidate).href, shortCircuit: true };
-    }
-    return nextResolve(specifier, context);
-  },
-  load(url, context, nextLoad) {
-    if (url === 'mock:next-headers') return { format: 'module', shortCircuit: true, source: "export async function headers() { return globalThis.__testHeaders(); }" };
-    if (url === 'mock:next-cache') return { format: 'module', shortCircuit: true, source: 'export function revalidatePath() {}' };
-    return nextLoad(url, context);
-  }
-});
-
-globalThis.__testHeaders = () => new Headers({ 'cf-connecting-ip': '203.0.113.1' });
-process.env.CONTACT_PROVIDER_URL = 'https://example.test/hook';
-delete process.env.CONTACT_PROVIDER_TOKEN;
-let fetchCalls = 0;
-globalThis.fetch = async () => {
-  fetchCalls++;
-  return new Response(JSON.stringify({ acknowledged: true }), { status: 200, headers: { 'content-type': 'application/json' } });
-};
-
-const { submitContactForm } = await import('./src/lib/server-actions.ts');
-const { __resetRateLimiterForTests } = await import('./src/lib/rate-limit.ts');
-__resetRateLimiterForTests();
-
+  const out = runContactActionScenario(`
 for (let i = 0; i < 15; i++) {
-  globalThis.__testHeaders = () => new Headers({ 'cf-connecting-ip': '203.0.113.' + i });
-  const fd = new FormData();
-  fd.set('name', 'Test');
-  fd.set('email', 'person' + i + '@example.test');
-  fd.set('subject', 'general');
-  fd.set('message', 'Hello there this is a test message.');
-  const result = await submitContactForm(fd);
+  setHeaders({ 'cf-connecting-ip': '203.0.113.' + i });
+  const result = await submitContactForm(contactForm({ email: 'person' + i + '@example.test' }));
   if (!result.success) { console.error('FAIL_EARLY:' + i + ':' + JSON.stringify(result)); process.exit(2); }
 }
-globalThis.__testHeaders = () => new Headers({ 'cf-connecting-ip': '203.0.113.250' });
-const fd = new FormData();
-fd.set('name', 'Test');
-fd.set('email', 'person15@example.test');
-fd.set('subject', 'general');
-fd.set('message', 'Hello there this is a test message.');
-const denied = await submitContactForm(fd);
+setHeaders({ 'cf-connecting-ip': '203.0.113.250' });
+const denied = await submitContactForm(contactForm({ email: 'person15@example.test' }));
 console.log(JSON.stringify({ denied, fetchCalls }));
-`;
-  const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
-    cwd: join(fileURLToPath(new URL(".", import.meta.url)), ".."),
-    encoding: "utf8",
-    env: { ...process.env, CONTACT_PROVIDER_URL: "https://example.test/hook" },
-    timeout: 30_000,
-  });
-  assert.equal(r.status, 0, r.stderr || r.stdout);
-  const out = JSON.parse(String(r.stdout).trim().split("\n").at(-1) ?? "{}");
+`);
   assert.equal(out.fetchCalls, 15);
   assert.equal(out.denied.success, false);
   assert.equal(
     out.denied.error,
     "Too many attempts — please wait a minute and try again, or email hello@furma.tech directly.",
   );
+});
+
+test("contact refuses cross-site and mismatched Origin submissions before recording or spending allowance", () => {
+  const out = runContactActionScenario(`
+const cases = [
+  { name: 'cross-site', headers: { host: 'furma.tech', 'sec-fetch-site': 'cross-site' } },
+  { name: 'cross-origin', headers: { host: 'furma.tech', origin: 'https://evil.example' } },
+  { name: 'malformed-origin', headers: { host: 'furma.tech', origin: 'not-a-url' } },
+  { name: 'null-origin', headers: { host: 'furma.tech', origin: 'null' } },
+  { name: 'empty-origin', headers: { host: 'furma.tech', origin: '' } },
+  { name: 'missing-host', headers: { origin: 'https://furma.tech' } },
+];
+const results = [];
+for (const item of cases) {
+  resetState();
+  const attempts = [];
+  for (let i = 0; i < 15; i++) {
+    setHeaders({ ...item.headers, 'cf-connecting-ip': '203.0.113.8' });
+    attempts.push(await submitContactForm(contactForm({ email: 'boundary@example.test' })));
+  }
+  const refusalFetchCalls = fetchCalls;
+  setHeaders({
+    host: 'furma.tech',
+    origin: 'https://furma.tech',
+    'sec-fetch-site': 'same-origin',
+    'cf-connecting-ip': '203.0.113.8',
+  });
+  const honest = await submitContactForm(contactForm({ email: 'boundary@example.test' }));
+  results.push({ name: item.name, attempts, refusalFetchCalls, honest, totalFetchCalls: fetchCalls });
+}
+console.log(JSON.stringify({ results }));
+`);
+  for (const result of out.results) {
+    assert.equal(result.refusalFetchCalls, 0, result.name);
+    assert.equal(result.totalFetchCalls, 1, result.name);
+    assert.deepEqual(
+      result.honest,
+      { success: true, data: { messageId: CONTACT_PROVIDER_REFERENCE } },
+      result.name,
+    );
+    assert.equal(result.attempts.length, 15, result.name);
+    for (const attempt of result.attempts) {
+      assert.equal(attempt.success, false, result.name);
+      assert.equal(attempt.error, CONTACT_DIRECT_EMAIL_MESSAGE, result.name);
+    }
+  }
+});
+
+test("isSameOriginRequest keeps the strict events origin semantics", () => {
+  const eventRequest = (headers: Record<string, string> = {}) =>
+    new Request("https://furma.tech/api/events", {
+      method: "POST",
+      headers,
+    });
+
+  assert.equal(isSameOriginRequest(eventRequest()), true);
+  assert.equal(
+    isSameOriginRequest(eventRequest({ origin: "https://furma.tech" })),
+    true,
+  );
+  assert.equal(
+    isSameOriginRequest(eventRequest({ origin: "http://furma.tech" })),
+    false,
+  );
+  assert.equal(
+    isSameOriginRequest(eventRequest({ origin: "not-a-url" })),
+    false,
+  );
+  assert.equal(
+    isSameOriginRequest(eventRequest({ "sec-fetch-site": "cross-site" })),
+    false,
+  );
+});
+
+test("contact boundary refusals never consult Worker rate-limit bindings", () => {
+  const out = runContactActionScenario(`
+const workerEvents = [];
+const binding = {
+  async limit({ key }) {
+    workerEvents.push(key);
+    return { success: true };
+  },
+};
+globalThis[Symbol.for('__cloudflare-context__')] = {
+  env: {
+    CONTACT_CALLER_RATE_LIMITER: binding,
+    CONTACT_EMAIL_RATE_LIMITER: binding,
+  },
+  cf: undefined,
+  ctx: {},
+};
+setHeaders({
+  host: 'furma.tech',
+  'sec-fetch-site': 'cross-site',
+  'cf-connecting-ip': '203.0.113.11',
+});
+const crossSite = await submitContactForm(contactForm());
+setHeaders({
+  host: 'furma.tech',
+  origin: 'https://furma.tech',
+  'sec-fetch-site': 'same-origin',
+  'cf-connecting-ip': '203.0.113.11',
+});
+const oversized = await submitContactForm(contactForm({ message: 'x'.repeat(2001) }));
+console.log(JSON.stringify({ crossSite, oversized, workerEvents, fetchCalls }));
+`);
+  assert.equal(out.fetchCalls, 0);
+  assert.deepEqual(out.workerEvents, []);
+  assert.equal(out.crossSite.success, false);
+  assert.equal(out.crossSite.error, CONTACT_DIRECT_EMAIL_MESSAGE);
+  assert.equal(out.oversized.success, false);
+  assert.equal(out.oversized.error, CONTACT_DIRECT_EMAIL_MESSAGE);
+  assert.equal(
+    out.oversized.fieldErrors?.message,
+    "Message must be less than 2000 characters",
+  );
+});
+
+test("contact accepts a same-origin submission through the forwarded public host", () => {
+  const out = runContactActionScenario(`
+setHeaders({
+  host: 'internal.example',
+  'x-forwarded-host': 'furma.tech',
+  origin: 'https://furma.tech',
+  'sec-fetch-site': 'same-origin',
+  'cf-connecting-ip': '203.0.113.9',
+});
+const result = await submitContactForm(contactForm());
+console.log(JSON.stringify({ result, fetchCalls }));
+`);
+  assert.equal(out.fetchCalls, 1);
+  assert.deepEqual(out.result, {
+    success: true,
+    data: { messageId: CONTACT_PROVIDER_REFERENCE },
+  });
+});
+
+test("oversized contact fields are refused with the direct-email copy before recording or spending allowance", () => {
+  const out = runContactActionScenario(`
+const cases = [
+  { field: 'name', value: 'x'.repeat(101), error: 'Name must be less than 100 characters' },
+  { field: 'email', value: 'a'.repeat(250) + '@b.co', error: 'Email must be 254 characters or fewer' },
+  { field: 'message', value: 'x'.repeat(2001), error: 'Message must be less than 2000 characters' },
+];
+const results = [];
+for (const item of cases) {
+  resetState();
+  const attempts = [];
+  for (let i = 0; i < 15; i++) {
+    setHeaders({
+      host: 'furma.tech',
+      origin: 'https://furma.tech',
+      'sec-fetch-site': 'same-origin',
+      'cf-connecting-ip': '203.0.113.10',
+    });
+    const fields = { email: 'oversized@example.test' };
+    fields[item.field] = item.value;
+    attempts.push(await submitContactForm(contactForm(fields)));
+  }
+  const refusalFetchCalls = fetchCalls;
+  const honest = await submitContactForm(contactForm({ email: 'oversized@example.test' }));
+  results.push({ field: item.field, expectedError: item.error, attempts, refusalFetchCalls, honest, totalFetchCalls: fetchCalls });
+}
+resetState();
+setHeaders({
+  host: 'furma.tech',
+  origin: 'https://furma.tech',
+  'sec-fetch-site': 'same-origin',
+  'cf-connecting-ip': '203.0.113.10',
+});
+const malformed = await submitContactForm(contactForm({ email: 'not-an-email' }));
+resetState();
+const maximal = await submitContactForm(contactForm({
+  name: 'x'.repeat(100),
+  email: 'a'.repeat(249) + '@b.co',
+  message: 'x'.repeat(2000),
+}));
+console.log(JSON.stringify({ results, malformed, maximal }));
+`);
+  for (const result of out.results) {
+    assert.equal(result.refusalFetchCalls, 0, result.field);
+    assert.equal(result.totalFetchCalls, 1, result.field);
+    assert.deepEqual(
+      result.honest,
+      { success: true, data: { messageId: CONTACT_PROVIDER_REFERENCE } },
+      result.field,
+    );
+    for (const attempt of result.attempts) {
+      assert.equal(attempt.success, false, result.field);
+      assert.equal(attempt.error, CONTACT_DIRECT_EMAIL_MESSAGE, result.field);
+      assert.equal(
+        attempt.fieldErrors?.[result.field],
+        result.expectedError,
+        result.field,
+      );
+    }
+  }
+  assert.equal(out.malformed.success, false);
+  assert.equal(out.malformed.error, "Please enter a valid email address");
+  assert.equal(
+    out.malformed.fieldErrors?.email,
+    "Please enter a valid email address",
+  );
+  assert.deepEqual(out.maximal, {
+    success: true,
+    data: { messageId: CONTACT_PROVIDER_REFERENCE },
+  });
+});
+
+test("the Server Action body ceiling is explicit and admits the largest legitimate form", () => {
+  const limit = nextConfig.experimental?.serverActions?.bodySizeLimit;
+  assert.equal(limit, 32_768);
+  const schemaCodePoints = (["name", "email", "message"] as const).reduce(
+    (sum, field) =>
+      sum + (contactFormSchema.shape[field].maxLength ?? 0),
+    0,
+  );
+  assert.ok(schemaCodePoints * 4 + 20_000 <= Number(limit));
 });
 
 test("resolveWorkerRateLimitBinding distinguishes the three states", async () => {
