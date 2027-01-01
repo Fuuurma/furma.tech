@@ -136,6 +136,124 @@ test("each paragraph is one bounded plain sentence with no visitor measurements"
   }
 });
 
+const QART_PARAGRAPHS = {
+  comfortable:
+    "I checked my own label on the QArt page: the honest print verdict was comfortable.",
+  tight:
+    "I checked my own label on the QArt page: the honest print verdict was tight.",
+  "too-small":
+    "I checked my own label on the QArt page: the honest print verdict was too small.",
+} as const;
+
+test("every QArt scan verdict kind round-trips through the exact allowlisted code", () => {
+  for (const [kind, paragraph] of Object.entries(QART_PARAGRAPHS)) {
+    const code = verdictCodeFor("qart", kind);
+    assert.equal(code, `qart:${kind}`);
+    assert.ok((code ?? "").length <= 64);
+    assert.deepEqual(parseVerdictCode(code), { productId: "qart", kind });
+    assert.equal(verdictParagraphFor("qart", kind), paragraph);
+  }
+});
+
+test("QArt verdict codes reject malformed, duplicate and free-text carriers", () => {
+  const rejected = [
+    "qart",
+    "qart:",
+    "qart:delayed",
+    "qart:too small",
+    "qart:Too-Small",
+    "QArt:comfortable",
+    "gart:comfortable",
+    "putarenfe:comfortable",
+    "bloxs:comfortable",
+    "qart:comfortable:extra",
+    "qart: comfortable",
+    "qart:comfortable ",
+    " qart:comfortable",
+    "qart:my own label was fine",
+    "qart:comfortable because it scanned",
+  ];
+  for (const raw of rejected) {
+    assert.equal(parseVerdictCode(raw), null, raw);
+  }
+  for (const [productId, kind] of [
+    ["qart", "delayed"],
+    ["", "comfortable"],
+    ["qart", ""],
+  ]) {
+    assert.equal(verdictCodeFor(productId, kind), null, `${productId}:${kind}`);
+    assert.equal(verdictParagraphFor(productId, kind), null, `${productId}:${kind}`);
+  }
+});
+
+test("each QArt verdict paragraph is one bounded sentence with no visitor measurements", () => {
+  for (const paragraph of Object.values(QART_PARAGRAPHS)) {
+    assert.ok(paragraph.length <= 120, `${paragraph.length} must stay bounded`);
+    assert.equal((paragraph.match(/[.!?]/g) ?? []).length, 1);
+    assert.ok(paragraph.endsWith("."));
+    assert.doesNotMatch(paragraph, /[\r\n]/);
+    assert.doesNotMatch(paragraph, /\d/);
+    assert.doesNotMatch(paragraph, /\b(version|modules?|bytes?|mm|dpi|utf-8)\b/i);
+  }
+});
+
+test("the QArt verdict letter href preserves the brief carriers and the code round-trips", () => {
+  const base = tryLetterBriefHref("qart");
+  assert.equal(
+    base,
+    "/#contact?interest=qart&tried=qart&brief=qart",
+  );
+  for (const kind of ["comfortable", "tight", "too-small"] as const) {
+    const href = verdictLetterHref(base, "qart", kind);
+    assert.equal(href, `${base}&verdict=qart:${kind}`);
+    assert.ok(href);
+    assert.equal(
+      verdictCodeFromContactHash(href.slice(href.indexOf("#"))),
+      `qart:${kind}`,
+    );
+  }
+  assert.equal(
+    verdictCodeFromContactHash("#contact?verdict=qart%3Atight"),
+    "qart:tight",
+  );
+  for (const hash of [
+    "#contact?verdict=qart",
+    "#contact?verdict=qart:",
+    "#contact?verdict=qart:delayed",
+    "#contact?verdict=qart:too%20small",
+    "#contact?verdict=qart:comfortable:extra",
+    "#contact?verdict=qart:my%20label%20was%20fine",
+    "#contact?verdict=qart:comfortable&verdict=qart:tight",
+    "#contact?verdict=QArt:comfortable",
+  ]) {
+    assert.equal(verdictCodeFromContactHash(hash), null, hash);
+  }
+});
+
+test("the QArt verdict appends once after typed words and overflow leaves the letter unchanged", () => {
+  const paragraph = verdictParagraphFor("qart", "comfortable");
+  assert.ok(paragraph);
+  const ownWords = "I want to ask about the print run.";
+  const inserted = insertVerdictIntoMessage(ownWords, "qart:comfortable");
+  assert.equal(inserted.overflow, false);
+  assert.equal(inserted.message, `${ownWords}\n\n${paragraph}`);
+  assert.deepEqual(
+    insertVerdictIntoMessage(inserted.message, "qart:comfortable"),
+    inserted,
+  );
+
+  const continued = `${inserted.message} It was for a window poster.`;
+  assert.equal(
+    insertVerdictIntoMessage(continued, "qart:comfortable").message,
+    continued,
+  );
+
+  const full = "x".repeat(CONTACT_MESSAGE_LIMIT);
+  const overflow = insertVerdictIntoMessage(full, "qart:too-small");
+  assert.equal(overflow.message, full);
+  assert.equal(overflow.overflow, true);
+});
+
 test("the verdict paragraph inserts exactly once and overflow leaves the letter unchanged", () => {
   const paragraph = verdictParagraphFor("putarenfe", "late");
   assert.ok(paragraph);

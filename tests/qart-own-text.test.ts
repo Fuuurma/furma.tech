@@ -10,6 +10,7 @@ import {
   ScriptTarget,
   transpileModule,
 } from "typescript";
+import { registerTestHooks } from "./harness.ts";
 import {
   BYTE_MODE_EC_M_CAPACITY,
   deriveOwnTextVersion,
@@ -17,6 +18,8 @@ import {
   utf8ByteLength,
   versionModulesFor,
 } from "../src/lib/qart-own-text.ts";
+
+registerTestHooks({ relative: "ts" });
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -249,6 +252,20 @@ function buttonWithText(root: unknown, label: string): HarnessElement {
   return button;
 }
 
+function anchorWithText(root: unknown, label: string): HarnessElement {
+  const anchor = elementsIn(root).find(
+    (element) => element.type === "a" && textIn(element.props?.children).includes(label),
+  );
+  assert.ok(anchor, `${label} anchor`);
+  return anchor;
+}
+
+function letterDoorHref(root: unknown): string {
+  const href = anchorWithText(root, "Add this verdict to my letter").props?.href;
+  assert.equal(typeof href, "string");
+  return href as string;
+}
+
 function callHandler(element: HarnessElement, name: string, value?: unknown): void {
   const handler = element.props?.[name];
   assert.equal(typeof handler, "function", `${name} handler`);
@@ -475,7 +492,66 @@ test("the preview shows the exact downloadable SVG for the current text and widt
   );
 });
 
-test("the server render offers no width choice, download or copy control", async () => {
+test("a valid label and check render one letter door carrying the bounded verdict", async () => {
+  const harness = await loadQArtOwnTextHarness();
+  let root = harness.render();
+  assert.equal(
+    elementsIn(root).some((element) => element.type === "a"),
+    false,
+  );
+  typeLabelText(root, "HELLO");
+  root = harness.render();
+  assert.equal(
+    letterDoorHref(root),
+    "/#contact?interest=qart&tried=qart&brief=qart&verdict=qart:comfortable",
+  );
+  typeLabelText(root, "x".repeat(214));
+  root = harness.render();
+  assert.equal(
+    elementsIn(root).some((element) => element.type === "a"),
+    false,
+  );
+});
+
+test("the letter door carrier follows the current scan verdict", async () => {
+  const harness = await loadQArtOwnTextHarness();
+  let root = harness.render();
+  typeLabelText(root, "x".repeat(213));
+  root = harness.render();
+  assert.match(letterDoorHref(root), /&verdict=qart:too-small$/);
+  callHandler(buttonWithText(root, "50 mm"), "onClick");
+  root = harness.render();
+  assert.match(letterDoorHref(root), /&verdict=qart:tight$/);
+  callHandler(buttonWithText(root, "40 mm"), "onClick");
+  root = harness.render();
+  assert.match(letterDoorHref(root), /&verdict=qart:too-small$/);
+  typeLabelText(root, "HELLO");
+  root = harness.render();
+  assert.match(letterDoorHref(root), /&verdict=qart:comfortable$/);
+  const href = letterDoorHref(root);
+  assert.ok(href.startsWith("/#contact?interest=qart&tried=qart&brief=qart"));
+  assert.equal((href.match(/verdict=/g) ?? []).length, 1);
+});
+
+test("activating the letter door tracks only the product and the scan verdict", async () => {
+  const harness = await loadQArtOwnTextHarness();
+  let root = harness.render();
+  typeLabelText(root, "HELLO");
+  root = harness.render();
+  const browser = installBrowserSpy();
+  try {
+    callHandler(anchorWithText(root, "Add this verdict to my letter"), "onClick");
+    assert.equal(browser.eventBodies.length, 1);
+    assert.deepEqual(JSON.parse(await browser.eventBodies[0].text()), {
+      name: "try_verdict_letter_open",
+      data: { product: "qart", kind: "comfortable" },
+    });
+  } finally {
+    browser.restore();
+  }
+});
+
+test("the server render offers no width choice, download, copy or letter control", async () => {
   const { QArtOwnText } = await loadQArtOwnText();
   const markup = renderToStaticMarkup(createElement(QArtOwnText));
   assert.match(markup, /Your own label text/);
@@ -483,9 +559,10 @@ test("the server render offers no width choice, download or copy control", async
   assert.match(markup, /role="status"/);
   assert.match(markup, /never leaves your browser/);
   assert.equal(markup.match(/<button/g)?.length ?? 0, 0);
+  assert.doesNotMatch(markup, /<a\b/);
   assert.doesNotMatch(
     markup,
-    /Download SVG|Copy verdict paragraph|aria-pressed|<input|<fieldset|<svg|Saved qart-|Check the file on your device/,
+    /Download SVG|Copy verdict paragraph|Add this verdict to my letter|aria-pressed|<input|<fieldset|<svg|Saved qart-|Check the file on your device/,
   );
 });
 

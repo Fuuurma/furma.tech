@@ -117,11 +117,13 @@ test("bloxs verdict encodes, decodes and seeds the letter end to end", () => {
 });
 
 test("qart verdict paragraph inserts into the letter draft without the room href builder", () => {
-  const paragraph = composeQArtVerdictParagraph("furma.tech", {
+  const paragraph = composeQArtVerdictParagraph({
     kind: "version", version: 1, versionModules: 21, bytes: 10, capacity: 14,
   } as never, { verdict: "comfortable", verdictLabel: "Comfortable", moduleMm: 1.2, statement: "This should scan.", printWidthMm: 25 } as never);
-  assert.ok(paragraph !== null);
-  assert.match(paragraph, /furma\.tech/);
+  assert.equal(
+    paragraph,
+    "I checked my own label on the QArt page: the honest print verdict was comfortable.",
+  );
   assert.doesNotMatch(readSource("src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
   const draft = "Existing letter text about my QR code.";
   const seeded = insertBriefIntoMessage(draft, paragraph);

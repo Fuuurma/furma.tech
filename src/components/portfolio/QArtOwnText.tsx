@@ -12,6 +12,8 @@ import {
 import { deriveOwnTextVersion } from "@/lib/qart-own-text";
 import { encodeQArtCode, renderQArtCodeSvg } from "@/lib/qart-code";
 import { composeQArtVerdictParagraph } from "@/lib/qart-verdict-travel";
+import { verdictLetterHref } from "@/lib/try-verdict-letter";
+import { tryLetterBriefHref } from "@/lib/try-takeaway";
 import { trackEvent } from "@/lib/track-event";
 
 const subscribe = () => () => {};
@@ -79,7 +81,11 @@ export function QArtOwnText() {
     derived.kind === "version"
       ? evaluateScanCheck(derived.versionModules, printWidthMm)
       : null;
-  const paragraph = composeQArtVerdictParagraph(text, derived, check);
+  const paragraph = composeQArtVerdictParagraph(derived, check);
+  const letterHref =
+    check === null
+      ? null
+      : verdictLetterHref(tryLetterBriefHref("qart"), "qart", check.verdict);
   const code = derived.kind === "version" ? encodeQArtCode(text) : null;
   const previewSvg = code?.kind === "encoded" ? renderQArtCodeSvg(code, printWidthMm) : null;
 
@@ -140,6 +146,14 @@ export function QArtOwnText() {
       if (url !== undefined) URL.revokeObjectURL(url);
       setDownloadState("failed");
     }
+  };
+
+  const handleAddVerdictToLetter = () => {
+    if (check === null) return;
+    trackEvent("try_verdict_letter_open", {
+      product: "qart",
+      kind: check.verdict,
+    });
   };
 
   const statusText =
@@ -279,6 +293,15 @@ export function QArtOwnText() {
               >
                 Copy verdict paragraph
               </button>
+              {letterHref !== null ? (
+                <a
+                  href={letterHref}
+                  onClick={handleAddVerdictToLetter}
+                  className={`${BUTTON_CLASS} ${QUIET_CLASS}`}
+                >
+                  Add this verdict to my letter
+                </a>
+              ) : null}
               {downloadState === "failed" ? (
                 <p role="alert" className={`${NOTE_CLASS} m-0 text-(--ink)`}>
                   {DOWNLOAD_FAILED}

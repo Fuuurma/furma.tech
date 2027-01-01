@@ -98,6 +98,9 @@ const KNOWN_KINDS = new Set([
   "late",
   "unknown",
   "pattern",
+  "comfortable",
+  "tight",
+  "too-small",
 ]);
 const KNOWN_VERDICTS = new Set([
   "ready",

@@ -1,11 +1,14 @@
 import { insertBriefIntoMessage } from "./try-letter-brief";
 import { bloxsVerdictParagraphFromEncoded } from "./bloxs-verdict-travel";
+import { QART_VERDICT_PARAGRAPHS } from "./qart-verdict-travel";
 
 const MAX_VERDICT_CODE_LENGTH = 1600;
 const CONTACT_HREF = "/#contact";
 const CONTACT_ANCHOR = "#contact";
 
-const VERDICT_PARAGRAPHS = {
+const VERDICT_PARAGRAPHS: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
   putarenfe: {
     "on-time":
       "I checked my own times on the Renfe case page: the honest verdict was on time.",
@@ -16,7 +19,8 @@ const VERDICT_PARAGRAPHS = {
     unknown:
       "I checked my own times on the Renfe case page: the honest verdict was unknown.",
   },
-} as const;
+  qart: QART_VERDICT_PARAGRAPHS,
+};
 
 export interface VerdictCode {
   readonly productId: string;
@@ -31,10 +35,9 @@ export function verdictParagraphFor(
     return bloxsVerdictParagraphFromEncoded(kind);
   }
   if (!Object.hasOwn(VERDICT_PARAGRAPHS, productId)) return null;
-  const product =
-    VERDICT_PARAGRAPHS[productId as keyof typeof VERDICT_PARAGRAPHS];
+  const product = VERDICT_PARAGRAPHS[productId];
   if (!Object.hasOwn(product, kind)) return null;
-  return product[kind as keyof typeof product] ?? null;
+  return product[kind] ?? null;
 }
 
 export function verdictCodeFor(

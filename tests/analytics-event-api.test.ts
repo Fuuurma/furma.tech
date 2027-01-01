@@ -185,6 +185,11 @@ const CALL_SITE_PAYLOADS = [
     data: { product: "qart", version: 1, treatment: "plain" },
   },
   {
+    callSite: "src/components/portfolio/QArtOwnText.tsx:155",
+    name: "try_verdict_letter_open",
+    data: { product: "qart", kind: "comfortable" },
+  },
+  {
     callSite: "src/components/portfolio/TryLink.tsx:110",
     name: "try_link_copy",
     data: { product: "qart" },
@@ -438,6 +443,31 @@ test("parseAnalyticsEventBody accepts the exact string values emitted at call si
     '{"name":"qart_code_download","data":{"product":"qart","version":1,"treatment":""}}',
     '{"name":"qart_code_download","data":{"product":"qart","version":1,"treatment":null}}',
     '{"name":"qart_code_download","data":{"product":"qart","version":"0","treatment":"plain"}}',
+  ]) {
+    assert.deepEqual(parseAnalyticsEventBody(body), { ok: false }, body);
+  }
+});
+
+test("try_verdict_letter_open accepts the three QArt scan verdicts and rejects free text", () => {
+  for (const kind of ["comfortable", "tight", "too-small"]) {
+    const body = JSON.stringify({
+      name: "try_verdict_letter_open",
+      data: { product: "qart", kind },
+    });
+    assert.deepEqual(parseAnalyticsEventBody(body), {
+      ok: true,
+      event: { name: "try_verdict_letter_open", data: { product: "qart", kind } },
+    });
+  }
+  for (const body of [
+    '{"name":"try_verdict_letter_open","data":{"product":"qart","kind":"delayed"}}',
+    '{"name":"try_verdict_letter_open","data":{"product":"qart","kind":"too small"}}',
+    '{"name":"try_verdict_letter_open","data":{"product":"qart","kind":"Too-Small"}}',
+    '{"name":"try_verdict_letter_open","data":{"product":"qart","kind":"furma.tech"}}',
+    '{"name":"try_verdict_letter_open","data":{"product":"qart","kind":""}}',
+    '{"name":"try_verdict_letter_open","data":{"product":"qart","kind":42}}',
+    '{"name":"try_verdict_letter_open","data":{"product":"invented","kind":"comfortable"}}',
+    '{"name":"try_verdict_letter_open","data":{"product":"gart","kind":"tight"}}',
   ]) {
     assert.deepEqual(parseAnalyticsEventBody(body), { ok: false }, body);
   }

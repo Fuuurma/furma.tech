@@ -69,7 +69,7 @@ test("bloxs verdict paragraph seeds the letter draft through the contact hash", 
 });
 
 test("qart verdict paragraph inserts into the letter draft without the room href builder", () => {
-  const paragraph = composeQArtVerdictParagraph("furma.tech", {
+  const paragraph = composeQArtVerdictParagraph({
     kind: "version",
     version: 1,
     versionModules: 21,
@@ -82,10 +82,10 @@ test("qart verdict paragraph inserts into the letter draft without the room href
     statement: "This should scan.",
     printWidthMm: 25,
   } as never);
-  assert.ok(paragraph !== null);
-  assert.match(paragraph, /furma\.tech/);
-  assert.match(paragraph, /version 1/);
-  assert.match(paragraph, /\/portfolio\/qart/);
+  assert.equal(
+    paragraph,
+    "I checked my own label on the QArt page: the honest print verdict was comfortable.",
+  );
   assert.doesNotMatch(readSource("src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
   const draft = "Existing letter text about my QR code.";
   const seeded = insertBriefIntoMessage(draft, paragraph);

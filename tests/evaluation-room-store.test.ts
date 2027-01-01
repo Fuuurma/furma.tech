@@ -139,9 +139,11 @@ test("bloxs letter verdict encodes, composes and seeds the draft through the con
 });
 
 test("qart and pond letter paragraphs insert into the draft without the room builders", () => {
-  const qart = composeQArtVerdictParagraph("furma.tech", { kind: "version", version: 1, versionModules: 21, bytes: 10, capacity: 14 } as never, { verdict: "comfortable", verdictLabel: "Comfortable", moduleMm: 1.2, statement: "This should scan.", printWidthMm: 25 } as never);
-  assert.ok(qart !== null);
-  assert.match(qart, /\/portfolio\/qart/);
+  const qart = composeQArtVerdictParagraph({ kind: "version", version: 1, versionModules: 21, bytes: 10, capacity: 14 } as never, { verdict: "comfortable", verdictLabel: "Comfortable", moduleMm: 1.2, statement: "This should scan.", printWidthMm: 25 } as never);
+  assert.equal(
+    qart,
+    "I checked my own label on the QArt page: the honest print verdict was comfortable.",
+  );
   const pond = composePondVerdictParagraph("Call the printer", "today");
   assert.match(pond, /\/portfolio\/pond/);
   assert.doesNotMatch(readSource("src/lib/qart-verdict-travel.ts"), /buildQArtEvaluationRoomHref/);
