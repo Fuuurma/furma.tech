@@ -156,7 +156,7 @@ globalThis.fetch = async () => {
 };
 
 const { submitContactForm } = await import('./src/lib/server-actions.ts');
-const { __resetRateLimiterForTests } = await import('./src/lib/rate-limit.ts');
+const { __resetRateLimiterForTests, __rateLimiterBucketCountForTests } = await import('./src/lib/rate-limit.ts');
 
 function setHeaders(values) {
   globalThis.__testHeaders = () => new Headers(values);
@@ -459,24 +459,37 @@ test("with no Cloudflare context the gate falls back to the in-memory limiter", 
   assert.equal(verdict, "fallback");
 });
 
-test("outside the Worker, absent-Origin submissions record and rotated callers share one fallback bucket", async () => {
+test("outside the Worker, absent-Origin submissions are refused before recording or spending allowance", async () => {
   removeWorkerEnv();
   const out = runContactActionScenario(`
-for (let i = 0; i < 15; i++) {
+const attempts = [];
+for (let i = 0; i < 16; i++) {
   setHeaders({ 'cf-connecting-ip': '203.0.113.' + i });
-  const result = await submitContactForm(contactForm({ email: 'person' + i + '@example.test' }));
-  if (!result.success) { console.error('FAIL_EARLY:' + i + ':' + JSON.stringify(result)); process.exit(2); }
+  attempts.push(await submitContactForm(contactForm({ email: 'person' + i + '@example.test' })));
 }
-setHeaders({ 'cf-connecting-ip': '203.0.113.250' });
-const denied = await submitContactForm(contactForm({ email: 'person15@example.test' }));
-console.log(JSON.stringify({ denied, fetchCalls }));
+const recorded = __rateLimiterBucketCountForTests();
+setHeaders({
+  host: 'furma.tech',
+  origin: 'https://furma.tech',
+  'sec-fetch-site': 'same-origin',
+  'cf-connecting-ip': '203.0.113.250',
+});
+const honest = await submitContactForm(contactForm({ email: 'person16@example.test' }));
+console.log(JSON.stringify({ attempts, recorded, honest, fetchCalls }));
 `);
-  assert.equal(out.fetchCalls, 15);
-  assert.equal(out.denied.success, false);
-  assert.equal(
-    out.denied.error,
-    "Too many attempts — please wait a minute and try again, or email hello@furma.tech directly.",
-  );
+  assert.equal(out.fetchCalls, 1);
+  assert.equal(out.recorded, 0);
+  assert.equal(out.attempts.length, 16);
+  for (const attempt of out.attempts) {
+    assert.deepEqual(attempt, {
+      success: false,
+      error: CONTACT_DIRECT_EMAIL_MESSAGE,
+    });
+  }
+  assert.deepEqual(out.honest, {
+    success: true,
+    data: { messageId: CONTACT_PROVIDER_REFERENCE },
+  });
 });
 
 test("contact refuses cross-site and mismatched Origin submissions before recording or spending allowance", () => {
@@ -533,7 +546,11 @@ test("isSameOriginRequest keeps the strict events origin semantics", () => {
       headers,
     });
 
-  assert.equal(isSameOriginRequest(eventRequest()), true);
+  assert.equal(isSameOriginRequest(eventRequest()), false);
+  assert.equal(
+    isSameOriginRequest(eventRequest({ "sec-fetch-site": "same-origin" })),
+    false,
+  );
   assert.equal(
     isSameOriginRequest(eventRequest({ origin: "https://furma.tech" })),
     true,
@@ -596,23 +613,78 @@ console.log(JSON.stringify({ crossSite, oversized, workerEvents, fetchCalls }));
   );
 });
 
-test("contact accepts a same-origin submission through the forwarded public host", () => {
+test("contact honours the forwarded public host only when it matches the configured site origin", () => {
   const out = runContactActionScenario(`
-setHeaders({
+const results = [];
+const attempt = async (name, siteOrigin, headers) => {
+  resetState();
+  if (siteOrigin === undefined) {
+    delete process.env.NEXT_PUBLIC_SITE_ORIGIN;
+  } else {
+    process.env.NEXT_PUBLIC_SITE_ORIGIN = siteOrigin;
+  }
+  setHeaders({ 'cf-connecting-ip': '203.0.113.9', ...headers });
+  const result = await submitContactForm(contactForm({ email: name + '@example.test' }));
+  results.push({ name, result, fetchCalls });
+};
+await attempt('configured-match', 'https://furma.tech', {
+  host: 'internal.example',
+  'x-forwarded-host': 'FURMA.TECH',
+  origin: 'https://furma.tech',
+  'sec-fetch-site': 'same-origin',
+});
+await attempt('unconfigured', undefined, {
   host: 'internal.example',
   'x-forwarded-host': 'furma.tech',
   origin: 'https://furma.tech',
   'sec-fetch-site': 'same-origin',
-  'cf-connecting-ip': '203.0.113.9',
 });
-const result = await submitContactForm(contactForm());
-console.log(JSON.stringify({ result, fetchCalls }));
+await attempt('mismatched-config', 'https://other.example', {
+  host: 'internal.example',
+  'x-forwarded-host': 'furma.tech',
+  origin: 'https://furma.tech',
+  'sec-fetch-site': 'same-origin',
+});
+await attempt('spoofed-forwarded', undefined, {
+  host: 'internal.example',
+  'x-forwarded-host': 'evil.example',
+  origin: 'https://evil.example',
+  'sec-fetch-site': 'same-origin',
+});
+await attempt('forwarded-mismatch', 'https://furma.tech', {
+  host: 'internal.example',
+  'x-forwarded-host': 'evil.example',
+  origin: 'https://evil.example',
+  'sec-fetch-site': 'same-origin',
+});
+await attempt('no-forwarded', 'https://furma.tech', {
+  host: 'internal.example',
+  origin: 'https://furma.tech',
+  'sec-fetch-site': 'same-origin',
+});
+console.log(JSON.stringify({ results }));
 `);
-  assert.equal(out.fetchCalls, 1);
-  assert.deepEqual(out.result, {
+  const byName = new Map(out.results.map((entry) => [entry.name, entry]));
+  assert.deepEqual(byName.get("configured-match")?.result, {
     success: true,
     data: { messageId: CONTACT_PROVIDER_REFERENCE },
   });
+  assert.equal(byName.get("configured-match")?.fetchCalls, 1);
+  for (const name of [
+    "unconfigured",
+    "mismatched-config",
+    "spoofed-forwarded",
+    "forwarded-mismatch",
+    "no-forwarded",
+  ]) {
+    const entry = byName.get(name);
+    assert.equal(entry?.fetchCalls, 0, name);
+    assert.deepEqual(
+      entry?.result,
+      { success: false, error: CONTACT_DIRECT_EMAIL_MESSAGE },
+      name,
+    );
+  }
 });
 
 test("oversized contact fields are refused with the direct-email copy before recording or spending allowance", () => {
