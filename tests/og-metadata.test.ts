@@ -12,6 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { getOgImageUrl, constructMetadata } from "../src/lib/metadata.ts";
 import { ARCHIVED_PROJECTS } from "../src/lib/home-projects.ts";
@@ -353,6 +354,56 @@ test("every product screen JPEG on disk matches its declared size", () => {
     const { width, height } = readJpegDimensions(filePath);
     assert.equal(width, screen.width, `${filePath} width (${projectId})`);
     assert.equal(height, screen.height, `${filePath} height (${projectId})`);
+  }
+});
+
+test("live product screen alts describe the refreshed composition without volatile facts", () => {
+  const expected: Record<string, string> = {
+    "tic-tac-toe":
+      "Tic-Tac-Toe Disappear start screen: a 3x3 game board on the left beside a right-hand panel headed Your oldest mark vanishes. The panel offers Get started and I know how to play choices, and the screen has a language switch.",
+    "gambit-deck":
+      "Gambit Deck home screen: the Gambit Deck title under fanned cards and a pawn on the left, beside a right-hand menu of Play Online, Daily deal, vs AI and Local 2-Player choices, with a guest Playing as chip and a tour prompt.",
+    qart:
+      "QArt start page: a QR code drawn into Hokusai's South Wind, Clear Sky on the right beside the heading QR codes people actually want to scan, a link field and a row of picture choices on the left.",
+    putarenfe:
+      "puta.renfe home page in Spanish: a monthly punctuality figure for Murcia/Alicante on the left beside a chart of punctuality across commuter networks on the right.",
+  };
+  for (const [projectId, alt] of Object.entries(expected)) {
+    const screen = getProductScreen(projectId);
+    assert.ok(screen, `${projectId} catalogue screen missing`);
+    assert.equal(screen.alt, alt, `${projectId} alt must describe the current composition`);
+    assert.doesNotMatch(
+      screen.alt,
+      /\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/,
+      `${projectId} alt must not pin a daily date`,
+    );
+    assert.doesNotMatch(
+      screen.alt,
+      /\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}\b/,
+      `${projectId} alt must not pin a monthly date`,
+    );
+    assert.doesNotMatch(
+      screen.alt,
+      /\bPlaying as\s+[A-Z]/,
+      `${projectId} alt must not pin a guest name`,
+    );
+  }
+});
+
+test("live Tic-Tac-Toe and Puta Renfe screen pairs match their refreshed SHA-256 pins", () => {
+  const pins: Record<string, string> = {
+    "public/showcase/tictactoe-screen.jpg":
+      "38ab65a30c4ba35dd4f5ac0d6239429c43ffab9fad05299c805c548a0a163096",
+    "public/peek/tic-tac-toe-screen.webp":
+      "12037456822a4547e874c44919ca5f5e4de4057822ce3359f6a81651d5b320d9",
+    "public/showcase/puta-renfe-screen.jpg":
+      "f9b14696cd198701dd218e06297e873ac35acbf50f257e1f58ddc94f86ca62c6",
+    "public/peek/putarenfe-screen.webp":
+      "57f423301339d0bc7ac8632b5dd53d1d9f5f237cd86d220b4a3709c0c50f4a37",
+  };
+  for (const [filePath, digest] of Object.entries(pins)) {
+    const actual = createHash("sha256").update(readFileSync(filePath)).digest("hex");
+    assert.equal(actual, digest, `${filePath} must match the refreshed live capture`);
   }
 });
 

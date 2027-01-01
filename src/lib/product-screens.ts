@@ -10,13 +10,13 @@ const SCREENS: Record<string, ProductScreen> = {
     src: "/showcase/tictactoe-screen.jpg",
     width: 1040,
     height: 680,
-    alt: "Tic-Tac-Toe Disappear start screen with the rule Your oldest mark vanishes. It offers Get started and I know how to play choices and a language switch.",
+    alt: "Tic-Tac-Toe Disappear start screen: a 3x3 game board on the left beside a right-hand panel headed Your oldest mark vanishes. The panel offers Get started and I know how to play choices, and the screen has a language switch.",
   },
   "gambit-deck": {
     src: "/showcase/gambit-deck-screen.jpg",
     width: 1040,
     height: 680,
-    alt: "Gambit Deck home screen showing the Gambit Deck title over fanned cards and a pawn, with Play Online, Daily deal, vs AI, and Local 2-Player choices and a Playing as chip.",
+    alt: "Gambit Deck home screen: the Gambit Deck title under fanned cards and a pawn on the left, beside a right-hand menu of Play Online, Daily deal, vs AI and Local 2-Player choices, with a guest Playing as chip and a tour prompt.",
   },
   burned: {
     src: "/showcase/burned-screen.jpg",
@@ -40,7 +40,7 @@ const SCREENS: Record<string, ProductScreen> = {
     src: "/showcase/qart-screen.jpg",
     width: 1040,
     height: 680,
-    alt: "QArt start page: a QR code drawn into Hokusai's South Wind, Clear Sky beside a field for the link to encode.",
+    alt: "QArt start page: a QR code drawn into Hokusai's South Wind, Clear Sky on the right beside the heading QR codes people actually want to scan, a link field and a row of picture choices on the left.",
   },
   bloxs: {
     src: "/showcase/bloxs-screen.jpg",
@@ -58,7 +58,7 @@ const SCREENS: Record<string, ProductScreen> = {
     src: "/showcase/puta-renfe-screen.jpg",
     width: 1040,
     height: 680,
-    alt: "puta.renfe home page in Spanish: 52,8 % of Murcia/Alicante trains under five minutes late in November 2026, beside punctuality for 13 commuter networks.",
+    alt: "puta.renfe home page in Spanish: a monthly punctuality figure for Murcia/Alicante on the left beside a chart of punctuality across commuter networks on the right.",
   },
 };
 
