@@ -196,7 +196,7 @@ test("every tracked data key resolves to exactly one analytics field slot", () =
 
 test("analyticsDataPoint pins the blob and flag columns for contact_form_submit", () => {
   const parsed = parseAnalyticsEventBody(
-    '{"name":"contact_form_submit","data":{"interest":"putarenfe","hasTried":true,"hasBrief":false}}',
+    '{"name":"contact_form_submit","data":{"interest":"putarenfe","hasTried":true,"hasBrief":false,"hasVerdict":true}}',
   );
   assert.ok(parsed.ok);
   assert.deepEqual(analyticsDataPoint(parsed.event), {
@@ -214,6 +214,7 @@ test("analyticsDataPoint pins the blob and flag columns for contact_form_submit"
       "false",
       null,
       null,
+      "true",
     ],
     doubles: [1, -1, -1, -1],
     indexes: ["contact_form_submit"],
@@ -231,6 +232,7 @@ test("analyticsDataPoint pins the double columns for qart_print_sheet_download",
       null,
       null,
       "comfortable",
+      null,
       null,
       null,
       null,

@@ -101,6 +101,7 @@ test("normalizes data values without mutating the caller object", async () => {
     hasTried: true,
     hasBrief: null,
     hasShortlist: 2,
+    hasVerdict: true,
     dropped: undefined,
     nested: { nope: true },
     badArray: ["ok", { nope: true }],
@@ -118,6 +119,7 @@ test("normalizes data values without mutating the caller object", async () => {
     hasTried: true,
     hasBrief: null,
     hasShortlist: 2,
+    hasVerdict: true,
   });
   assert.deepEqual(input, before);
 });

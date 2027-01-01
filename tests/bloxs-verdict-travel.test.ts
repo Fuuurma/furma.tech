@@ -132,7 +132,20 @@ test("BloxsOwnPiece mounts a single verdict letter door and no room link", () =>
   const events = [...componentSource.matchAll(/trackEvent\("([^"]+)"/g)].map(
     (match) => match[1],
   );
-  assert.deepEqual(events, ["byo_piece_checked"]);
+  assert.deepEqual(events, ["byo_piece_checked", "try_verdict_letter_open"]);
+  const doorEmitStart = componentSource.indexOf(
+    'trackEvent("try_verdict_letter_open"',
+  );
+  const doorEmit = componentSource.slice(
+    doorEmitStart,
+    componentSource.indexOf(");", doorEmitStart) + 2,
+  );
+  assert.match(doorEmit, /product: "bloxs"/);
+  assert.match(doorEmit, /kind: checked\.verdict/);
+  assert.doesNotMatch(
+    doorEmit,
+    /piece|source|licence|mechanics|notTaken|payload|verdictKind|input/,
+  );
 });
 
 test("encodeBloxsVerdict round-trips the same paragraph source for ready and gaps", () => {

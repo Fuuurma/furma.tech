@@ -9,6 +9,12 @@ import {
 import { POST } from "../src/app/api/events/route.ts";
 import { ALL_PROJECTS, ARCHIVED_PROJECTS, HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import { __resetRateLimiterForTests } from "../src/lib/rate-limit.ts";
+import { registerTestHooks } from "./harness.ts";
+
+registerTestHooks({ relative: "ts" });
+
+const { checkBloxsOwnPiece } = await import("../src/lib/bloxs-own-piece.ts");
+const { encodeBloxsVerdict } = await import("../src/lib/bloxs-verdict-travel.ts");
 
 const CF_CONTEXT = Symbol.for("__cloudflare-context__");
 
@@ -89,13 +95,13 @@ test("parseAnalyticsEventBody normalizes a minimal event", () => {
 test("parseAnalyticsEventBody keeps a validated data subset", () => {
   assert.deepEqual(
     parseAnalyticsEventBody(
-      '{"name":"contact_form_submit","data":{"interest":"putarenfe","hasTried":true,"hasBrief":false}}',
+      '{"name":"contact_form_submit","data":{"interest":"putarenfe","hasTried":true,"hasBrief":false,"hasVerdict":true}}',
     ),
     {
       ok: true,
       event: {
         name: "contact_form_submit",
-        data: { interest: "putarenfe", hasTried: true, hasBrief: false },
+        data: { interest: "putarenfe", hasTried: true, hasBrief: false, hasVerdict: true },
       },
     },
   );
@@ -140,14 +146,14 @@ test("parseAnalyticsEventBody refuses malformed and out-of-contract bodies", () 
 
 const CALL_SITE_PAYLOADS = [
   {
-    callSite: "src/components/home/PlasticHome.tsx:873",
+    callSite: "src/components/home/PlasticHome.tsx:807",
     name: "contact_form_submit",
-    data: { interest: "qart", hasTried: true, hasBrief: false, hasShortlist: true },
+    data: { interest: "qart", hasTried: true, hasBrief: false, hasShortlist: true, hasVerdict: true },
   },
   {
-    callSite: "src/components/home/PlasticHome.tsx:1447",
+    callSite: "src/components/home/PlasticHome.tsx:1391",
     name: "contact_letter_seeded",
-    data: { interest: "all", hasTried: false, hasBrief: true, hasShortlist: false },
+    data: { interest: "all", hasTried: false, hasBrief: true, hasShortlist: false, hasVerdict: true },
   },
   {
     callSite: "src/components/home/PlasticHome.tsx:1577",
@@ -285,6 +291,11 @@ const CALL_SITE_PAYLOADS = [
     data: { product: "bloxs", verdict: "ready" },
   },
   {
+    callSite: "src/components/portfolio/BloxsOwnPiece.tsx:270",
+    name: "try_verdict_letter_open",
+    data: { product: "bloxs", kind: "ready" },
+  },
+  {
     callSite: "src/components/portfolio/TttHandout.tsx:19",
     name: "ttt_handout_download",
     data: { product: "tic-tac-toe" },
@@ -375,6 +386,7 @@ test("parseAnalyticsEventBody accepts every advertised interest, all and boolean
             hasTried: flag,
             hasBrief: !flag,
             hasShortlist: flag,
+            hasVerdict: flag,
           },
         }),
       );
@@ -389,6 +401,10 @@ test("parseAnalyticsEventBody accepts every advertised interest, all and boolean
     '{"name":"contact_letter_seeded","data":{"interest":"all","hasShortlist":"true"}}',
     '{"name":"contact_letter_seeded","data":{"interest":"all","hasShortlist":null}}',
     '{"name":"contact_letter_seeded","data":{"interest":"all","hasTried":1}}',
+    '{"name":"contact_letter_seeded","data":{"interest":"all","hasVerdict":"true"}}',
+    '{"name":"contact_letter_seeded","data":{"interest":"all","hasVerdict":1}}',
+    '{"name":"contact_letter_seeded","data":{"interest":"all","hasVerdict":null}}',
+    '{"name":"contact_form_submit","data":{"interest":"all","hasVerdict":"false"}}',
   ]) {
     assert.deepEqual(parseAnalyticsEventBody(body), { ok: false }, body);
   }
@@ -448,17 +464,40 @@ test("parseAnalyticsEventBody accepts the exact string values emitted at call si
   }
 });
 
-test("try_verdict_letter_open accepts the three QArt scan verdicts and rejects free text", () => {
-  for (const kind of ["comfortable", "tight", "too-small"]) {
+test("try_verdict_letter_open accepts every verdict-door kind and rejects free text and payloads", () => {
+  const doors: Array<[string, string]> = [
+    ["putarenfe", "on-time"],
+    ["putarenfe", "early"],
+    ["putarenfe", "late"],
+    ["putarenfe", "unknown"],
+    ["qart", "comfortable"],
+    ["qart", "tight"],
+    ["qart", "too-small"],
+    ["bloxs", "ready"],
+    ["bloxs", "gaps"],
+  ];
+  for (const [product, kind] of doors) {
     const body = JSON.stringify({
       name: "try_verdict_letter_open",
-      data: { product: "qart", kind },
+      data: { product, kind },
     });
     assert.deepEqual(parseAnalyticsEventBody(body), {
       ok: true,
-      event: { name: "try_verdict_letter_open", data: { product: "qart", kind } },
+      event: { name: "try_verdict_letter_open", data: { product, kind } },
     });
   }
+  const bloxsInput = {
+    piece: "Popover",
+    source: "Radix Primitives",
+    licence: "MIT",
+    mechanics: "Anchoring a panel to its trigger.",
+    notTaken: "The positioning engine.",
+  };
+  const bloxsPayload = encodeBloxsVerdict(
+    bloxsInput,
+    checkBloxsOwnPiece(bloxsInput),
+  );
+  assert.ok(bloxsPayload);
   for (const body of [
     '{"name":"try_verdict_letter_open","data":{"product":"qart","kind":"delayed"}}',
     '{"name":"try_verdict_letter_open","data":{"product":"qart","kind":"too small"}}',
@@ -468,6 +507,14 @@ test("try_verdict_letter_open accepts the three QArt scan verdicts and rejects f
     '{"name":"try_verdict_letter_open","data":{"product":"qart","kind":42}}',
     '{"name":"try_verdict_letter_open","data":{"product":"invented","kind":"comfortable"}}',
     '{"name":"try_verdict_letter_open","data":{"product":"gart","kind":"tight"}}',
+    JSON.stringify({
+      name: "try_verdict_letter_open",
+      data: { product: "bloxs", kind: bloxsPayload },
+    }),
+    JSON.stringify({
+      name: "try_verdict_letter_open",
+      data: { product: "bloxs", kind: `bloxs:${bloxsPayload}` },
+    }),
   ]) {
     assert.deepEqual(parseAnalyticsEventBody(body), { ok: false }, body);
   }
@@ -560,6 +607,7 @@ test("analyticsDataPoint writes the fixed blob, double and index schema", () => 
       hasTried: true,
       hasBrief: false,
       hasShortlist: null,
+      hasVerdict: true,
       version: 4,
       printWidthMm: 62.5,
       notes: 7,
@@ -580,6 +628,7 @@ test("analyticsDataPoint writes the fixed blob, double and index schema", () => 
     "false",
     null,
     "plain",
+    "true",
   ]);
   assert.deepEqual(point.doubles, [1, 4, 62.5, 7]);
   assert.deepEqual(point.indexes, ["synthetic_full"]);
@@ -589,6 +638,7 @@ test("analyticsDataPoint nulls absent fields and marks absent numbers -1", () =>
   const point = analyticsDataPoint({ name: "home_entry_action" });
   assert.deepEqual(point.blobs, [
     "home_entry_action",
+    null,
     null,
     null,
     null,
@@ -626,6 +676,7 @@ test("POST /api/events writes one data point for a valid event inside the Worker
       null,
       null,
       "projects",
+      null,
       null,
       null,
       null,

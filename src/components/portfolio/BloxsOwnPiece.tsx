@@ -89,6 +89,7 @@ export interface BloxsOwnPieceViewProps {
   onEdit: (key: keyof BloxsOwnPieceInput, value: string) => void;
   onCheck: () => void;
   onCopy: () => void;
+  onAddVerdictToLetter: () => void;
 }
 
 export function BloxsOwnPieceView({
@@ -99,6 +100,7 @@ export function BloxsOwnPieceView({
   onEdit,
   onCheck,
   onCopy,
+  onAddVerdictToLetter,
 }: BloxsOwnPieceViewProps) {
   const ready = checked?.verdict === "ready";
 
@@ -186,7 +188,11 @@ export function BloxsOwnPieceView({
             Copy record as Markdown
           </button>
           {letterHref !== null ? (
-            <a href={letterHref} className={BUTTON_CLASS}>
+            <a
+              href={letterHref}
+              onClick={onAddVerdictToLetter}
+              className={BUTTON_CLASS}
+            >
               Add verdict to my letter
             </a>
           ) : null}
@@ -259,6 +265,14 @@ export function BloxsOwnPiece() {
       ? null
       : verdictLetterHref(tryLetterBriefHref("bloxs"), "bloxs", verdictKind);
 
+  const handleAddVerdictToLetter = () => {
+    if (checked === null || verdictKind === null) return;
+    trackEvent("try_verdict_letter_open", {
+      product: "bloxs",
+      kind: checked.verdict,
+    });
+  };
+
   return (
     <BloxsOwnPieceView
       input={input}
@@ -268,6 +282,7 @@ export function BloxsOwnPiece() {
       onEdit={edit}
       onCheck={handleCheck}
       onCopy={handleCopy}
+      onAddVerdictToLetter={handleAddVerdictToLetter}
     />
   );
 }

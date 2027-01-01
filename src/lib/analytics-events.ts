@@ -12,8 +12,8 @@ export const TRACKED_EVENTS: Record<string, readonly string[]> = {
   byo_piece_checked: ["product", "verdict"],
   byo_qart_text_checked: ["product", "version"],
   byo_times_checked: ["product", "kind", "verdict"],
-  contact_form_submit: ["interest", "hasTried", "hasBrief", "hasShortlist"],
-  contact_letter_seeded: ["interest", "hasTried", "hasBrief", "hasShortlist"],
+  contact_form_submit: ["interest", "hasTried", "hasBrief", "hasShortlist", "hasVerdict"],
+  contact_letter_seeded: ["interest", "hasTried", "hasBrief", "hasShortlist", "hasVerdict"],
   gambit_own_position_move: ["card"],
   gambit_rulesheet_download: ["product"],
   home_entry_action: ["action"],
@@ -70,6 +70,7 @@ export const ANALYTICS_FIELD_SLOTS = [
   { field: "printWidthMm", slot: "double" },
   { field: "notes", slot: "double" },
   { field: "treatment", slot: "blob" },
+  { field: "hasVerdict", slot: "flag" },
 ] as const;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -101,6 +102,8 @@ const KNOWN_KINDS = new Set([
   "comfortable",
   "tight",
   "too-small",
+  "ready",
+  "gaps",
 ]);
 const KNOWN_VERDICTS = new Set([
   "ready",
@@ -136,7 +139,7 @@ const STRING_FIELD_SETS: Record<string, ReadonlySet<string>> = {
   treatment: KNOWN_TREATMENTS,
 };
 
-const FLAG_FIELDS = new Set(["hasTried", "hasBrief", "hasShortlist"]);
+const FLAG_FIELDS = new Set(["hasTried", "hasBrief", "hasShortlist", "hasVerdict"]);
 
 function isAllowedFieldValue(
   field: string,

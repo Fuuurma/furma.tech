@@ -809,6 +809,7 @@ function ContactSlide({
         hasTried: Boolean(tryWrite),
         hasBrief: Boolean(briefId),
         hasShortlist: shortlist.length > 0,
+        hasVerdict: verdictCode !== undefined,
       });
       clearContactDraft();
       setDraftDiscarded(false);
@@ -1392,6 +1393,7 @@ export default function PlasticHome() {
           hasTried: carriers.has("tried"),
           hasBrief: carriers.has("brief"),
           hasShortlist: carriers.has("shortlist"),
+          hasVerdict: verdictCodeFromContactHash(hash) !== null,
         });
       }
       preferContactFormFocus.current = true;
