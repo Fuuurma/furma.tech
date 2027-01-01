@@ -2,19 +2,11 @@
 
 import { useRef, type ReactNode } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
-import type { ProductScreen } from "@/lib/product-screens";
+import {
+  getPeekScreenImage,
+  type ProductScreen,
+} from "@/lib/product-screens";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
-
-const SHARP = new Set([
-  "tic-tac-toe",
-  "gambit-deck",
-  "burned",
-  "benxer",
-  "triail",
-  "qart",
-  "bloxs",
-  "putarenfe",
-]);
 
 export function PeekScreen({
   projectId,
@@ -34,13 +26,14 @@ export function PeekScreen({
   const scale = useTransform(scrollYProgress, [0, 1], [0.72, 1]);
   const rotateX = useTransform(scrollYProgress, [0, 1], [32, 0]);
   const y = useTransform(scrollYProgress, [0, 1], [90, 0]);
+  const image = getPeekScreenImage(projectId, screen);
 
   return (
     <section ref={ref} className="peek-real" aria-label="The product today">
       <motion.img
-        src={
-          SHARP.has(projectId) ? `/peek/${projectId}-screen.webp` : screen.src
-        }
+        src={image.src}
+        srcSet={image.srcSet}
+        sizes={image.sizes}
         alt={screen.alt}
         width={screen.width}
         height={screen.height}
