@@ -407,7 +407,9 @@
   .peek--benxer .weigh__need { min-height: 44px; padding: 0 14px; font-size: 15px; }
   .stack__part { padding: 16px 18px; font-size: 16px; }
   .stack__diff { font-size: 14px; }
-  .stack__space--apart { transform: rotateX(54deg) rotateZ(-34deg) scale(0.66); }
+  .stack__file { top: auto; right: 12px; bottom: 8px; left: auto; padding-bottom: 0; font-size: 12px; }
+  .stack__space--apart { transform: rotateX(28deg) rotateZ(-10deg); transform-origin: 50% 100%; }
+  .stack__space--apart .stack__part { transform: translateZ(calc(var(--depth) * 20px - 16px)); box-shadow: 0 0 20px #000a; }
   .peek-next { flex-wrap: wrap; gap: 8px 20px; }
   .peek-next__label { width: 100%; }
 }

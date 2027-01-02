@@ -146,6 +146,22 @@ test("mobile peek stage fits the mobile chrome and oversized scenes shrink", () 
   assert.match(mobile, /\.peek--triail\s+\.judge__stamp\s*\{[^}]*bottom:\s*\d+px[^}]*width:\s*44px/);
 });
 
+test("bloxs stack keeps apart parts readable and inside the stage on a phone", () => {
+  const mobileStart = styles.indexOf("@media (max-width: 860px)");
+  const mobileEnd = styles.indexOf("@media (prefers-reduced-motion");
+  const mobile = styles.slice(mobileStart, mobileEnd);
+
+  assert.doesNotMatch(mobile, /\.stack__space--apart\s*\{[^}]*scale\(0\.6/);
+
+  const apart = mobile.match(/\.stack__space--apart\s*\{([^}]+)\}/)?.[1] ?? "";
+  const tilt = apart.match(/rotateX\(([-\d.]+)deg\)/);
+  assert.ok(tilt && Number(tilt[1]) <= 36, "phone apart tilt must stay gentle");
+
+  const part = mobile.match(/\.stack__space--apart\s+\.stack__part\s*\{([^}]+)\}/)?.[1] ?? "";
+  const depth = part.match(/--depth\)\s*\*\s*([-\d.]+)px/);
+  assert.ok(depth && Number(depth[1]) <= 28, "phone apart depth must stay compact");
+});
+
 test("compact-height peek stage shrinks the oversized scenes on both layouts", () => {
   const bare = /@media \(max-height: \d+px\) \{/;
   assert.match(
