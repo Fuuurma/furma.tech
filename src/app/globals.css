@@ -3227,11 +3227,11 @@ a.studio-chrome__view-link:hover {
 /* portfolio hero — end */
 
 /* phone chrome — start */
-/* The three cells of the header (brand, portfolio menu, views) need 414px at
-   their desk padding, so on a phone the page was wider than the screen and
-   the theme button fell off its edge. Below 430px the cells keep their words
-   and give back their padding; below 360px the menu keeps only its arrow. */
-@media (max-width: 430px) {
+/* The first-row cells (brand, portfolio menu, views) need 488px at their
+   desk padding, wider than any phone. Below 500px they give back their
+   padding and the menu keeps only its arrow; below 360px the padding
+   tightens once more. */
+@media (max-width: 500px) {
   .studio-chrome__row .plastic-reel__brand {
     padding: 0 0.625rem;
   }
@@ -3242,6 +3242,10 @@ a.studio-chrome__view-link:hover {
 
   .studio-chrome__row .plastic-reel__portfolio > span:first-child {
     display: none;
+  }
+
+  .studio-chrome__row .plastic-reel__portfolio-wrap .plastic-reel__portfolio {
+    flex: 1;
   }
 
   .studio-chrome__row .plastic-reel__portfolio-chevron {
