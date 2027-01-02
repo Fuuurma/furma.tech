@@ -242,6 +242,31 @@ test("peek scenes hold still when the visitor asks for reduced motion", () => {
   }
 });
 
+test("the Burned scene keeps the burn control usable with reduced motion", () => {
+  const scene = read("src/components/peek/scenes/BurnScene.tsx");
+
+  assert.doesNotMatch(
+    scene,
+    /\{still\s*\?\s*null\s*:\s*\(\s*<button/,
+    "reduced motion must keep the burn control rendered",
+  );
+  assert.match(
+    scene,
+    /if\s*\(still\)\s*\{[^}]*setBurnt\(WORDS\.map/,
+    "reduced motion should burn every word at once",
+  );
+  assert.match(
+    scene,
+    /setTimeout\(\(\)\s*=>\s*setBurnt\(\[\]\),\s*RESET\)/,
+    "reduced motion should reset after the same cycle",
+  );
+  assert.doesNotMatch(
+    scene,
+    /if\s*\(still\)\s*\{[^}]*requestAnimationFrame/,
+    "reduced motion must not start the particle loop",
+  );
+});
+
 test("product screen alts describe the current screens of all nine advertised products", () => {
   const ticTacToe = PRODUCT_SCREENS["tic-tac-toe"];
   assert.equal(ticTacToe.src, "/showcase/tictactoe-screen.jpg");

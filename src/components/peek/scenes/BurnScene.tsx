@@ -12,6 +12,7 @@ const ROWS = [
 ] as const;
 const LIFE = 1500;
 const RETURN = 420;
+const RESET = LIFE + RETURN;
 
 interface Cell {
   sx: number;
@@ -65,6 +66,7 @@ export function BurnScene() {
   const chips = useRef<(HTMLSpanElement | null)[]>([]);
   const fires = useRef(new Map<number, Fire>());
   const frame = useRef(0);
+  const reset = useRef(0);
   const still = useStableReducedMotion();
   const [burnt, setBurnt] = useState<readonly number[]>([]);
 
@@ -96,7 +98,7 @@ export function BurnScene() {
         );
       }
       context.globalAlpha = 1;
-      if (age > LIFE + RETURN) {
+      if (age > RESET) {
         fires.current.delete(index);
         setBurnt((current) => current.filter((item) => item !== index));
       }
@@ -152,9 +154,24 @@ export function BurnScene() {
     [paint, still],
   );
 
-  const burnAll = () => WORDS.forEach((_, index) => burn(index, index * 60));
+  const burnAll = () => {
+    if (burnt.length === WORDS.length) return;
+    if (still) {
+      setBurnt(WORDS.map((_, index) => index));
+      window.clearTimeout(reset.current);
+      reset.current = window.setTimeout(() => setBurnt([]), RESET);
+      return;
+    }
+    WORDS.forEach((_, index) => burn(index, index * 60));
+  };
   useRun([[1500, () => burn(WORDS.length - 1)]], !still);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      window.clearTimeout(reset.current);
+    },
+    [],
+  );
 
   return (
     <div ref={root} className="burn">
@@ -183,11 +200,9 @@ export function BurnScene() {
           </span>
         ))}
       </p>
-      {still ? null : (
-        <button type="button" className="peek-quiet burn__all" onClick={burnAll}>
-          Burn them all
-        </button>
-      )}
+      <button type="button" className="peek-quiet burn__all" onClick={burnAll}>
+        Burn them all
+      </button>
     </div>
   );
 }
