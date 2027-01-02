@@ -2,7 +2,6 @@
 
 import { useState, type PointerEvent } from "react";
 import { motion } from "framer-motion";
-import { useRun } from "@/components/peek/use-run";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 
 const PICTURES = [
@@ -11,20 +10,18 @@ const PICTURES = [
   { id: "adeline", title: "Adeline Ravoux", artist: "Van Gogh" },
 ] as const;
 
+type PictureId = (typeof PICTURES)[number]["id"];
+
 export function PaintScene() {
   const still = useStableReducedMotion();
-  const [layers, setLayers] = useState<readonly string[]>([]);
+  const [layers, setLayers] = useState<readonly PictureId[]>([PICTURES[0].id]);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const current = PICTURES.find((picture) => picture.id === layers.at(-1));
-  const show = (id: string) =>
+  const current =
+    PICTURES.find((picture) => picture.id === layers.at(-1)) ?? PICTURES[0];
+  const show = (id: PictureId) =>
     setLayers((previous) =>
       previous.at(-1) === id ? previous : [...previous.filter((item) => item !== id), id],
     );
-  const stop = useRun([[1100, () => show("fuji")]], !still);
-
-  if (still && layers.length === 0) {
-    setLayers(["fuji"]);
-  }
 
   const lean = (event: PointerEvent<HTMLDivElement>) => {
     if (still || event.pointerType === "touch") return;
@@ -45,15 +42,10 @@ export function PaintScene() {
         <motion.div
           className="paint__code"
           role="img"
-          aria-label={
-            current
-              ? `Working QR code drawn into ${current.title} by ${current.artist}. It opens github.com/Fuuurma.`
-              : "Plain QR code. It opens github.com/Fuuurma."
-          }
+          aria-label={`Working QR code drawn into ${current.title} by ${current.artist}. It opens github.com/Fuuurma.`}
           animate={{ rotateX: tilt.x, rotateY: tilt.y }}
           transition={{ type: "spring", stiffness: 150, damping: 18 }}
         >
-          <img src="/peek/qart-plain.svg" alt="" width={720} height={720} />
           {layers.map((id) => (
             <motion.img
               key={id}
@@ -61,7 +53,11 @@ export function PaintScene() {
               alt=""
               width={720}
               height={720}
-              initial={{ clipPath: "circle(0% at 50% 50%)" }}
+              initial={
+                id === PICTURES[0].id
+                  ? false
+                  : { clipPath: "circle(0% at 50% 50%)" }
+              }
               animate={{ clipPath: "circle(75% at 50% 50%)" }}
               transition={{ duration: still ? 0 : 1.1, ease: [0.65, 0, 0.35, 1] }}
             />
@@ -73,12 +69,9 @@ export function PaintScene() {
           <button
             key={picture.id}
             type="button"
-            aria-pressed={current?.id === picture.id}
+            aria-pressed={current.id === picture.id}
             aria-label={`${picture.title}, ${picture.artist}`}
-            onClick={() => {
-              stop();
-              show(picture.id);
-            }}
+            onClick={() => show(picture.id)}
           >
             <img src={`/peek/thumb-${picture.id}.webp`} alt="" width={96} height={96} />
           </button>

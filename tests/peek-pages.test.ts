@@ -1,6 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import jsQR from "jsqr";
+import sharp from "sharp";
+import {
+  JsxEmit,
+  ModuleKind,
+  ScriptTarget,
+  transpileModule,
+} from "typescript";
 import { BOARDS } from "../src/components/peek/benxer-boards.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
@@ -26,6 +37,33 @@ const pages = HOME_PROJECTS.map((project) => ({
 
 const prop = (source: string, name: string) =>
   source.match(new RegExp(`\\n\\s+${name}="([^"]*)"`))?.[1] ?? "";
+
+async function renderPaintScene(): Promise<string> {
+  const source = read("src/components/peek/scenes/PaintScene.tsx");
+  const compiled = transpileModule(source, {
+    compilerOptions: {
+      jsx: JsxEmit.ReactJSX,
+      module: ModuleKind.ES2022,
+      target: ScriptTarget.ES2022,
+    },
+    fileName: "PaintScene.tsx",
+  }).outputText.replace(
+    'from "@/lib/use-reduced-motion"',
+    'from "../src/lib/use-reduced-motion.ts"',
+  );
+  const path = fileURLToPath(
+    new URL(`./.paint-scene-${process.pid}.mjs`, import.meta.url),
+  );
+  writeFileSync(path, compiled);
+  try {
+    const { PaintScene } = (await import(pathToFileURL(path).href)) as {
+      PaintScene: () => ReactNode;
+    };
+    return renderToStaticMarkup(createElement(PaintScene));
+  } finally {
+    rmSync(path, { force: true });
+  }
+}
 
 test("every advertised product has its own peek, palette and scene", () => {
   const scenes = new Set<string>();
@@ -98,6 +136,48 @@ test("every image a scene names exists", () => {
   for (const [, id] of (list ?? "").matchAll(/"([^"]+)"/g)) {
     assert.ok(existsSync(`public/peek/${id}-screen.webp`), id);
   }
+});
+
+test("QArt's painted codes scan at their scene and phone sizes", async () => {
+  for (const name of ["fuji", "shower", "adeline"]) {
+    const bytes = readFileSync(
+      new URL(`../public/peek/qart-${name}.webp`, import.meta.url),
+    );
+    const metadata = await sharp(bytes).metadata();
+    assert.equal(metadata.width, 720, `${name} width`);
+    assert.equal(metadata.height, 720, `${name} height`);
+    for (const size of [720, 240]) {
+      const { data, info } = await sharp(bytes)
+        .resize(size, size)
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      const decoded = jsQR(new Uint8ClampedArray(data), info.width, info.height);
+      assert.equal(
+        decoded?.data,
+        "https://github.com/Fuuurma",
+        `${name} does not scan at ${size}px`,
+      );
+    }
+  }
+});
+
+test("the QArt scene opens on a credited painted working code", async () => {
+  const markup = await renderPaintScene();
+  assert.match(
+    markup,
+    /aria-label="Working QR code drawn into South Wind, Clear Sky by Hokusai\. It opens github\.com\/Fuuurma\."/,
+  );
+  for (const label of [
+    "South Wind, Clear Sky, Hokusai",
+    "Sudden Shower over Shin-Ōhashi Bridge, Hiroshige",
+    "Adeline Ravoux, Van Gogh",
+  ]) {
+    assert.ok(markup.includes(`aria-label="${label}"`), `${label} choice`);
+  }
+  assert.match(markup, /src="\/peek\/qart-fuji\.webp"/);
+  assert.match(markup, /clip-path:circle\(75% at 50% 50%\)/);
+  assert.doesNotMatch(markup, /qart-plain/);
 });
 
 test("two different fonts never share a generated family name", () => {
