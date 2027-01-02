@@ -120,7 +120,12 @@ const KNOWN_ACTIONS = new Set(["projects", "contact"]);
 const KNOWN_PIECES = new Set(
   BLOXS_PROVENANCE_SAMPLES.map((record) => record.piece),
 );
-const KNOWN_CARDS = new Set(GAMBIT_CARDS.map((card) => card.id));
+const KNOWN_CARDS = new Set([
+  ...GAMBIT_CARDS.map((card) => card.id),
+  "one",
+  "two",
+  "flip",
+]);
 const KNOWN_OUTCOMES = new Set(["x-win", "o-win", "draw"]);
 const KNOWN_PRINT_WIDTHS = new Set<number>(QART_PRINT_WIDTHS_MM);
 const KNOWN_TREATMENTS = new Set(["plain"]);

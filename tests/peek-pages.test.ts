@@ -14,6 +14,7 @@ import {
   transpileModule,
 } from "typescript";
 import { BOARDS } from "../src/components/peek/benxer-boards.ts";
+import { parseAnalyticsEventBody } from "../src/lib/analytics-events.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
 import {
@@ -408,6 +409,23 @@ test("peek game scenes count a visitor's finished game and played card once", ()
     click,
     /trackEvent\("gambit_own_position_move", \{ card: card\.id \}\)/,
   );
+});
+
+test("peek gambit card ids are accepted by the analytics event domain", () => {
+  const gambit = read("src/components/peek/scenes/GambitScene.tsx");
+  const cardIds = [...gambit.matchAll(/id: "([^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  assert.ok(cardIds.length > 0, "the peek scene declares card ids");
+  for (const card of cardIds) {
+    assert.deepEqual(
+      parseAnalyticsEventBody(
+        JSON.stringify({ name: "gambit_own_position_move", data: { card } }),
+      ),
+      { ok: true, event: { name: "gambit_own_position_move", data: { card } } },
+      `peek card ${card} must be accepted by /api/events`,
+    );
+  }
 });
 
 test("product screen alts describe the current screens of all nine advertised products", () => {
