@@ -175,6 +175,13 @@ test("the QArt scene opens on a credited painted working code", async () => {
   ]) {
     assert.ok(markup.includes(`aria-label="${label}"`), `${label} choice`);
   }
+  assert.equal(markup.match(/aria-pressed="true"/g)?.length, 1);
+  assert.equal(markup.match(/aria-pressed="false"/g)?.length, 2);
+  assert.match(
+    markup,
+    /aria-pressed="true"[^>]*aria-label="South Wind, Clear Sky, Hokusai"/,
+    "the open painting is the pressed choice",
+  );
   assert.match(markup, /src="\/peek\/qart-fuji\.webp"/);
   assert.match(markup, /clip-path:circle\(75% at 50% 50%\)/);
   assert.doesNotMatch(markup, /qart-plain/);
