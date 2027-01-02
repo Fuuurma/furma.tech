@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRun } from "@/components/peek/use-run";
+import { trackEvent } from "@/lib/track-event";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 import {
   createVanishingGame,
@@ -38,6 +39,8 @@ export function VanishScene() {
   const still = useStableReducedMotion();
   const [state, setState] = useState(createVanishingGame);
   const [opening, setOpening] = useState(true);
+  const finishedRef = useRef(false);
+  const visitorRef = useRef(false);
   const stop = useRun(
     OPENING.map((square, index) => [
       700 + index * 480 + (index === OPENING.length - 1 ? 500 : 0),
@@ -64,11 +67,23 @@ export function VanishScene() {
     return () => window.clearTimeout(id);
   }, [opening, state, still]);
 
+  useEffect(() => {
+    if (state.outcome === null || finishedRef.current || !visitorRef.current) {
+      return;
+    }
+    finishedRef.current = true;
+    trackEvent("vanishing_game_finish", {
+      product: "tic-tac-toe",
+      outcome: state.outcome,
+    });
+  }, [state.outcome]);
+
   const over = state.outcome !== null;
   const queue = state.turn === "X" ? state.xOrder : state.oOrder;
   const leaving = !over && queue.length === 3 ? queue[0] : null;
 
   const play = (square: number) => {
+    visitorRef.current = true;
     if (opening) {
       stop();
       setOpening(false);
@@ -124,7 +139,11 @@ export function VanishScene() {
           <button
             type="button"
             className="peek-quiet"
-            onClick={() => setState(createVanishingGame())}
+            onClick={() => {
+              finishedRef.current = false;
+              visitorRef.current = false;
+              setState(createVanishingGame());
+            }}
           >
             Again
           </button>
