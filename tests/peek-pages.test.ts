@@ -190,14 +190,8 @@ test("mobile studio chrome keeps contact on one row", () => {
     /\.studio-chrome__row:has\(> \.studio-chrome__slot--default\)\s*\{[^}]*min-height:\s*var\(--plastic-nav-h/,
   );
 
-  const compact = css.match(
-    /@media \(max-width: (\d+)px\)\s*\{(?:(?!@media)[\s\S])*?plastic-reel__portfolio > span:first-child[\s\S]*?display:\s*none/,
-  );
-  assert.ok(compact, "phone compaction keeps only the menu arrow");
-  assert.ok(
-    Number(compact[1]) >= 488,
-    "compaction covers the 488px the uncompacted row needs",
-  );
+  assert.match(chrome, /<PortfolioNavDropdown \/>/);
+  assert.doesNotMatch(chrome, /Explore|Index/, "one page needs no mode switch");
 });
 
 test("mobile peek stage fits the mobile chrome and oversized scenes shrink", () => {

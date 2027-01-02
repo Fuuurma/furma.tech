@@ -132,7 +132,7 @@ test("GET /llms.txt returns plain text with cache headers", async () => {
 
 test("GET /llms.txt emits NEXT_PUBLIC_SITE_ORIGIN and never a furma.tech origin", async () => {
   const body = await getLlmsTxtWithOrigin("https://origin.example.com");
-  assert.ok(body.includes("https://origin.example.com/portfolio"), body);
+  assert.ok(body.includes("https://origin.example.com/#projects"), body);
   assert.ok(body.includes("https://origin.example.com/#contact"), body);
   assert.ok(body.includes(`- Contact email: ${CONTACT_EMAIL}`), body);
   assert.ok(
@@ -147,7 +147,7 @@ test("GET /llms.txt emits NEXT_PUBLIC_SITE_ORIGIN and never a furma.tech origin"
 
 test("GET /llms.txt emits relative doors and never a furma.tech origin when no origin is configured", async () => {
   const body = await getLlmsTxtWithOrigin(undefined);
-  assert.ok(body.includes("\n- /portfolio\n"), body);
+  assert.ok(body.includes("\n- /#projects\n"), body);
   assert.ok(body.includes("\n- /#contact\n"), body);
   assert.ok(body.includes(`- Contact email: ${CONTACT_EMAIL}`), body);
   assert.ok(

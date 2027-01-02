@@ -109,7 +109,9 @@ test("a hand lights windows, links stars and moves clouds only near itself", () 
 
 test("the picture is dots, honours reduced motion, and holds the tour while something is dragged", () => {
   const scene = readFileSync(new URL("../src/components/studio/ShoreScene.tsx", import.meta.url), "utf8");
-  assert.match(scene, /measureDotRadii\(size, LEVELS, INK_CEILING \* DEPTH\)/);
+  const sheet = readFileSync(new URL("../src/lib/dot-sheet.ts", import.meta.url), "utf8");
+  assert.match(scene, /new DotSheet\(/);
+  assert.match(sheet, /measureDotRadii\(size, LEVELS, INK_CEILING \* DEPTH\)/);
   assert.doesNotMatch(scene, /fillText/);
   assert.match(scene, /if \(still\) paint\(\);/);
   assert.match(scene, /if \(interactive && !still\)/);

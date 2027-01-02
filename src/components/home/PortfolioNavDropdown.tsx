@@ -161,6 +161,8 @@ export function PortfolioNavDropdown() {
     };
   }, [open]);
 
+  const IndexLink = pathname === "/" ? "a" : Link;
+
   const panel = (
     <div
       id="portfolio-nav-panel"
@@ -176,16 +178,16 @@ export function PortfolioNavDropdown() {
       onKeyDown={handlePanelKeyDown}
     >
       <header className="studio-portfolio-panel__head">
-        <span className="studio-portfolio-panel__title">Portfolio</span>
-        <Link
-          href="/portfolio"
+        <span className="studio-portfolio-panel__title">Projects</span>
+        <IndexLink
+          href="/#projects"
           role="menuitem"
           className="studio-portfolio-panel__list-link motion-link"
           onClick={closeMenu}
         >
-          <span>View full index</span>
+          <span>See them all</span>
           <span aria-hidden>→</span>
-        </Link>
+        </IndexLink>
       </header>
 
       <div className="studio-portfolio-panel__grid">
@@ -231,14 +233,14 @@ export function PortfolioNavDropdown() {
         if (!isInsidePortfolioMenu(next)) scheduleClose();
       }}
     >
-      <Link
+      <IndexLink
         ref={triggerRef}
-        href="/portfolio"
+        href="/#projects"
         className={cn(
           "plastic-reel__portfolio",
           open && "plastic-reel__portfolio--open",
         )}
-        aria-label="Portfolio"
+        aria-label="Projects"
         aria-expanded={open}
         aria-controls="portfolio-nav-panel"
         aria-haspopup="menu"
@@ -261,11 +263,11 @@ export function PortfolioNavDropdown() {
           }
         }}
       >
-        <span>Portfolio</span>
+        <span>Projects</span>
         <span className="plastic-reel__portfolio-chevron" aria-hidden>
           {open ? "↑" : "↓"}
         </span>
-      </Link>
+      </IndexLink>
 
       {isClient && createPortal(panel, document.body)}
     </div>

@@ -118,7 +118,7 @@ test("suggestions only reference live catalogue routes", async () => {
   const { suggestRoutesForPath } = await loadSuggestions();
   const allowedHrefs = new Set([
     ...HOME_PROJECTS.map((project) => project.href),
-    "/portfolio",
+    "/#projects",
     "/privacy",
     "/#contact",
   ]);
@@ -158,6 +158,6 @@ test("src/app/not-found.tsx mounts NotFoundRecovery", () => {
   assert.ok(source.includes("plastic-headline"), "not-found.tsx must preserve the headline");
   assert.ok(source.includes("plastic-cta"), "not-found.tsx must preserve the primary CTA");
   assert.ok(source.includes("Back to home"));
-  assert.ok(source.includes("Browse portfolio"));
+  assert.ok(source.includes("See the projects"));
   assert.ok(source.includes("Contact"));
 });

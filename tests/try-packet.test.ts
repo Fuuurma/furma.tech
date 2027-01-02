@@ -121,15 +121,3 @@ test("the catalogue keeps its surviving entries and payload keys", () => {
     [],
   );
 });
-
-test("PortfolioListView does not import or render TryPacket", () => {
-  const view = readFileSync(
-    srcFile("components", "portfolio", "PortfolioListView.tsx"),
-    "utf8",
-  );
-  assert.doesNotMatch(
-    view,
-    /import \{ TryPacket \} from "@\/components\/portfolio\/TryPacket";/,
-  );
-  assert.doesNotMatch(view, /<TryPacket\b/);
-});

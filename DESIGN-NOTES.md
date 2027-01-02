@@ -182,6 +182,15 @@ When a decision changes, edit its section; do not append a new one.
 - **Gulls land on the headline** at either time of day and leave when the hand comes near.
 - **The sun and the bell are also keyboard buttons**, visible on focus.
 
+## The opening
+
+- **The name is the picture.** Before, a wave in two corners left the name on a blank
+  patch, and it was the only screen with nothing to touch.
+- **Solid letters on a dotted sea.** Dotted letters were lost in the swell.
+- **No horizon.** A skyline left an empty band above it and repeated the footer.
+- **The sea starts at a calm moment** (`CALM` in `src/lib/swell.ts`). Reduced motion and
+  the share card show that frame, and at a steep one the letters touch.
+
 ## The share card
 
 `public/og.png` is a picture of the real hero, 1200×630 and under 600,000 bytes.
@@ -190,8 +199,7 @@ To make it again when the hero changes:
 1. `pnpm build && pnpm start`.
 2. In headless Chromium open http://127.0.0.1:3080 at 1200×630, scale 1, with
    reduced motion on and `furma-theme=dark` in localStorage.
-3. Hide `.plastic-entry-theme` and `.plastic-entry-foot`. Wait a second, then
-   change the viewport by one pixel and back so the wave repaints.
+3. Hide every `.plastic-entry-theme` and `.plastic-entry-foot` with `display: none`.
 4. Save the screenshot and pin its sha256 in `tests/share-image.test.ts`.
 
 The `/og` route makes the cards for single titles.

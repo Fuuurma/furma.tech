@@ -32,7 +32,6 @@ const HOUSE_FILES = [
   "src/components/home/PlasticHome.tsx",
   "src/components/home/PlasticProjectSlide.tsx",
   "src/components/home/PortfolioNavDropdown.tsx",
-  "src/components/portfolio/PortfolioListItem.tsx",
   "src/components/studio/StudioSiteFooter.tsx",
   "src/components/ui/ProjectLayout.tsx",
   "src/components/ui/project/ProjectLayoutFooter.tsx",
@@ -115,26 +114,6 @@ test("no house file carries a hue", () => {
     failures,
     [],
     "a house file carries a hue:\n  " + failures.join("\n  "),
-  );
-});
-
-test("the status tag is one treatment, and it is neutral", () => {
-  const css = readFileSync(join(ROOT, "src/app/globals.css"), "utf8");
-  assert.ok(
-    /\.portfolio-list-page__status\s*\{/.test(css),
-    "the status tag must have a rule of its own",
-  );
-  // No per-state modifier survives: the state is in the word.
-  for (const tone of ["dev", "roadmap", "paused"]) {
-    assert.ok(
-      !css.includes(`portfolio-list-page__status--${tone}`),
-      `the status tag must not carry a per-state tone: --${tone}`,
-    );
-  }
-  const item = readFileSync(join(ROOT, "src/components/portfolio/PortfolioListItem.tsx"), "utf8");
-  assert.ok(
-    !item.includes("statusTone"),
-    "the status tone helper is gone with the per-state colours",
   );
 });
 

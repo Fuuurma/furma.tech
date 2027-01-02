@@ -11,7 +11,7 @@ export type PortfolioExampleId =
   | "linkup"
   | "putarenfe";
 
-export const PORTFOLIO_EXAMPLES_INDEX_HREF = "/portfolio#examples";
+export const PORTFOLIO_EXAMPLES_INDEX_HREF = "/#projects";
 
 const EXAMPLE_ACTIONS: Record<PortfolioExampleId, string> = {
   "tic-tac-toe": "make the fourth move",
@@ -69,7 +69,7 @@ function buildExamples(): readonly PortfolioExample[] {
           projectName: null,
           action: null,
           href: PORTFOLIO_EXAMPLES_INDEX_HREF,
-          label: "Back to the examples index",
+          label: "Back to the projects",
         };
     return {
       projectId: project.id,

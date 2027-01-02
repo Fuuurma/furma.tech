@@ -16,12 +16,12 @@ export function StudioSiteFooter() {
           </div>
           <div className="md:col-span-4 md:col-start-6">
             <div className="flex items-baseline justify-between gap-4 mb-4">
-              <p className="plastic-label">Portfolio</p>
+              <p className="plastic-label">Projects</p>
               <Link
-                href="/portfolio"
+                href="/#projects"
                 className="plastic-label text-foreground/60 hover:text-foreground transition-colors"
               >
-                Index →
+                See them →
               </Link>
             </div>
             <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5 list-none p-0 m-0">

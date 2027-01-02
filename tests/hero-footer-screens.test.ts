@@ -5,12 +5,8 @@
  *
  * This file locks the decisions the owner's brief put in place:
  *
- * - The hero carries **no scroll cue** — no label, no rule. The wave itself
- *   says that the page continues: after five seconds of an idle reader a
- *   swell crosses the panel from the top right to the bottom left.
- * - The wave is held to **two opposite corners** and the bottom-left lobe
- *   prints the same wave as the top-right lobe, mirrored. One plate, printed
- *   twice.
+ * - The hero carries **no scroll cue** and no premise copy: the name afloat is
+ *   the whole opening. See tests/swell.test.ts.
  * - The footer is a landscape the reader can touch. See tests/shore.test.ts.
  *
  * Run: `node --test "tests/*.test.ts"`
@@ -30,7 +26,6 @@ const css = read("../src/app/globals.css");
 /* The footer is the site's, not the home's: it lives in one component and
    closes every page that ends in water. */
 const footer = read("../src/components/studio/StudioWaterFooter.tsx");
-const portfolio = read("../src/components/portfolio/PortfolioListView.tsx");
 const slide = read("../src/components/home/PrintedPicture.tsx");
 
 test("the hero carries no scroll cue", () => {
@@ -88,14 +83,6 @@ test("the swell waits for an idle reader and honours reduced motion", () => {
     /if \(!idleCue \|\| reduceMotion\) return -1;/.test(wave),
     "the swell must not run when the reader asked for less motion",
   );
-  assert.ok(
-    /idleCueDelay=\{5000\}/.test(home),
-    "the hero must ask for the swell after five idle seconds",
-  );
-  assert.ok(
-    /idleCue\b/.test(home),
-    "the hero must ask for the swell",
-  );
 });
 
 test("the footer is one live picture behind its words, on the page's own paper", () => {
@@ -109,28 +96,13 @@ test("the footer is one live picture behind its words, on the page's own paper",
   assert.ok(!existsSync(fileURLToPath(new URL("../src/components/liquid-ascii-tw.tsx", import.meta.url))));
 });
 
-test("the portfolio page closes in the site's footer", () => {
-  assert.ok(
-    /<StudioWaterFooter/.test(portfolio),
-    "the portfolio page must carry the site's footer",
-  );
+test("the home closes in the site's footer", () => {
   // One footer for the whole site: the home's closing panel is the same
   // component, not a second copy of the plate.
   assert.ok(
     /<StudioWaterFooter[\s\S]{0,120}variant="panel"/.test(home),
     "the home must close with the same footer, as a panel",
   );
-});
-
-test("the portfolio outro says hello rather than pitching a build", () => {
-  assert.ok(
-    !portfolio.includes("Let's build together"),
-    "the outro must not invite building work",
-  );
-  const outro = portfolio.slice(portfolio.indexOf("portfolio-outro-title"));
-  assert.match(outro, /Say hello\./);
-  assert.match(outro, /href="\/#contact"/);
-  assert.match(outro, /Back to home/);
 });
 
 test("the active home cover loads eagerly and inactive covers stay lazy", () => {

@@ -39,7 +39,6 @@ interface ExamplesLib {
 }
 
 interface ExamplesComponents {
-  PortfolioExamplesNav: () => React.ReactNode;
   PortfolioExampleContinuation: (props: {
     exampleId: string;
   }) => React.ReactNode;
@@ -247,11 +246,11 @@ test("following each next destination walks the sequence to the index without du
       assert.match(current.next.label, new RegExp(next.action));
       current = next;
     } else {
-      assert.equal(current.next.href, "/portfolio#examples");
+      assert.equal(current.next.href, "/#projects");
       assert.equal(current.next.href, lib.PORTFOLIO_EXAMPLES_INDEX_HREF);
       assert.equal(current.next.projectId, null);
       assert.match(current.next.label, /back/i);
-      assert.match(current.next.label, /examples/i);
+      assert.match(current.next.label, /projects/i);
       assert.ok(
         !lib.PORTFOLIO_EXAMPLES.some(
           (example) => example.href === current?.next.href,
@@ -260,159 +259,6 @@ test("following each next destination walks the sequence to the index without du
     }
   }
   assert.deepEqual([...visited], lib.PORTFOLIO_EXAMPLES.map((e) => e.href));
-});
-
-interface CssRule {
-  readonly media: string | null;
-  readonly selector: string;
-  readonly body: string;
-}
-
-function cssRules(css: string, media: string | null = null): CssRule[] {
-  const rules: CssRule[] = [];
-  let i = 0;
-  while (i < css.length) {
-    const open = css.indexOf("{", i);
-    if (open === -1) break;
-    const selector = css.slice(i, open).trim();
-    let depth = 1;
-    let j = open + 1;
-    while (j < css.length && depth > 0) {
-      if (css[j] === "{") depth += 1;
-      else if (css[j] === "}") depth -= 1;
-      j += 1;
-    }
-    const body = css.slice(open + 1, j - 1);
-    if (body.includes("{")) rules.push(...cssRules(body, selector));
-    else rules.push({ media, selector, body });
-    i = j;
-  }
-  return rules;
-}
-
-const CSS_RULES = cssRules(
-  read("../src/app/globals.css").replace(/\/\*[\s\S]*?\*\//g, ""),
-);
-
-function rem(value: string): number {
-  const match = value.trim().match(/^(\d+(?:\.\d+)?)rem$/);
-  assert.ok(match, `${value} must be a rem length`);
-  return Number(match[1]);
-}
-
-function rowMainBody(media: (value: string | null) => boolean): string {
-  const rule = CSS_RULES.find(
-    (candidate) =>
-      candidate.selector === ".portfolio-list-page__row-main" &&
-      media(candidate.media) &&
-      /grid-template-columns\s*:/.test(candidate.body),
-  );
-  assert.ok(rule, "the work list row grid must be declared");
-  return rule.body;
-}
-
-function firstTrack(body: string): number {
-  const declaration = body.match(/grid-template-columns\s*:\s*([^;]+)/);
-  assert.ok(declaration);
-  return rem(declaration[1].trim().split(/\s+/)[0] ?? "");
-}
-
-function columnGap(body: string): number {
-  const gap = body.match(/(?:^|;)\s*gap\s*:\s*([^;]+)/);
-  if (gap) {
-    const parts = (gap[1] ?? "").trim().split(/\s+/);
-    return rem(parts.length > 1 ? (parts[1] ?? "") : (parts[0] ?? ""));
-  }
-  const column = body.match(/column-gap\s*:\s*([^;]+)/);
-  assert.ok(column, "the work list row must declare its column gap");
-  return rem(column[1] ?? "");
-}
-
-const WORK_LIST_NAME_INSET = {
-  phone:
-    firstTrack(rowMainBody((media) => media === "@media (max-width: 767px)")) +
-    columnGap(rowMainBody((media) => media === null)),
-  desktop: (() => {
-    const desktop = rowMainBody(
-      (media) => media === "@media (min-width: 768px)",
-    );
-    return firstTrack(desktop) + columnGap(desktop);
-  })(),
-};
-
-function bracketTrack(token: string): string {
-  return token
-    .slice(token.indexOf("[") + 1, token.lastIndexOf("]"))
-    .split("_")[0] ?? "";
-}
-
-test("the action verbs sit on the work list's name inset at both widths", async () => {
-  const { components } = await modules();
-  const markup = renderToStaticMarkup(
-    createElement(components.PortfolioExamplesNav),
-  );
-  const anchors = [
-    ...markup.matchAll(/<a\b[^>]*class="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
-  ].filter((anchor) => (anchor[1] ?? "").includes("grid-cols-["));
-  assert.equal(anchors.length, 9);
-  for (const anchor of anchors) {
-    const tokens = (anchor[1] ?? "").split(/\s+/);
-    const phone = tokens.find((token) => token.startsWith("grid-cols-["));
-    const desktop = tokens.find((token) => token.startsWith("md:grid-cols-["));
-    assert.ok(phone, "each example needs a phone grid");
-    assert.ok(desktop, "each example needs a desktop grid");
-    assert.equal(bracketTrack(phone), `${WORK_LIST_NAME_INSET.phone}rem`);
-    assert.equal(bracketTrack(desktop), `${WORK_LIST_NAME_INSET.desktop}rem`);
-    const spans = [...(anchor[2] ?? "").matchAll(/<span\b([^>]*)>/g)].map(
-      (span) => span[1] ?? "",
-    );
-    assert.equal(spans.length, 3);
-    assert.match(spans[0] ?? "", /col-start-1/);
-    assert.match(spans[1] ?? "", /col-start-2/);
-  }
-});
-
-test("the rendered index navigation names and links the nine examples in order", async () => {
-  const { components } = await modules();
-  const markup = renderToStaticMarkup(
-    createElement(components.PortfolioExamplesNav),
-  );
-  assert.match(markup, /<nav[^>]*id="examples"/);
-  assert.match(markup, /aria-labelledby="portfolio-examples-title"/);
-  assert.match(
-    markup,
-    /id="portfolio-examples-title"[^>]*>Try an example</,
-  );
-  assert.match(markup, /Local examples, not live products\./);
-  assert.equal(markup.match(/<a\b/g)?.length, 9);
-  assert.equal(markup.match(/<button\b/g), null);
-  assert.doesNotMatch(markup, /Copy link/);
-  assert.doesNotMatch(markup, /Copy brief/);
-  assert.doesNotMatch(markup, /Add to my letter/);
-  assert.doesNotMatch(markup, /<a\b[^>]*<a\b/);
-  const anchors = [
-    ...markup.matchAll(
-      /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
-    ),
-  ];
-  assert.equal(anchors.length, 9);
-  for (const [index, expected] of ORDER.entries()) {
-    const anchor = anchors[index];
-    assert.ok(anchor);
-    assert.equal(anchor[1], expected.href);
-    const text = anchor[2]
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    assert.ok(
-      text.includes(expected.name),
-      `link name must include ${expected.name}, got: ${text}`,
-    );
-    assert.ok(
-      text.includes(expected.action),
-      `link name must include ${expected.action}, got: ${text}`,
-    );
-  }
 });
 
 test("each rendered continuation points to the next example or back to the index", async () => {
@@ -495,13 +341,13 @@ test("each rendered continuation points to the next example or back to the index
   assert.equal(returnAnchors.length, 1);
   const returnAnchor = returnAnchors[0];
   assert.ok(returnAnchor);
-  assert.equal(returnAnchor[1], "/portfolio#examples");
+  assert.equal(returnAnchor[1], "/#projects");
   const returnText = returnAnchor[2]
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   assert.match(returnText, /back/i);
-  assert.match(returnText, /examples/i);
+  assert.match(returnText, /projects/i);
 
   const nonExamples = [
     ...HOME_PROJECTS.filter(
@@ -516,39 +362,4 @@ test("each rendered continuation points to the next example or back to the index
     );
     assert.equal(markup, "", `${projectId} must not render a continuation`);
   }
-});
-
-test("the portfolio index places the example navigation inside the list after the rows", () => {
-  const view = read("../src/components/portfolio/PortfolioListView.tsx");
-  assert.match(
-    view,
-    /import \{ PortfolioExamplesNav \} from "@\/components\/portfolio\/PortfolioExamples";/,
-  );
-  assert.equal(view.match(/<PortfolioExamplesNav \/>/g)?.length, 1);
-  assert.doesNotMatch(view, /PortfolioExampleContinuation/);
-  assert.doesNotMatch(
-    view,
-    /VanishingTurn|GambitTurn|BurnedPrivacyCheck|BenxerWeigh|TriailAnswerSheet|QArtScanCheck|BloxsProvenance|LinkUpConsentGate|RenfeMeasurement/,
-  );
-  assert.match(view, /HOME_PROJECTS\.map/);
-  const sectionStart = view.indexOf(
-    '<section className="portfolio-list-page__list"',
-  );
-  assert.ok(sectionStart >= 0, "the list section must exist");
-  const sectionEnd = view.indexOf("</section>", sectionStart);
-  assert.ok(sectionEnd > sectionStart);
-  const listSection = view.slice(sectionStart, sectionEnd);
-  const navIndex = listSection.indexOf("<PortfolioExamplesNav />");
-  const ulIndex = listSection.indexOf('<ul ref={itemsRef}');
-  assert.ok(navIndex >= 0, "the nav must sit inside the list section");
-  assert.ok(ulIndex >= 0, "the list must render its rows");
-  assert.ok(
-    navIndex > listSection.indexOf("</ul>", ulIndex),
-    "the project rows come before the example navigation",
-  );
-  assert.doesNotMatch(
-    listSection.slice(ulIndex, listSection.indexOf("</ul>", ulIndex)),
-    /PortfolioExamplesNav/,
-    "the nav must not live inside the rows list",
-  );
 });

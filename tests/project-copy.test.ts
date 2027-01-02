@@ -119,10 +119,6 @@ const projectSlide = readFileSync(
   new URL("../src/components/home/PlasticProjectSlide.tsx", import.meta.url),
   "utf8",
 );
-const listItem = readFileSync(
-  new URL("../src/components/portfolio/PortfolioListItem.tsx", import.meta.url),
-  "utf8",
-);
 test("every advertised product shows a real screen, and nothing else does", () => {
   assert.deepEqual(
     Object.keys(PRODUCT_SCREENS).sort(),
@@ -160,15 +156,6 @@ test("Home tour slide shows only real screens", () => {
   assert.match(projectSlide, /getProductScreen\(project\.id\)/);
   assert.match(projectSlide, /Product screen/);
   assert.doesNotMatch(projectSlide, /Concept|Product preview|getShowcaseFilm/);
-});
-
-test("Portfolio list preview labels the artwork as a concept visual", () => {
-  assert.match(listItem, /Concept visual/);
-});
-
-test("Portfolio list preview resolves a real screen before concept art", () => {
-  assert.match(listItem, /getProductScreen\(projectId\)/);
-  assert.match(listItem, /Product screen/);
 });
 
 const putarenfeDetail = readFileSync(

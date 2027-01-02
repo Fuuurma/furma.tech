@@ -15,7 +15,7 @@ const read = (path: string) => readFileSync(root(path), "utf8");
 const NOTICE_PATH = "src/components/ui/project/ProjectArchiveNotice.tsx";
 const ARCHIVE_NOTICE_SENTENCE =
   "This page is kept for existing links; the project is not in the current studio catalogue.";
-const DOOR_LABEL = "Try an example from current work";
+const DOOR_LABEL = "See the current projects";
 
 async function portfolioExamplesIndexHref(): Promise<string> {
   const name = `.archive-rescue-door-${process.pid}.mjs`;
@@ -104,18 +104,9 @@ test("the archive notice keeps its sentence and gains one door to current work",
   );
 });
 
-test("the door href resolves to the examples index anchor", async () => {
-  assert.equal(await portfolioExamplesIndexHref(), "/portfolio#examples");
-  assert.match(
-    read("src/components/portfolio/PortfolioExamples.tsx"),
-    /id="examples"/,
-    'PortfolioExamplesNav must keep id="examples"',
-  );
-  assert.match(
-    read("src/components/portfolio/PortfolioListView.tsx"),
-    /<PortfolioExamplesNav/,
-    "PortfolioListView must render PortfolioExamplesNav",
-  );
+test("the door href opens the projects in the tour", async () => {
+  assert.equal(await portfolioExamplesIndexHref(), "/#projects");
+  assert.match(read("src/components/home/PlasticHome.tsx"), /PROJECTS_HASH = "#projects"/);
 });
 
 test("every archived page still renders the archive notice", () => {

@@ -28,7 +28,6 @@ const read = (path: string) =>
 const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
 
 const libSource = read("src/lib/try-shortlist.ts");
-const viewSource = read("src/components/portfolio/PortfolioListView.tsx");
 
 const ADVERTISED = HOME_PROJECTS.map((project) => project.id);
 const ARCHIVED = ARCHIVED_PROJECTS.map((project) => project.id);
@@ -228,14 +227,6 @@ test("the storage key and change event are the shared contract", () => {
     libSource,
     /export const TRY_SHORTLIST_CHANGE_EVENT = "furma:portfolio-shortlist-change"/,
   );
-});
-
-test("PortfolioListView does not import or render TryShortlistLink", () => {
-  assert.doesNotMatch(
-    viewSource,
-    /import \{ TryShortlistLink \} from "@\/components\/portfolio\/TryShortlistLink";/,
-  );
-  assert.doesNotMatch(viewSource, /<TryShortlistLink\b/);
 });
 
 test("the TryPacket picker and TryShortlistLink door are deleted", () => {

@@ -134,7 +134,7 @@ test("the menu keeps the catalogue links, both columns and the direct index rout
   assert.match(source, /secondColumn\.map\(/, "the second column must render");
   assert.match(
     source,
-    /href="\/portfolio"/,
+    /href="\/#projects"/,
     "the trigger must keep the direct route to the index",
   );
 });

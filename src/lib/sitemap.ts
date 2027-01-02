@@ -21,11 +21,6 @@ export function buildSitemap(
       priority: 1,
     },
     {
-      url: `${baseUrl}/portfolio`,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
       url: `${baseUrl}/privacy`,
       changeFrequency: "yearly",
       priority: 0.3,

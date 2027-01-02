@@ -38,7 +38,8 @@ reads well on a phone, and everything works without motion.
 
 ## 5. Simplify before add
 
-- `/portfolio` may be removed, leaving only the landing. Do not extend it.
+- There is no `/portfolio` list. The landing and one page per project are the site;
+  `/portfolio` redirects to `/#projects`. Do not bring a second list back.
 - The nine products are the content. A new widget must make a stranger more likely
   to open a product or to write; otherwise leave it out.
 - No link that does not open, no invented number, no advertised paused work.

@@ -82,7 +82,6 @@ for (const project of HOME_PROJECTS) {
 
 const REQUIRED_ROUTES = [
   { path: "/", heading: "furma.tech" },
-  { path: "/portfolio", heading: "products" },
   ...HOME_PROJECTS.map((p) => ({
     path: p.href,
     heading: CATALOGUE_HEADINGS[p.href],

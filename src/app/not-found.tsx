@@ -17,7 +17,7 @@ export default function NotFound() {
             </h1>
             <p className="plastic-paragraph text-foreground/65 max-w-lg mb-10">
               The route may have moved, or the link is outdated. Head back to
-              the studio or browse the portfolio.
+              the studio or see the projects.
             </p>
             <div className="flex flex-wrap items-center gap-6">
               <Link href="/" className="plastic-cta motion-link">
@@ -25,10 +25,10 @@ export default function NotFound() {
                 <ArrowRight className="w-3 h-3" aria-hidden />
               </Link>
               <Link
-                href="/portfolio"
+                href="/#projects"
                 className="plastic-label motion-link-subtle hover:text-foreground"
               >
-                Browse portfolio
+                See the projects
               </Link>
               <Link
                 href="/#contact"

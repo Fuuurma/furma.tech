@@ -110,7 +110,6 @@ function sitemapXml(locations: readonly string[]): string {
 const EMPTY_SITEMAP_XML = sitemapXml([]);
 const CONFIGURED_SITEMAP_LOCATIONS = [
   "https://example.com",
-  "https://example.com/portfolio",
   "https://example.com/privacy",
   ...HOME_PROJECTS.map((project) => `https://example.com${project.href}`),
 ];
@@ -238,7 +237,6 @@ test("sitemap: the URL set is preserved", () => {
   const urls = buildSitemap(BASE, HOME_PROJECTS).map((entry) => entry.url);
   assert.deepEqual(urls, [
     BASE,
-    `${BASE}/portfolio`,
     `${BASE}/privacy`,
     ...HOME_PROJECTS.map((p) => `${BASE}${p.href}`),
   ]);
@@ -249,7 +247,6 @@ test("sitemap: the change frequencies and priorities are preserved", () => {
   const byUrl = new Map(entries.map((e) => [e.url, e]));
   assert.equal(byUrl.get(BASE)?.priority, 1);
   assert.equal(byUrl.get(BASE)?.changeFrequency, "weekly");
-  assert.equal(byUrl.get(`${BASE}/portfolio`)?.priority, 0.9);
   assert.equal(byUrl.get(`${BASE}/privacy`)?.changeFrequency, "yearly");
   assert.equal(byUrl.get(`${BASE}/privacy`)?.priority, 0.3);
   assert.equal(byUrl.get(`${BASE}${HOME_PROJECTS[0].href}`)?.priority, 0.7);
@@ -279,7 +276,7 @@ test("sitemap: the route feeds buildSitemap HOME_PROJECTS and nothing wider", ()
 
 test("sitemap: the built URL set carries no archived project page", () => {
   const urls = buildSitemap(BASE, HOME_PROJECTS).map((entry) => entry.url);
-  assert.equal(urls.length, 3 + HOME_PROJECTS.length);
+  assert.equal(urls.length, 2 + HOME_PROJECTS.length);
   for (const project of ARCHIVED_PROJECTS) {
     assert.ok(
       !urls.includes(`${BASE}${project.href}`),

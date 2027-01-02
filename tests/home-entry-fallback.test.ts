@@ -64,8 +64,8 @@ test("the entry is server markup with real anchors, not handlers", () => {
   );
   assert.match(
     fallback,
-    /<a[^>]*href="\/portfolio"/,
-    "See projects must be a real anchor to /portfolio",
+    /<a[^>]*href="#projects"/,
+    "See projects must be a real anchor to the projects",
   );
   assert.match(
     fallback,
@@ -93,7 +93,7 @@ test("the entry is server markup with real anchors, not handlers", () => {
 });
 
 test("the entry actions keep the same label and footprint before and after hydration", () => {
-  const fallbackProjects = anchorFor(fallback, "/portfolio");
+  const fallbackProjects = anchorFor(fallback, "#projects");
   const heroProjects = buttonFor(home, "onEnterWork");
   const fallbackContact = anchorFor(fallback, "mailto:hello@furma.tech");
   const heroContact = buttonFor(home, "onContact");
@@ -122,7 +122,7 @@ test("the entry actions keep the same label and footprint before and after hydra
 
 test("the fallback actions hand focus to the same tour action on mount", () => {
   assert.match(
-    openingTag(anchorFor(fallback, "/portfolio")),
+    openingTag(anchorFor(fallback, "#projects")),
     /\bdata-entry-action="projects"/,
   );
   assert.match(

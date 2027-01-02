@@ -173,16 +173,8 @@ test("every archived route is noindex and declares no canonical", () => {
   }
 });
 
-test("portfolio and privacy declare route OG images and a matching twitter card", () => {
+test("privacy declares its route OG image and a matching twitter card", () => {
   const cases = [
-    {
-      file: "src/app/portfolio/page.tsx",
-      title: "Portfolio",
-      subtitle: "The catalogue of products the studio builds.",
-      pageTitle: "Portfolio — Furma.tech",
-      description:
-        "Games, tools and civic software from a bootstrapped studio. Explore the Furma.tech portfolio.",
-    },
     {
       file: "src/app/privacy/page.tsx",
       title: "Privacy",

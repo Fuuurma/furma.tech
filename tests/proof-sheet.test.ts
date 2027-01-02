@@ -11,10 +11,6 @@ function srcFile(...segments: string[]): string {
   return fileURLToPath(new URL(`../src/${segments.join("/")}`, import.meta.url));
 }
 
-function read(relativePath: string): string {
-  return readFileSync(srcFile(...relativePath.split("/")), "utf8");
-}
-
 function collectSources(): [string, string][] {
   const sources: [string, string][] = [];
   const walk = (dir: string): void => {
@@ -93,53 +89,5 @@ test("no source file fires try_packet_download", () => {
   assert.deepEqual(
     offenders((source) => source.includes("try_packet_download")),
     [],
-  );
-});
-
-test("the proof sheet stylesheet still exists for the route", () => {
-  assert.equal(
-    existsSync(srcFile("components", "portfolio", "proof-sheet.css")),
-    true,
-  );
-});
-
-test("the portfolio page still renders the catalogue list", () => {
-  const page = read("app/portfolio/page.tsx");
-  assert.match(
-    page,
-    /import \{ PortfolioListView \} from "@\/components\/portfolio\/PortfolioListView";/,
-  );
-});
-
-test("the portfolio page imports the scoped print stylesheet", () => {
-  const page = read("app/portfolio/page.tsx");
-  assert.match(
-    page,
-    /import\s+["']@\/components\/portfolio\/proof-sheet\.css["']/,
-    "the route owns the print styles, not the transpiled picker",
-  );
-});
-
-test("the stylesheet isolates print to a nonempty sheet on this route", () => {
-  const css = read("components/portfolio/proof-sheet.css");
-  assert.match(css, /@media print/);
-  assert.match(
-    css,
-    /\.try-proof-sheet\s*\{[^}]*display:\s*none/,
-    "the sheet stays hidden on screen",
-  );
-  assert.match(css, /body:has\(\.try-proof-sheet\)/);
-  assert.match(css, /:not\(:has\(\.try-proof-sheet\)\)/);
-  assert.match(css, /display:\s*none\s*!important/);
-  assert.match(css, /break-inside:\s*avoid/);
-  assert.doesNotMatch(
-    css,
-    /@page/,
-    "no page rule may leak into ordinary printing",
-  );
-  assert.doesNotMatch(
-    css,
-    /visibility\s*:\s*hidden/,
-    "visibility isolation leaves blank trailing pages; display does not",
   );
 });

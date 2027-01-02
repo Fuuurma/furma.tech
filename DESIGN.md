@@ -34,7 +34,7 @@ not the default public face until a deliberate cutover.
 - The chrome carries no hue: no colour literal in a component rule, and
   none in a house file. The theme's own warm dark paper is the exception,
   and it is a theme, not a hue on the page
-- The opening hero carries no scroll cue: the wave is the cue. The project index
+- The opening hero carries no scroll cue. The project index
   does carry one, "Scroll to see each one" (Furma, 2026-12-31)
 - The index runs on its own clock. The wave, the changing word and the objects'
   random turns ignore the hand; touching an object moves that object only
@@ -57,8 +57,8 @@ not the default public face until a deliberate cutover.
   (Furma, 2027-01-02)
 - The footer is the site's, not a page's: one component, one plate. The home
   closes on it; the pages in the flow carry it
-- The index is the width of the screen: the rules that separate the work run
-  edge to edge, and the work stays stacked top to bottom
+- There is no `/portfolio` page (Furma, 2027-01-02): the tour's index, `/#projects`,
+  is the only list, and each project has its own page. The header has no mode tabs
 - A project's screen is large, whole (520:340) and runs off one edge of the
   page. No frame, no mount. It prints itself from dots into colour once, and
   the hand turns it back into dots for a moment
@@ -96,11 +96,13 @@ The palettes live in `src/components/peek/peek.css`.
 
 ### Public opening
 
-The first viewport is one centred line on the wave: the studio's name alone,
-with no line under it (Furma, 2027-01-02), and the two ways in at the foot of the plate — See projects
-and Contact, right aligned over a hairline. No project shares the opening; the
-work begins one section later, in the index. The wave stays the
-picture, and the swell still waits for an idle reader. The entry is a scroll
+The first viewport is the studio's name afloat: ten solid letters, as large as the
+screen allows, riding a swell printed in the house's dots that fills the panel edge to
+edge. No horizon, no line under the name (Furma, 2027-01-02), and the two ways in at
+the foot: See projects and Contact. The letters surface one by one on arrival, within
+1.5s. Each can be dunked, lifted and thrown, and the dot bounces. Where the water
+covers a letter it breaks into dots. A phone stacks the name in two rows, `furma`
+behind `.tech`. The opening is at sea and the footer is the shore. The entry is a scroll
 region, so a swipe that begins inside it scrolls the entry instead of advancing
 the tour. V1 motion reads media preference through the SSR-safe hook so server
 markup and the first client render agree.

@@ -60,15 +60,9 @@ export function ProjectLayoutFooter() {
           )}
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <Link href="/portfolio" className="plastic-cta">
+            <Link href="/#projects" className="plastic-cta">
               <ArrowLeft className="w-3 h-3" aria-hidden />
               All projects
-            </Link>
-            <Link
-              href="/"
-              className="plastic-label hover:text-foreground transition-colors motion-link-subtle"
-            >
-              Back to explore
             </Link>
           </div>
         </div>

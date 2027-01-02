@@ -86,7 +86,7 @@ test("the card is the current identity, not the retired render", () => {
     .digest("hex");
   assert.equal(
     digest,
-    "d3c9b461e9f9a2fcf736df26d77770c66354322954fbff98d0fdf9e255438787",
+    "575ca3fd15de6b2a1f4b1e9e7db161458dc3a7359a2fd000600f0d87c50f721f",
     "og.png must be the render of the hero as it stands — re-render from the hero and re-pin this hash when its look changes (DESIGN.md)",
   );
 });

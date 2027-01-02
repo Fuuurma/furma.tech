@@ -140,7 +140,6 @@
     display: inline-flex;
     align-items: center;
   }
-  .studio-chrome__view-link,
   .studio-chrome__action,
   .plastic-facts__link,
   .plastic-live,
@@ -839,7 +838,6 @@ html {
    transition — only its colour, no transform. */
 body,
 .plastic-entry-frame,
-.portfolio-hero,
 .portfolio-page__cover,
 .studio-site-footer {
   transition:
@@ -851,7 +849,6 @@ body,
 @media (prefers-reduced-motion: reduce) {
   body,
   .plastic-entry-frame,
-  .portfolio-hero,
   .portfolio-page__cover,
   .studio-site-footer {
     transition: none;
@@ -1843,10 +1840,9 @@ body,
   outline-offset: 3px;
 }
 
-/* The public opening is one centred line on the wave: the studio's name, and
-   the two ways in at the foot of the plate. The frame is the hero's black plate
-   and carries the wave; the entry is the scroll region above it, so a swipe
-   inside it scrolls the entry rather than advancing the tour. */
+/* The opening is the studio's name afloat on a swell. The frame carries the two
+   canvases; the entry above it is the scroll region, so a swipe inside it
+   scrolls the entry rather than advancing the tour. */
 .plastic-entry-frame {
   position: relative;
   height: 100%;
@@ -1876,26 +1872,36 @@ body,
   text-align: center;
 }
 
-.plastic-entry .plastic-hero-title {
+.plastic-entry-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 24px;
+}
+
+.entry-sea {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.entry-sea--name {
+  width: 100%;
+  height: 100%;
+}
+
+.plastic-hero-title {
+  font-size: clamp(56px, 18vw, 262px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
   color: var(--entry-ink);
 }
 
-.plastic-entry .plastic-hero-letter {
-  animation-duration: 0.45s;
-}
-
-/* The name and the small step under it share one ink reserve: the wave thins
-   behind the words as a halo, so the type reads without a plate behind it. */
-.plastic-entry-name {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 18px 26px;
-}
-
-.plastic-entry-name .plastic-hero-title {
-  font-size: clamp(38px, 8vw, 118px);
+@media (scripting: enabled) {
+  .plastic-entry-frame:not([data-name="plain"]) .plastic-hero-title {
+    opacity: 0;
+  }
 }
 
 .plastic-entry-foot {
@@ -1966,55 +1972,10 @@ body,
   }
 }
 
-.plastic-hero-title {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  font-family: var(--font-sans);
-  font-size: clamp(40px, 11vw, 120px);
-  font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -0.04em;
-  color: #fff;
-  overflow: visible;
-  padding-bottom: 0.06em;
-}
-
-.plastic-hero-letter {
-  display: inline-block;
-  line-height: 1.12;
-  overflow: visible;
-  opacity: 0;
-  animation: plastic-letter-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.plastic-hero-letter--static {
-  opacity: 1;
-  animation: none;
-  transform: none;
-}
-
-@keyframes plastic-letter-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up {
     opacity: 1 !important;
     animation: none !important;
-  }
-
-  .plastic-hero-letter {
-    opacity: 1 !important;
-    animation: none !important;
-    transform: none !important;
   }
 }
 
@@ -2530,33 +2491,6 @@ body,
   color: color-mix(in oklch, var(--foreground), transparent 40%);
 }
 
-.studio-chrome__view-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-family: var(--font-sans);
-  font-size: var(--text-small);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  color: color-mix(in oklch, var(--foreground), transparent 30%);
-  text-decoration: none;
-  padding: 0 0.35rem;
-  border-bottom: 2px solid transparent;
-  transition:
-    color 0.2s ease,
-    border-color 0.25s ease;
-}
-
-a.studio-chrome__view-link:hover {
-  color: var(--foreground);
-}
-
-.studio-chrome__view-link--active {
-  color: var(--foreground);
-  border-bottom-color: var(--foreground);
-}
-
-.studio-chrome__view-link:focus-visible,
 .studio-chrome__action:focus-visible,
 .studio-chrome__theme > button {
   display: inline-flex;
@@ -2651,21 +2585,6 @@ a.studio-chrome__view-link:hover {
 
 .studio-chrome__slot .plastic-reel__projects {
   height: var(--plastic-nav-h, 56px);
-}
-
-.portfolio-list-page__intro {
-  background: var(--background);
-  border-bottom: 1px solid var(--foreground);
-}
-
-.portfolio-list-page__title {
-  font-family: var(--font-sans);
-  font-size: clamp(32px, 5vw, 56px);
-  font-weight: 500;
-  line-height: 1.18;
-  letter-spacing: -0.03em;
-  overflow: visible;
-  padding-bottom: 0.06em;
 }
 
 /* ─── Motion primitives (agency / AQuest-style) ─── */
@@ -2809,426 +2728,11 @@ a.studio-chrome__view-link:hover {
   opacity: 0.05;
 }
 
-.portfolio-list-page__list {
-  position: relative;
-  background: var(--background);
-  color: var(--foreground);
-  overflow: hidden;
-}
-
-.portfolio-list-page__grain {
-  z-index: 1;
-}
-
-.portfolio-list-page__row-body {
-  display: block;
-  width: 100%;
-}
-
-.portfolio-list-page__items {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  /* The index is the width of the screen. The lines that separate the ten
-     projects are the page's rules, so they run edge to edge; the rows keep
-     the page's own margin, and the work stays stacked top to bottom. */
-  max-width: none;
-  margin-inline: 0;
-  position: relative;
-  z-index: 2;
-}
-
-.portfolio-list-page__item {
-  position: relative;
-  border-bottom: 1px solid color-mix(in oklch, var(--foreground), transparent 90%);
-  animation: portfolio-list-item-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  animation-delay: calc(var(--item-index, 0) * 45ms);
-}
-
-.portfolio-list-page__items[data-armed] .portfolio-list-page__item:has(.portfolio-list-page__row:hover),
-.portfolio-list-page__item:has(.portfolio-list-page__row:focus-visible),
-.portfolio-list-page__item--expanded {
-  z-index: 2;
-}
-
 /* A fade only. A rise moved every row under a resting cursor on load. */
-@keyframes portfolio-list-item-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.portfolio-list-page__row {
-  display: block;
-  padding: 0 1.5rem;
-  text-decoration: none;
-  color: inherit;
-  --row-ink: var(--foreground);
-  transition:
-    background-color 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-    color 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (min-width: 768px) {
-  .portfolio-list-page__row {
-    padding: 0 3rem;
-  }
-}
-
-.portfolio-list-page__row-main {
-  display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 2fr) auto;
-  align-items: center;
-  gap: 1rem 1.5rem;
-  min-height: 76px;
-  padding-top: 0.35rem;
-  padding-bottom: 0.35rem;
-}
-
-@media (min-width: 768px) {
-  .portfolio-list-page__row-main {
-    grid-template-columns: 4rem minmax(140px, 0.35fr) minmax(0, 1fr) auto;
-    gap: 1rem 2rem;
-    min-height: 80px;
-  }
-}
-
-@media (hover: hover) {
-  .portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover,
-  .portfolio-list-page__row:focus-visible,
-  .portfolio-list-page__row--expanded {
-    --row-ink: var(--background);
-    background-color: var(--foreground);
-    color: var(--background);
-  }
-}
-
-@media (hover: none) {
-  .portfolio-list-page__row:active {
-    --row-ink: var(--background);
-    background-color: var(--foreground);
-    color: var(--background);
-  }
-}
-
-.portfolio-list-page__index {
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  letter-spacing: 0.1em;
-  color: color-mix(in oklch, var(--row-ink), transparent 40%);
-  transition: color 0.35s ease;
-}
-
-.portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__index,
-.portfolio-list-page__row:focus-visible .portfolio-list-page__index,
-.portfolio-list-page__row--expanded .portfolio-list-page__index,
-.portfolio-list-page__row:active .portfolio-list-page__index {
-  color: color-mix(in oklch, var(--row-ink), transparent 20%);
-}
-
-.portfolio-list-page__name {
-  font-family: var(--font-sans);
-  font-size: clamp(20px, 2.5vw, 28px);
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  /* Ellipsis clips the box — give descenders vertical room */
-  padding-bottom: 0.08em;
-  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__name,
-.portfolio-list-page__row:focus-visible .portfolio-list-page__name,
-.portfolio-list-page__row--expanded .portfolio-list-page__name,
-.portfolio-list-page__row:active .portfolio-list-page__name {
-  transform: translateX(6px);
-}
-
-.portfolio-list-page__tags {
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  text-align: right;
-  color: color-mix(in oklch, var(--row-ink), transparent 40%);
-  line-height: 1.5;
-  transition: color 0.35s ease;
-}
-
-@media (max-width: 767px) {
-  .portfolio-list-page__tags {
-    grid-column: 2 / -1;
-    text-align: left;
-  }
-
-  .portfolio-list-page__row-main {
-    grid-template-columns: 3rem 1fr auto;
-    padding-top: 1rem;
-    padding-bottom: 0.5rem;
-  }
-}
-
-.portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__tags,
-.portfolio-list-page__row:focus-visible .portfolio-list-page__tags,
-.portfolio-list-page__row--expanded .portfolio-list-page__tags,
-.portfolio-list-page__row:active .portfolio-list-page__tags {
-  color: color-mix(in oklch, var(--row-ink), transparent 35%);
-}
-
-.portfolio-list-page__tag-sep {
-  margin: 0 0.35rem;
-  opacity: 0.5;
-}
-
-.portfolio-list-page__mobile-meta {
-  display: none;
-  margin: 0;
-  padding: 0 0 0.35rem 3rem;
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: color-mix(in oklch, var(--row-ink), transparent 40%);
-  line-height: 1.5;
-}
-
-.portfolio-list-page__mobile-desc {
-  display: none;
-  margin: 0;
-  padding: 0 0 1.25rem 3rem;
-  font-family: var(--font-sans);
-  font-size: var(--text-body);
-  line-height: 1.55;
-  letter-spacing: -0.01em;
-  color: color-mix(in oklch, var(--row-ink), transparent 38%);
-}
 
 /* Hidden where a pointer can hover: the picture is the reveal. */
-.portfolio-list-page__thumb {
-  display: none;
-}
-
-@media (hover: none) {
-  .portfolio-list-page__mobile-meta,
-  .portfolio-list-page__mobile-desc {
-    display: block;
-  }
-
-  .portfolio-list-page__tags--collapsed {
-    display: none;
-  }
-
-  .portfolio-list-page__expand {
-    display: none;
-  }
-
-  /* The hover picture, printed once as a thumb: no reveal, no motion. */
-  .portfolio-list-page__thumb {
-    display: block;
-    width: min(22rem, calc(100% - 3rem));
-    aspect-ratio: 520 / 340;
-    margin: 0 0 1.25rem 3rem;
-    overflow: hidden;
-    border: 1px solid color-mix(in oklch, var(--foreground), transparent 86%);
-    background: color-mix(in oklch, var(--foreground), transparent 96%);
-  }
-}
-
-.portfolio-list-page__expand {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.55s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (hover: hover) {
-  .portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__expand,
-  .portfolio-list-page__row:focus-visible .portfolio-list-page__expand,
-  .portfolio-list-page__row--expanded .portfolio-list-page__expand {
-    grid-template-rows: 1fr;
-  }
-
-  .portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__tags--collapsed,
-  .portfolio-list-page__row:focus-visible .portfolio-list-page__tags--collapsed,
-  .portfolio-list-page__row--expanded .portfolio-list-page__tags--collapsed {
-    opacity: 0;
-  }
-}
-
-.portfolio-list-page__expand-inner {
-  overflow: hidden;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.25rem;
-}
-
-@media (min-width: 768px) {
-  .portfolio-list-page__expand-inner {
-    /* The opened project takes the room the page now gives it: the shot gets
-       a share of the full width, and the words take the rest. */
-    grid-template-columns: minmax(240px, 45%) minmax(0, 1fr);
-    gap: 2rem 2.5rem;
-    align-items: center;
-  }
-  .portfolio-list-page__expand-inner > .portfolio-list-page__detail {
-    margin-bottom: 2.25rem;
-  }
-}
-
-.portfolio-list-page__preview {
-  position: relative;
-  border-radius: 2px;
-  overflow: hidden;
-  background: color-mix(in oklch, var(--mount), #fff 12%);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  clip-path: inset(0 0 0 0 round 2px);
-  transition: clip-path var(--motion-duration-slow) var(--ease-out-expo);
-}
-
-@media (hover: hover) {
-  .portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__preview {
-    clip-path: inset(0 round 2px);
-  }
-}
-
-.portfolio-list-page__preview-frame {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* The shot fills its mount: the frame takes the column's width and the
-     heroes are drawn on a 520 × 340 field, so the mount is cut to that
-     ratio and the picture fills it edge to edge. */
-  width: 100%;
-  aspect-ratio: 520 / 340;
-  padding: 1.25rem;
-}
-
-.portfolio-list-page__preview-visual {
-  width: 100%;
-  height: 100%;
-  max-height: 200px;
-  object-fit: contain;
-}
-
-.portfolio-list-page__preview-art {
-  position: relative;
-  display: flex;
-  width: 100%;
-  height: 100%;
-  align-items: center;
-  justify-content: center;
-}
-
-.portfolio-list-page__preview-caption {
-  position: absolute;
-  bottom: 0.35rem;
-  left: 0.5rem;
-  color: rgba(0, 0, 0, 0.6);
-}
-
-@media (min-width: 768px) {
-  /* The shot is the reason the row opens. It is shown as large as the mount
-     allows, not as a thumbnail inside it. */
-  .portfolio-list-page__preview-visual {
-    max-height: none;
-  }
-}
-
-.portfolio-list-page__preview-fallback {
-  font-family: var(--font-sans);
-  font-size: 1.25rem;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  color: rgba(0, 0, 0, 0.6);
-}
-
-.portfolio-list-page__detail {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  min-width: 0;
-  /* The bottom breathing room lives on the words, not on the expand wrapper:
-     a 0fr track keeps a wrapper's padding, which left a gap under every
-     closed row. */
-  margin-bottom: 1.75rem;
-}
-
-.portfolio-list-page__detail-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1rem;
-}
-
-.portfolio-list-page__detail-meta .plastic-label {
-  color: color-mix(in oklch, var(--row-ink), transparent 40%);
-}
 
 /* One treatment for every state: the state is in the word, never in a colour. */
-.portfolio-list-page__status {
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 0.35rem 0.55rem;
-  color: color-mix(in oklch, var(--row-ink), transparent 40%);
-  border: 1px solid color-mix(in oklch, var(--row-ink), transparent 88%);
-  border-radius: 2px;
-  background: color-mix(in oklch, var(--row-ink), transparent 96%);
-}
-
-.portfolio-list-page__description {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: clamp(15px, 1.6vw, 18px);
-  line-height: 1.55;
-  letter-spacing: -0.02em;
-  color: color-mix(in oklch, var(--row-ink), transparent 28%);
-  max-width: 42ch;
-}
-
-.portfolio-list-page__cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: color-mix(in oklch, var(--row-ink), transparent 40%);
-  margin-top: 0.25rem;
-  transition: color 0.25s ease, gap 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__cta,
-.portfolio-list-page__row:focus-visible .portfolio-list-page__cta,
-.portfolio-list-page__row--expanded .portfolio-list-page__cta {
-  color: var(--row-ink);
-  gap: 0.75rem;
-}
-
-.portfolio-list-page__arrow {
-  font-size: var(--text-small);
-  opacity: 0;
-  transform: translateX(-8px);
-  transition:
-    opacity 0.35s ease,
-    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__arrow,
-.portfolio-list-page__row:focus-visible .portfolio-list-page__arrow,
-.portfolio-list-page__row--expanded .portfolio-list-page__arrow,
-.portfolio-list-page__row:active .portfolio-list-page__arrow {
-  opacity: 0.5;
-  transform: translateX(0);
-}
 
 @media (prefers-reduced-motion: reduce) {
   .film-grain,
@@ -3236,34 +2740,9 @@ a.studio-chrome__view-link:hover {
     display: none;
   }
 
-  .portfolio-list-page__item {
-    animation: none;
-  }
-
-  .portfolio-list-page__row,
-  .portfolio-list-page__name,
-  .portfolio-list-page__arrow,
-  .portfolio-list-page__tags,
-  .portfolio-list-page__index,
-  .portfolio-list-page__expand,
   .motion-link::after,
   .motion-link-subtle::after {
     transition: none;
-  }
-
-  .portfolio-list-page__items[data-armed] .portfolio-list-page__row:hover .portfolio-list-page__name,
-  .portfolio-list-page__row:focus-visible .portfolio-list-page__name {
-    transform: none;
-  }
-
-  @media (hover: hover) {
-    .portfolio-list-page__expand {
-      grid-template-rows: 1fr;
-    }
-
-    .portfolio-list-page__tags--collapsed {
-      display: none;
-    }
   }
 }
 
@@ -3319,10 +2798,6 @@ a.studio-chrome__view-link:hover {
   .studio-chrome__slot-inner {
     justify-content: space-between;
     min-height: 48px;
-  }
-
-  .studio-chrome__view-link {
-    font-size: var(--text-small);
   }
 
   .studio-chrome__row:has(> .studio-chrome__slot--default) {
@@ -3432,46 +2907,20 @@ a.studio-chrome__view-link:hover {
   height: 100%;
 }
 
-/* portfolio hero — start */
-/* The band is the effect alone. Its height is about half the old hero's, so
-   the list starts on the first screen and reads as a list. */
-.portfolio-hero {
-  height: min(40svh, 380px);
-  min-height: 240px;
-}
-
-/* The rows are the links, so the list keeps its pointer input at every
-   moment: a visitor whose scripts have not arrived must still be able to
-   open a case study. What waits for the reader's pointer is the hover, not
-   the hit test — every hover rule above is behind the armed list, and
-   PortfolioListView sets data-armed on the first pointer move. */
-/* portfolio hero — end */
 
 /* phone chrome — start */
-/* The first-row cells (brand, portfolio menu, views) need 488px at their
-   desk padding, wider than any phone. Below 500px they give back their
-   padding and the menu keeps only its arrow; below 360px the padding
-   tightens once more. */
+/* Below 500px the first-row cells give back their padding; below 360px once more. */
 @media (max-width: 500px) {
   .studio-chrome__row .plastic-reel__brand {
     padding: 0 0.625rem;
   }
 
   .studio-chrome__row .plastic-reel__portfolio {
-    padding: 0 0.375rem;
-  }
-
-  .studio-chrome__row .plastic-reel__portfolio > span:first-child {
-    display: none;
+    padding: 0 0.75rem;
   }
 
   .studio-chrome__row .plastic-reel__portfolio-wrap .plastic-reel__portfolio {
     flex: 1;
-  }
-
-  .studio-chrome__row .plastic-reel__portfolio-chevron {
-    margin-left: 0;
-    opacity: 0.8;
   }
 
   .studio-chrome__row .studio-chrome__views {
@@ -3479,7 +2928,6 @@ a.studio-chrome__view-link:hover {
     padding: 0 0.25rem;
   }
 
-  .studio-chrome__row .studio-chrome__view-link,
   .studio-chrome__row .studio-chrome__action {
     padding: 0 0.2rem;
   }
@@ -3499,7 +2947,6 @@ a.studio-chrome__view-link:hover {
     padding: 0 0.125rem;
   }
 
-  .studio-chrome__row .studio-chrome__view-link,
   .studio-chrome__row .studio-chrome__action {
     padding: 0 0.125rem;
   }

@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { PlasticBrandLink } from "@/components/home/PlasticBrandLink";
 import { PortfolioNavDropdown } from "@/components/home/PortfolioNavDropdown";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -21,10 +20,6 @@ export function StudioChrome({
   onBrandReset,
   className,
 }: StudioChromeProps) {
-  const pathname = usePathname();
-  const isLanding = pathname === "/";
-  const isList = pathname === "/portfolio";
-
   return (
     <header
       data-studio-chrome
@@ -38,39 +33,7 @@ export function StudioChrome({
 
         <PortfolioNavDropdown />
 
-        <nav className="studio-chrome__views" aria-label="Browse mode">
-          {isLanding ? (
-            <span
-              className="studio-chrome__view-link studio-chrome__view-link--active"
-              aria-current="page"
-            >
-              Explore
-            </span>
-          ) : (
-            <Link
-              href="/"
-              className="studio-chrome__view-link"
-              title="Fullscreen project tour"
-            >
-              Explore
-            </Link>
-          )}
-          {isList ? (
-            <span
-              className="studio-chrome__view-link studio-chrome__view-link--active"
-              aria-current="page"
-            >
-              Index
-            </span>
-          ) : (
-            <Link
-              href="/portfolio"
-              className="studio-chrome__view-link"
-              title="All projects as a list"
-            >
-              Index
-            </Link>
-          )}
+        <div className="studio-chrome__views">
           <ThemeToggle />
           {!projectsSlot ? (
             <Link
@@ -80,7 +43,7 @@ export function StudioChrome({
               Contact
             </Link>
           ) : null}
-        </nav>
+        </div>
 
         <div
           className={cn(

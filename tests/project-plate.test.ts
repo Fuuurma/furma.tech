@@ -208,7 +208,6 @@ test("product pictures cannot be dragged, and print at the size they are shown",
   for (const path of [
     "src/components/home/PrintedPicture.tsx",
     "src/components/peek/PeekScreen.tsx",
-    "src/components/portfolio/PortfolioListItem.tsx",
   ]) {
     assert.match(readFileSync(root(path), "utf8"), /draggable=\{false\}/, path);
   }

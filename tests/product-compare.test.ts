@@ -58,13 +58,6 @@ function moduleSpecifiers(source: string): string[] {
   return specifiers;
 }
 
-function listViewSource(): string {
-  return readFileSync(
-    srcFile("components", "portfolio", "PortfolioListView.tsx"),
-    "utf8",
-  );
-}
-
 test("the ProductCompare component file is deleted", () => {
   assert.equal(
     existsSync(srcFile("components", "portfolio", "ProductCompare.tsx")),
@@ -124,44 +117,6 @@ test("no source file renders the compare section copy", () => {
       ),
   );
   assert.deepEqual(hits, []);
-});
-
-test("PortfolioListView carries no compare import or mount", () => {
-  assert.doesNotMatch(listViewSource(), /compare/i);
-});
-
-test("PortfolioListView still renders the hero, the list and the examples nav", () => {
-  const view = listViewSource();
-  assert.match(view, /<PortfolioHero \/>/);
-  assert.match(view, /HOME_PROJECTS\.map/);
-  assert.match(view, /<LatestChangeNote /);
-  assert.match(view, /<PortfolioExamplesNav \/>/);
-});
-
-test("nothing mounts between the examples nav and the contact outro", () => {
-  const view = listViewSource();
-  const listEnd = view.indexOf("</ul>");
-  const outroAt = view.indexOf("portfolio-list-page__outro");
-  assert.ok(listEnd >= 0 && outroAt > listEnd);
-  const between = view.slice(listEnd, outroAt);
-  const mounts = [...between.matchAll(/<([A-Z][A-Za-z0-9]*)\b/g)].map(
-    (match) => match[1],
-  );
-  assert.deepEqual(mounts, ["PortfolioExamplesNav"]);
-});
-
-test("the contact outro still precedes the studio footer", () => {
-  const view = listViewSource();
-  const outroAt = view.indexOf("portfolio-list-page__outro");
-  const footerAt = view.indexOf("<StudioWaterFooter />");
-  assert.ok(outroAt >= 0 && footerAt > outroAt);
-});
-
-test("PortfolioListView does not decode location hashes", () => {
-  assert.doesNotMatch(
-    listViewSource(),
-    /location\.hash|decodeCompareHash|encodeCompareHash|compareLetterHref/,
-  );
 });
 
 test("the shared libs the compare stack read still exist", () => {

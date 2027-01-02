@@ -12,7 +12,7 @@ export function ProjectArchiveNotice() {
         href={PORTFOLIO_EXAMPLES_INDEX_HREF}
         className="mt-3 inline-flex min-h-[44px] items-center gap-2 text-foreground underline underline-offset-4 transition-colors hover:text-foreground/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
-        Try an example from current work
+        See the current projects
         <span aria-hidden="true">→</span>
       </Link>
     </div>

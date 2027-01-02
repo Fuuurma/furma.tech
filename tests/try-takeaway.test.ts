@@ -31,7 +31,6 @@ const read = (path: string) =>
 
 const takeawaySource = read("src/lib/try-takeaway.ts");
 const componentSource = read("src/components/portfolio/TryTakeaway.tsx");
-const navSource = read("src/components/portfolio/PortfolioExamples.tsx");
 
 const EXACT_BRIEFS: Record<string, string> = {
   "tic-tac-toe": [
@@ -385,17 +384,4 @@ test("the source wires clipboard access through the guarded handoff only", () =>
     /localStorage|sessionStorage|indexedDB|console\.|fetch\(|sendBeacon/,
     "the brief must not enter storage, logs or analytics",
   );
-});
-
-test("the examples nav keeps the brief door out of the example rows", () => {
-  assert.doesNotMatch(navSource, /TryTakeaway/);
-  const navStart = navSource.indexOf("export function PortfolioExamplesNav");
-  const continuationStart = navSource.indexOf(
-    "export function PortfolioExampleContinuation",
-  );
-  assert.ok(navStart >= 0 && continuationStart > navStart);
-  const nav = navSource.slice(navStart, continuationStart);
-  assert.match(nav, /PORTFOLIO_EXAMPLES\.map/);
-  assert.match(nav, /href=\{example\.href\}/);
-  assert.doesNotMatch(nav, /<button|<TryLink|<TryTakeaway/);
 });

@@ -39,7 +39,7 @@ test("errorDebugDetail returns null for empty input and includes message and sta
   assert.ok(both?.includes("at x"));
 });
 
-test("ErrorBoundary uses the fixed message, gates debug details to development, and links to portfolio", () => {
+test("ErrorBoundary uses the fixed message, gates debug details to development, and links to the projects", () => {
   const source = read("src/components/ui/ErrorBoundary.tsx");
 
   assert.match(
@@ -57,6 +57,6 @@ test("ErrorBoundary uses the fixed message, gates debug details to development, 
   assert.ok(source.includes("process.env.NODE_ENV === \"development\""));
   assert.match(source, /<details[\s\S]*Error details[\s\S]*<\/details>/);
 
-  assert.match(source, /href="\/portfolio"/);
-  assert.match(source, />\s*Browse portfolio\s*</);
+  assert.match(source, /href="\/#projects"/);
+  assert.match(source, />\s*See the projects\s*</);
 });

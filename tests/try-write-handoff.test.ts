@@ -72,7 +72,7 @@ const EXPECTED = [
     id: "putarenfe",
     name: "Puta Renfe",
     action: "send a train",
-    nextHref: "/portfolio#examples",
+    nextHref: "/#projects",
   },
 ] as const;
 

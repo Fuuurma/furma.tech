@@ -6,8 +6,6 @@ export function splitProjectColumns<T>(items: readonly T[]): [T[], T[]] {
 }
 
 function getPortfolioPageTitle(pathname: string): string {
-  if (pathname === "/portfolio") return "All projects";
-
   const match = HOME_PROJECTS.find(
     (p) => pathname === p.href || pathname.startsWith(`${p.href}/`),
   );
@@ -24,8 +22,7 @@ function getPortfolioPageTitle(pathname: string): string {
 /** Title shown in StudioChrome slot for any non-home route. */
 export function getStudioPageTitle(pathname: string): string | undefined {
   if (pathname.startsWith("/portfolio")) {
-    const title = getPortfolioPageTitle(pathname);
-    return title === "All projects" ? undefined : title;
+    return getPortfolioPageTitle(pathname);
   }
 
   if (pathname === "/brand") return "Brand";

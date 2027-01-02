@@ -13,8 +13,7 @@ const read = (path: string) =>
 
 const FRAMER_FREE_FILES = [
   "src/components/motion/SlideReveal.tsx",
-  "src/components/portfolio/PortfolioListItem.tsx",
-  "src/components/portfolio/portfolio-list-motion.ts",
+  "src/components/home/FloatingName.tsx",
   "src/components/home/InkProductField.tsx",
   "src/components/home/PlasticHome.tsx",
   "src/components/home/useSmoothSectionScroll.ts",
@@ -24,7 +23,7 @@ const FRAMER_FREE_FILES = [
 const slideReveal = read("src/components/motion/SlideReveal.tsx");
 const scrollProgress = read("src/components/home/ScrollProgress.tsx");
 
-test("v1 home, portfolio and SlideReveal modules contain no framer-motion dependency", () => {
+test("v1 home and SlideReveal modules contain no framer-motion dependency", () => {
   for (const path of FRAMER_FREE_FILES) {
     const source = read(path);
     assert.doesNotMatch(

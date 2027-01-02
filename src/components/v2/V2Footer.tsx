@@ -32,7 +32,7 @@ export function V2Footer() {
             ))}
             <li>
               <Link
-                href="/portfolio"
+                href="/#projects"
                 className="v2-link-line text-[0.9rem] font-medium text-[var(--v2-ink-60)]"
               >
                 All {V2_PROJECTS.length} →
@@ -46,7 +46,7 @@ export function V2Footer() {
           <p className="v2-label mb-5">Studio</p>
           <ul className="grid grid-cols-1 gap-2">
             <li>
-              <Link href="/portfolio" className="v2-link-line text-[0.9rem] font-medium">
+              <Link href="/#projects" className="v2-link-line text-[0.9rem] font-medium">
                 Portfolio
               </Link>
             </li>

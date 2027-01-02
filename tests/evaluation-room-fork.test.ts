@@ -46,12 +46,6 @@ test("showcase-room-bridge lib is deleted", () => {
   assert.equal(exists("../src/lib/showcase-room-bridge.ts"), false);
 });
 
-test("no source file imports evaluation-room-fork", () => {
-  const page = readSource("src/app/portfolio/page.tsx");
-  assert.doesNotMatch(page, /evaluation-room-fork/);
-  assert.doesNotMatch(page, /EvaluationRoomFork/);
-});
-
 test("no evaluation room event names remain in track-event catalogue", () => {
   const track = readSource("src/lib/track-event.ts");
   assert.doesNotMatch(track, /evaluation_room_open/);

@@ -42,10 +42,10 @@ export function ErrorBoundary({ error, reset }: ErrorBoundaryProps) {
                 Back to home
               </Link>
               <Link
-                href="/portfolio"
+                href="/#projects"
                 className="plastic-label motion-link-subtle hover:text-foreground"
               >
-                Browse portfolio
+                See the projects
               </Link>
               <Link
                 href="/#contact"

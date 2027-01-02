@@ -85,6 +85,10 @@ import {
 } from "@/components/home/useSmoothSectionScroll";
 import { cn } from "@/lib/utils";
 
+const FloatingName = dynamic(
+  () => import("@/components/home/FloatingName").then((mod) => mod.FloatingName),
+  { ssr: false },
+);
 const DitherWave = dynamic(
   () => import("@/components/dither-wave-tw").then((mod) => mod.DitherWave),
   { ssr: false },
@@ -112,13 +116,14 @@ const SECTIONS = [
 const TOTAL = SECTIONS.length;
 const FIRST_PROJECT_SECTION = HOME_SECTION.firstProject;
 const CONTACT_SECTION = HOME_SECTION.contact;
+const PROJECTS_HASH = "#projects";
 const HOME_REEL_ITEMS = buildHomeReelItems();
 
 function sectionLabel(index: number): string {
   const section = SECTIONS[index];
   if (!section) return `Section ${index + 1}`;
   if (section.type === "hero") return "Introduction";
-  if (section.type === "portfolio-index") return "Portfolio index";
+  if (section.type === "portfolio-index") return "Projects";
   if (section.type === "contact") return "Contact";
   if (section.type === "footer") return "Studio";
   if (section.type === "project") {
@@ -126,42 +131,6 @@ function sectionLabel(index: number): string {
     return project?.name ?? section.id;
   }
   return `Section ${index + 1}`;
-}
-
-function LetterSpacedTitle({
-  text,
-  reserve = true,
-}: {
-  text: string;
-  /** The wave thins its ink behind the words. A lens does that job itself. */
-  reserve?: boolean;
-}) {
-  const reduceMotion = useStableReducedMotion();
-  return (
-    <h1
-      className="plastic-hero-title"
-      aria-label={text}
-      data-screen-reserve={reserve || undefined}
-    >
-      {text.split("").map((char, i) => (
-        <span
-          key={`${char}-${i}`}
-          className={cn(
-            "plastic-hero-letter",
-            reduceMotion && "plastic-hero-letter--static",
-          )}
-          style={
-            reduceMotion
-              ? undefined
-              : { animationDelay: `${0.08 + i * 0.04}s` }
-          }
-          aria-hidden="true"
-        >
-          {char === " " ? "\u00a0" : char}
-        </span>
-      ))}
-    </h1>
-  );
 }
 
 /** True on a phone-width viewport; the wave prints finer there. */
@@ -178,47 +147,25 @@ function useCompactViewport() {
 }
 
 function HeroSlide({
+  isActive,
   onEnterWork,
   onContact,
 }: {
+  isActive: boolean;
   onEnterWork: () => void;
   onContact: () => void;
 }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const compact = useCompactViewport();
 
   return (
     <div className="plastic-entry-frame" ref={surfaceRef}>
-      {/* The hero is the house's wave: it prints the swell that says the page
-          continues, and the swell waits for an idle reader. The entry's own
-          type keeps clean paper around itself on the plate. */}
-      <DitherWave
-        surfaceRef={surfaceRef}
-        primaryColor="var(--entry-paper)"
-        secondaryColor="var(--entry-ink)"
-        tertiaryColor="var(--entry-ink)"
-        speed={0.6}
-        intensity={1}
-        scale={compact ? 3.4 : 5}
-        downScale={0.5}
-        quality="medium"
-        maxFPS={60}
-        idleCue
-        idleCueDelay={5000}
-        interactive
-      />
-      {/* The entry carries no chrome, so the one control a visitor may want
-          before reading anything sits in the corner: the theme. */}
+      <FloatingName surfaceRef={surfaceRef} isActive={isActive} />
       <div className="plastic-entry-theme">
         <ThemeToggle />
       </div>
       <div className="plastic-entry" data-section-scroll>
         <div className="plastic-entry-center">
-          {/* One reserve around both lines: the ink thins behind the words as a
-              soft halo, not as a box behind a label. */}
-          <div className="plastic-entry-name" data-screen-reserve>
-            <LetterSpacedTitle text="furma.tech" reserve={false} />
-          </div>
+          <h1 className="plastic-hero-title">furma.tech</h1>
         </div>
         <div className="plastic-entry-foot">
           <div className="plastic-entry-actions">
@@ -235,6 +182,7 @@ function HeroSlide({
               data-entry-action="contact"
               onClick={onContact}
               className="plastic-cta plastic-cta--inverse plastic-cta--quiet"
+              data-screen-reserve="clear"
             >
               Contact
             </button>
@@ -1418,6 +1366,10 @@ export default function PlasticHome() {
         setContactVerdictCode(undefined);
         setContactShortlist([]);
         setContactEarlyLook(null);
+        if (window.location.hash === PROJECTS_HASH) {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+          navigate(HOME_SECTION.portfolioIndex, { force: true, focus: true });
+        }
         return;
       }
       const tried =
@@ -1583,6 +1535,7 @@ export default function PlasticHome() {
               >
                 {section.type === "hero" && (
                   <HeroSlide
+                    isActive={isActive}
                     onEnterWork={() => {
                       trackEvent("home_entry_action", { action: "projects" });
                       navigate(1, { force: true, focus: true });

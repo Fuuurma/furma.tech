@@ -1,5 +1,4 @@
 import {
-  PORTFOLIO_EXAMPLES,
   portfolioExampleFor,
   type PortfolioExampleId,
 } from "@/lib/portfolio-examples";
@@ -87,52 +86,6 @@ export function TryWriteLink({ exampleId }: { exampleId: string }) {
       <span>Write about {write.projectName}</span>
       <span aria-hidden="true">→</span>
     </a>
-  );
-}
-
-export function PortfolioExamplesNav() {
-  return (
-    <nav
-      id="examples"
-      aria-labelledby="portfolio-examples-title"
-      className="relative z-[2] border-b border-foreground/10 bg-background px-6 py-5 md:px-12 md:py-6"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <p id="portfolio-examples-title" className="plastic-label m-0">
-          Try an example
-        </p>
-        <p className="m-0 font-mono text-label text-foreground/70">
-          Local examples, not live products.
-        </p>
-      </div>
-      <ul className="m-0 mt-3 flex list-none flex-col p-0">
-        {PORTFOLIO_EXAMPLES.map((example) => (
-          <li
-            key={example.projectId}
-            className="border-t border-foreground/10 last:border-b lg:flex lg:items-center lg:gap-6"
-          >
-            <a
-              href={example.href}
-              className="group grid min-h-[44px] lg:flex-1 grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-y-0.5 py-3 font-mono text-small leading-snug text-foreground/75 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground md:grid-cols-[6rem_minmax(0,1fr)_auto]"
-            >
-              <span className="col-span-2 col-start-1 row-start-1 text-foreground md:col-span-1">
-                {example.projectName}
-              </span>
-              <span className="col-start-2 row-start-2 min-w-0 md:row-start-1">
-                {" — "}
-                {example.action}
-              </span>
-              <span
-                aria-hidden="true"
-                className="col-start-3 row-start-1 text-foreground/70"
-              >
-                →
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }
 

@@ -9,8 +9,8 @@ the visual contract.
 
 ## Modules
 
-- `src/app/` — routes: `/` (composition root over `PlasticHome`), `/portfolio`
-  + `/portfolio/[project]`, `/privacy`, `/brand`, `/showcase`, `/styleguide`, `/v2` (self-contained
+- `src/app/` — routes: `/` (composition root over `PlasticHome`), one page
+  per project at `/portfolio/[project]`, `/privacy`, `/brand`, `/showcase`, `/styleguide`, `/v2` (self-contained
   "Workshop" concept: own layout, fonts, CSS), `sitemap.ts` + `robots.ts`;
   API routes: `/api/health`, `/api/events` (same-origin product-event intake
   writing one point per event to the `furma_site_events` Analytics Engine
@@ -33,7 +33,9 @@ the visual contract.
   `schemas.ts` (Zod), `metadata.ts`, `home-projects.ts`, `v2-projects.ts`,
   `halftone.ts` (the house screen: the ordered threshold, the ink ceiling,
   the measured dot radii, the reserve model),
-  `wave-field.ts` (the hero's wave: a warped, ridged noise field),
+  `wave-field.ts` (the index's wave: a warped, ridged noise field),
+  `swell.ts` (the opening's sea and its floating letters), `dot-sheet.ts` (prints a
+  grid of tones as dots, for the opening and the footer),
   `shore.ts` (the footer's landscape: sea, sky, boats and everything that
   answers the hand, as one grid of tones) `sitges.ts` (its town),
   `beach.ts` (its day beach) and `type-clearing.ts` (keeps ink off letters),
@@ -41,7 +43,7 @@ the visual contract.
   must avoid), `use-reduced-motion.ts` (SSR-stable reduced-motion
   preference)
 - `src/components/home/` — `PlasticHome.tsx` (the immersive section home)
-- `src/components/dither-wave-tw.tsx` — the hero's screen: a wave printed on
+- `src/components/dither-wave-tw.tsx` — the index's screen: a wave printed on
   a fine screen of dots (React Bits Pro `Dither Wave`, prop API verbatim)
 - `src/components/studio/ShoreScene.tsx` — the footer's screen: prints
   `shore.ts` in dots and reads the pointer, touch and keyboard

@@ -21,7 +21,7 @@ export function buildHomeReelItems(): ReelItem[] {
   const items: ReelItem[] = [
     {
       id: "portfolio-index",
-      title: "Portfolio",
+      title: "Projects",
       count: "00",
       sectionIndex: HOME_SECTION.portfolioIndex,
     },

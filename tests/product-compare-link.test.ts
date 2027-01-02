@@ -103,14 +103,6 @@ test("no source file contains a #compare fragment literal", () => {
   );
 });
 
-test("PortfolioListView carries no compare fragment handling", () => {
-  const view = readFileSync(
-    srcFile("components", "portfolio", "PortfolioListView.tsx"),
-    "utf8",
-  );
-  assert.doesNotMatch(view, /location\.hash|decodeCompareHash|#compare/i);
-});
-
 test("the letter chain the compare door delegated to still exists", () => {
   for (const segments of [
     ["lib", "try-shortlist.ts"],

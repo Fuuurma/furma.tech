@@ -23,9 +23,9 @@ const CORE_ROUTES: Array<{
 }> = [
   {
     id: "route-portfolio",
-    label: "Portfolio",
+    label: "Projects",
     detail: "All current studio work",
-    href: "/portfolio",
+    href: "/#projects",
     tokens: "portfolio work projects studio showcase demos",
   },
   {

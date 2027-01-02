@@ -2,20 +2,12 @@
 
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { useTheme } from "@/components/ThemeProvider";
-import {
-  BAYER_8,
-  INK_CEILING,
-  bayerThreshold,
-  ditherLevel,
-  measureDotRadii,
-} from "@/lib/halftone";
+import { DotSheet, readInk } from "@/lib/dot-sheet";
 import { Shore, type ShoreOptions, type ShoreTouch } from "@/lib/shore";
 import { turnTheme } from "@/lib/theme-turn";
 import { clearType, type TypeClearing } from "@/lib/type-clearing";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 
-const DEPTH = 1.7;
-const LEVELS = 24;
 const FRAME = 1000 / 36;
 const RESERVE_EVERY = 10;
 const DRAG_START = 4;
@@ -44,26 +36,6 @@ const CURSORS: Partial<Record<ShoreTouch, string>> = {
   bell: "pointer",
   town: "pointer",
 };
-
-function dotStamps(size: number, ink: string): Uint32Array[] {
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  const radii = measureDotRadii(size, LEVELS, INK_CEILING * DEPTH);
-  return radii.map((radius) => {
-    if (!context || radius <= 0) return new Uint32Array(size * size);
-    context.clearRect(0, 0, size, size);
-    context.fillStyle = ink;
-    context.beginPath();
-    context.arc(size / 2, size / 2, radius, 0, Math.PI * 2);
-    context.fill();
-    return new Uint32Array(context.getImageData(0, 0, size, size).data.buffer.slice(0));
-  });
-}
-
-const readInk = () =>
-  getComputedStyle(document.documentElement).getPropertyValue("--foreground").trim();
 
 export function ShoreScene({
   surfaceRef,
@@ -103,13 +75,9 @@ export function ShoreScene({
     if (!canvas || !surface || !context) return;
 
     let shore: Shore | null = null;
-    let stamps: Uint32Array[] = [];
-    let image: ImageData | null = null;
-    let pixels = new Uint32Array(0);
-    let printed = new Uint8Array(0);
+    let sheet: DotSheet | null = null;
     let keep = new Float32Array(0);
     let cell = 5;
-    let dot = 5;
     let frame = 0;
     let last = 0;
     let count = 0;
@@ -126,34 +94,14 @@ export function ShoreScene({
     };
 
     const paint = () => {
-      if (!shore || !image) return;
+      if (!shore || !sheet) return;
       const { columns, rows } = shore;
       if (count % RESERVE_EVERY === 0) {
         clearing = clearType(surface, columns, rows, cell, keep, clearing);
         shore.perches = clearing?.perches ?? [];
       }
       count += 1;
-      const tone = shore.print();
-      const width = image.width;
-      let top = rows;
-      let foot = -1;
-      for (let row = 0; row < rows; row++) {
-        for (let column = 0; column < columns; column++) {
-          const at = row * columns + column;
-          const ink = tone[at] * keep[at];
-          const level = ink < 0.012 ? 0 : ditherLevel(ink, LEVELS, bayerThreshold(BAYER_8, column, row));
-          if (level === printed[at]) continue;
-          printed[at] = level;
-          if (row < top) top = row;
-          foot = row;
-          const stamp = stamps[level];
-          for (let line = 0; line < dot; line++) {
-            const to = (row * dot + line) * width + column * dot;
-            for (let step = 0; step < dot; step++) pixels[to + step] = stamp[line * dot + step];
-          }
-        }
-      }
-      if (foot >= top) context.putImageData(image, 0, 0, 0, top * dot, width, (foot - top + 1) * dot);
+      sheet.print(shore.print(), keep);
     };
 
     const build = () => {
@@ -162,7 +110,7 @@ export function ShoreScene({
       if (width < 40 || height < 40) return;
       const plan = readView(width, height, night);
       const ratio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
-      dot = Math.max(2, Math.round(plan.cell * ratio));
+      const dot = Math.max(2, Math.round(plan.cell * ratio));
       cell = dot / ratio;
       const columns = Math.ceil(width / cell);
       const rows = Math.ceil(height / cell);
@@ -180,16 +128,11 @@ export function ShoreScene({
         risen: still || shore !== null,
       });
       shoreRef.current = shore;
-      canvas.width = columns * dot;
-      canvas.height = rows * dot;
       canvas.style.width = `${columns * cell}px`;
       canvas.style.height = `${rows * cell}px`;
-      image = context.createImageData(canvas.width, canvas.height);
-      pixels = new Uint32Array(image.data.buffer);
-      printed = new Uint8Array(columns * rows);
       keep = new Float32Array(columns * rows).fill(1);
       inkColour = readInk();
-      stamps = dotStamps(dot, inkColour);
+      sheet = new DotSheet(context, columns, rows, dot, inkColour);
       count = 0;
       clearing = null;
       paint();
