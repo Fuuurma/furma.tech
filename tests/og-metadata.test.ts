@@ -396,6 +396,8 @@ test("live product screen pairs match their refreshed SHA-256 pins", () => {
       "f9b14696cd198701dd218e06297e873ac35acbf50f257e1f58ddc94f86ca62c6",
     "public/peek/putarenfe-screen.webp":
       "57f423301339d0bc7ac8632b5dd53d1d9f5f237cd86d220b4a3709c0c50f4a37",
+    "public/showcase/linkup-screen.jpg":
+      "53e6dd67104263bdb1baab1cf62992a62b986321846a3390e62c3bb01e4695f5",
   };
   for (const [filePath, digest] of Object.entries(pins)) {
     const actual = createHash("sha256").update(readFileSync(filePath)).digest("hex");
