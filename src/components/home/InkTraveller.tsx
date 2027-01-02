@@ -28,13 +28,23 @@ function standIn(panelId: string): Stand | null {
   const panel = document.getElementById(panelId);
   const place = panel?.querySelector<HTMLElement>("[data-ink-stand]");
   if (!panel || !place) return null;
-  const frame = panel.getBoundingClientRect();
-  const box = place.getBoundingClientRect();
-  if (box.width < 40 || box.height < 40) return null;
+  const width = place.offsetWidth;
+  const height = place.offsetHeight;
+  if (width < 40 || height < 40) return null;
+  let x = width / 2;
+  let y = height / 2;
+  for (let box: HTMLElement | null = place; box && box !== panel; ) {
+    x += box.offsetLeft;
+    y += box.offsetTop;
+    const next: HTMLElement | null = box.offsetParent instanceof HTMLElement ? box.offsetParent : null;
+    for (let at: HTMLElement | null = box.parentElement; at && at !== next; at = at.parentElement) y -= at.scrollTop;
+    if (next && next !== panel) y -= next.scrollTop;
+    box = next;
+  }
   return {
-    x: box.left - frame.left + box.width / 2,
-    y: box.top - frame.top + box.height / 2,
-    radius: Math.min(box.width, box.height) / 2.15,
+    x,
+    y,
+    radius: Math.min(width, height) / 2.15,
     presence: 1,
   };
 }
@@ -87,6 +97,7 @@ export function InkTraveller({ stop }: { stop: TravelStop }) {
         figureId.current = figure;
         engine.settle(shape, sent ? { ...goal, presence: 0 } : goal);
       } else if (sent) {
+        figureId.current = null;
         engine.send(shape, { x: width * 1.1, y: -height * 0.2, radius: goal.radius * 0.3, presence: 0 });
       } else if (figureId.current !== figure || came !== kind) {
         const origin = came === "seat" ? seatOf(figure, width, height) : null;
@@ -188,19 +199,22 @@ export function InkTraveller({ stop }: { stop: TravelStop }) {
       look.x = (event.clientX / window.innerWidth) * 2 - 1;
       look.y = (event.clientY / window.innerHeight) * 2 - 1;
     };
-    const resize = new ResizeObserver(() => {
+    const settle = () => {
       if (panel && figureId.current) {
         const place = standIn(panel);
         if (place) engine.move(place);
       }
       start();
-    });
+    };
+    const resize = new ResizeObserver(settle);
     resize.observe(surface);
+    surface.addEventListener("scroll", settle, { capture: true, passive: true });
     if (!still) window.addEventListener("pointermove", follow, { passive: true });
     start();
     return () => {
       if (frame) cancelAnimationFrame(frame);
       resize.disconnect();
+      surface.removeEventListener("scroll", settle, { capture: true });
       window.removeEventListener("pointermove", follow);
       wake.current = () => {};
     };

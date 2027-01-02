@@ -112,11 +112,11 @@ test("the sent panel keeps its post-acknowledgment focus", () => {
   );
 });
 
-test("Write another returns focus to the name field through the handoff", () => {
+test("Write another returns focus to the message through the handoff", () => {
   assert.match(writeAnotherBlock, /setFocusRequest\(\{ kind: "restart" \}\)/);
   assert.doesNotMatch(writeAnotherBlock, /\.focus\(/);
-  assert.match(focusHandoff, /kind === "restart"[\s\S]*?#contact-name/);
-  assert.match(plasticHome, /id="contact-name"/);
+  assert.match(focusHandoff, /kind === "restart"[\s\S]*?#contact-message/);
+  assert.match(plasticHome, /id="contact-message"/);
 });
 
 test("the email fallback stays inside the alert as the next tab stop", () => {

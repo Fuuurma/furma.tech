@@ -215,17 +215,13 @@ test("the water footer headlines working software and shares its supporting line
 
 test("the contact lede invites questions and feedback about the products", () => {
   const home = readFileSync("src/components/home/PlasticHome.tsx", "utf8");
-  const lede = home.match(/Ask about a product[\s\S]*?reads every message\./);
-  assert.ok(lede, "the contact lede must carry the studio's invitation");
-  const text = lede[0]
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&apos;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-  assert.equal(
-    text,
-    "Ask about a product, report a bug, or say what you think. One person reads every message.",
+  assert.ok(
+    home.includes(
+      'placeholder="Ask about a product, report a bug, or say what you think."',
+    ),
+    "the empty message must carry the studio's invitation",
   );
+  assert.match(home, /One person reads every message\./);
 });
 
 test("the brand page speaks monochrome craft, not sovereignty", () => {

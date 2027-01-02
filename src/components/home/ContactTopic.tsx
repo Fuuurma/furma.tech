@@ -80,7 +80,7 @@ export function ContactTopic({
 
   return (
     <div
-      className="max-w-full"
+      className="plastic-letter__topic"
       onKeyDown={(event) => {
         if (open && event.key === "Escape") {
           event.preventDefault();
@@ -113,7 +113,7 @@ export function ContactTopic({
           id={panelId}
           role="group"
           aria-label="Choose what this letter is about"
-          className="max-h-56 overflow-y-auto border border-t-0 border-foreground/15 px-4"
+          className="plastic-letter__topics max-h-56 overflow-y-auto border border-foreground bg-background px-4"
         >
           {choices.map((choice) => (
             <button

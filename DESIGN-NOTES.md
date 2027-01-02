@@ -134,8 +134,13 @@ When a decision changes, edit its section; do not append a new one.
 
 ## The contact letter
 
-- **One column.** Two columns make the reader choose which to read first.
-- **The label is a question and the answer is type on a rule.** No boxes.
+- **A postcard, because it gives every part a reason.** Furma disliked the form
+  beside a heading and liked only the envelope (2027-01-02). On a card the two
+  halves are familiar, and the answers are writing on rules. No boxes.
+- **The list of topics opens downwards.** The envelope is drawn over the page, so
+  a list that opens upwards has dots across it.
+- **The stamp's place is read from layout, not from the screen**, so the card can
+  slide in, turn and scroll without losing the envelope.
 - **The effect that reads `location.hash` on mount runs before any that writes
   it.** Otherwise `/#contact` opens the hero.
 

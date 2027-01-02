@@ -1244,24 +1244,239 @@ html.light {
 }
 
 /* ── Contact ────────────────────────────────────────────────────────────────
-   The direct addresses beside a short form. Labels sit above filled fields, and
-   the send action is a solid button. */
+   A postcard on the water: the message on the left, the address and the stamp
+   on the right, and Sitges on the back. */
 
-.plastic-contact {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: 40px clamp(40px, 7vw, 104px);
-  align-items: start;
+.postcard-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--background);
 }
 
-.plastic-contact__direct {
+.postcard-stage__scroll {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.postcard-stage__table {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: 32px;
-  font-size: 18px;
-  letter-spacing: -0.01em;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: 100%;
+  padding: 32px clamp(16px, 4vw, 48px);
+}
+
+.postcard {
+  position: relative;
+  width: min(100%, 1080px);
+  min-height: clamp(460px, 66svh, 640px);
+  display: grid;
+  border: 1px solid var(--foreground);
+  background: var(--background);
+  opacity: 0;
+  transform: translate3d(0, 46vh, 0) rotate(-5deg);
+}
+
+.postcard[data-here] {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.1s,
+    opacity 0.25s ease-out 0.1s;
+}
+
+.postcard__front {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  min-width: 0;
+}
+
+.postcard__side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(24px, 3vw, 40px);
+}
+
+.postcard__side--address {
+  gap: 20px;
+  background: radial-gradient(circle, var(--foreground) 1.1px, transparent 1.5px) 0 4px / 7px 7px
+    repeat-y;
+}
+
+.postcard__hello {
+  margin: 0 0 20px;
+  font-size: clamp(40px, 5vw, 68px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.postcard__message {
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.postcard__lines {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.postcard__postage {
+  position: relative;
+  align-self: flex-end;
+}
+
+.postcard__stamp {
+  --tooth: 12px;
+  width: 216px;
+  height: 180px;
+  padding: var(--tooth);
+  background: color-mix(in oklch, var(--foreground), var(--background) 94%);
+  mask:
+    radial-gradient(circle, #000 62%, transparent 66%) 0 0 / var(--tooth) var(--tooth),
+    linear-gradient(#000 0 0) center / calc(100% - var(--tooth)) calc(100% - var(--tooth)) no-repeat;
+}
+
+.postcard__stand {
+  width: 100%;
+  height: 116%;
+  margin-top: -8%;
+}
+
+.postcard__mark {
+  position: absolute;
+  right: 84px;
+  top: 34px;
+  width: 250px;
+  rotate: -9deg;
+  color: var(--foreground);
+  animation: postcard-strike 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.postcard__mark-ring,
+.postcard__mark-date {
+  fill: currentColor;
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+}
+
+.postcard__mark-date {
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+@keyframes postcard-strike {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+.postcard__back {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+}
+
+.postcard__picture {
+  position: relative;
+  overflow: hidden;
+  min-height: 260px;
+}
+
+.postcard__sea {
+  position: absolute;
+  inset: auto 0 0;
+  height: 30%;
+}
+
+.postcard__caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 40px;
+  padding: clamp(20px, 2.4vw, 32px);
+  border-top: 1px solid var(--foreground);
+}
+
+.postcard__caption > * {
+  margin: 0;
+}
+
+.postcard-stage__direct {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 32px;
+  font-size: var(--text-body);
+}
+
+@media (max-width: 860px) {
+  .postcard__front {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .postcard__side--address {
+    padding-top: 28px;
+    background-size: 7px 7px;
+    background-position: 4px 0;
+    background-repeat: repeat-x;
+  }
+
+  .postcard__postage {
+    position: absolute;
+    right: 16px;
+    top: 16px;
+  }
+
+  .postcard__stamp {
+    --tooth: 8px;
+    width: 116px;
+    height: 98px;
+  }
+
+  .postcard__mark {
+    right: 46px;
+    top: 24px;
+    width: 140px;
+  }
+
+  .postcard__hello {
+    display: flex;
+    align-items: center;
+    min-height: 98px;
+    margin: -8px 120px 12px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .postcard[data-here] {
+    transition: none;
+  }
+
+  .postcard__mark {
+    animation: none;
+  }
+}
+
+.plastic-letter__topic {
+  position: relative;
+}
+
+.plastic-letter__topics {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% + 4px) 0 auto;
 }
 
 .plastic-letter__topic-trigger {
@@ -1270,22 +1485,34 @@ html.light {
   gap: 12px;
   width: 100%;
   min-height: 48px;
-  padding: 0 16px;
-  border: 1px solid color-mix(in oklch, var(--foreground), transparent 85%);
-  background: transparent;
+  background: linear-gradient(
+      color-mix(in oklch, var(--foreground), transparent 55%),
+      color-mix(in oklch, var(--foreground), transparent 55%)
+    )
+    84px 100% / 100% 1px no-repeat;
   font-size: 18px;
   text-align: left;
   cursor: pointer;
+}
+
+.plastic-letter__topic-trigger > .plastic-letter__label {
+  width: 72px;
 }
 
 .plastic-letter__topic-trigger > :last-child {
   margin-left: auto;
 }
 
-.plastic-letter__topic-trigger:hover {
-  border-color: var(--foreground);
+.postcard__lines .plastic-letter__field {
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
 }
 
+.postcard__lines .plastic-field-error {
+  grid-column: 2;
+  padding-block: 4px 8px;
+}
 
 .plastic-letter__title {
   margin: 14px 0 0;
@@ -1333,16 +1560,17 @@ html.light {
 .plastic-letter__input {
   width: 100%;
   min-height: 48px;
-  padding: 11px 16px;
-  border: 1px solid transparent;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in oklch, var(--foreground), transparent 55%);
   border-radius: 0;
-  background: var(--muted);
+  background: transparent;
   font-family: var(--font-sans);
   font-size: 18px;
   line-height: 1.5;
   color: var(--foreground);
   outline: none;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .plastic-letter__input::placeholder {
@@ -1351,14 +1579,20 @@ html.light {
 
 .plastic-letter__input:focus-visible {
   border-color: var(--foreground);
-  background: var(--background);
-  outline: 2px solid var(--foreground);
-  outline-offset: -2px;
+  box-shadow: 0 2px 0 0 var(--foreground);
+  outline: none;
 }
 
 .plastic-letter__input--area {
-  resize: vertical;
-  min-height: 144px;
+  --line: 40px;
+  resize: none;
+  min-height: calc(var(--line) * 5);
+  border-bottom: 0;
+  font-size: 22px;
+  line-height: var(--line);
+  letter-spacing: -0.01em;
+  background: radial-gradient(circle, var(--foreground) 0.8px, transparent 1.2px) 0 17px / 7px
+    var(--line) local;
 }
 
 .plastic-letter__input--invalid {
@@ -1514,21 +1748,9 @@ html.light {
   opacity: 0.7;
 }
 
-@media (max-width: 860px) {
-  .plastic-contact {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .plastic-letter__sent {
-    margin-top: 0;
-  }
-}
-
-.plastic-letter__sent {
-  margin-top: 0;
-}
-
 .plastic-letter__receipt {
-  margin: 14px 0 0;
+  display: block;
+  margin: 6px 0 0;
   font-family: var(--font-mono);
   font-size: var(--text-meta);
   letter-spacing: 0.04em;
@@ -3412,11 +3634,6 @@ a.studio-chrome__view-link:hover {
   border: 0 solid var(--background);
 }
 
-.contact-stand {
-  height: clamp(140px, 30vh, 300px);
-  margin-top: clamp(16px, 4vh, 48px);
-}
-
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   .ink-stage,
   .ink-stage[data-ink-side="right"] {
@@ -3462,12 +3679,6 @@ a.studio-chrome__view-link:hover {
   .ink-stage .ink-stage__words,
   .ink-stage[data-ink-side="right"] .ink-stage__words {
     padding-block: 14px 16px;
-  }
-}
-
-@media (max-width: 760px) {
-  .contact-stand {
-    display: none;
   }
 }
 
