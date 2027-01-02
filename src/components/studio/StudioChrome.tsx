@@ -72,9 +72,22 @@ export function StudioChrome({
             </Link>
           )}
           <ThemeToggle />
+          {!projectsSlot ? (
+            <Link
+              href="/#contact"
+              className="studio-chrome__action studio-chrome__action--inline"
+            >
+              Contact
+            </Link>
+          ) : null}
         </nav>
 
-        <div className="studio-chrome__slot min-w-0 overflow-hidden">
+        <div
+          className={cn(
+            "studio-chrome__slot min-w-0 overflow-hidden",
+            !projectsSlot && "studio-chrome__slot--default",
+          )}
+        >
           {projectsSlot ?? (
             <div className="studio-chrome__slot-inner">
               {pageTitle ? (
