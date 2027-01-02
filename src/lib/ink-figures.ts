@@ -505,10 +505,10 @@ interface Actor {
   spin: number;
 }
 
-const SWELL = { stiffness: 90, damping: 19, mass: 0.9 } as const;
+const SWELL = { stiffness: 42, damping: 13, mass: 1 } as const;
 const SPIN_SECONDS = 2.6;
 const SPIN_GAP = { least: 1.2, most: 4.2 } as const;
-const CHOSEN_SIZE = 1.25;
+const CHOSEN_SIZE = 1.14;
 const RESTING_WEIGHT = 0.82;
 const GAZE = { stiffness: 40, damping: 12, mass: 0.8 } as const;
 const ARRIVAL_SECONDS = 1.1;

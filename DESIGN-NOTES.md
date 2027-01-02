@@ -73,6 +73,12 @@ When a decision changes, edit its section; do not append a new one.
 - **A value that changes on a timer sizes its slot from its longest form**, so the
   centred word does not shift. Do not mask the roll: large type has ink outside
   its line box.
+- **The word never appears, it regroups.** Its dots drift from one word to the next
+  (`src/lib/ink-word.ts`) and turn into type once they rest. A rise-and-fade in
+  0.4s felt like a jump scare (Furma, 2027-01-02). It changes every 5.6s, waits
+  190ms before following a hover, and keeps the name 900ms after.
+- **The wave keeps one clearing behind the word.** A clearing cut to each word
+  jumped with it.
 - **The moving word is decoration.** The same words are readable once as text.
 - **Products are objects in the wave's own dots, not cards.** Furma called the
   cards horrible. `src/lib/ink-figures.ts` holds the shapes. Each is a button with

@@ -8,13 +8,16 @@ import {
   type RefObject,
 } from "react";
 
+import { InkWord } from "@/components/home/InkWord";
 import type { HomeProject } from "@/lib/home-projects";
 import { FIGURE_SEATS, FIGURE_SPAN, type InkFigures } from "@/lib/ink-figures";
 import { STUDIO_KINDS } from "@/lib/studio-kinds";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 
-const KIND_HOLD = 3200;
-const RELEASE_HOLD = 420;
+const KIND_HOLD = 5600;
+const RELEASE_HOLD = 160;
+const NAME_DELAY = 190;
+const NAME_HOLD = 900;
 
 const FIELD_STYLE = {
   "--figure-wide": `min(${FIGURE_SPAN.wide.width}cqw, ${FIGURE_SPAN.wide.height}cqh, ${FIGURE_SPAN.most}px)`,
@@ -50,8 +53,11 @@ export function InkProductField({
   const reduceMotion = useStableReducedMotion();
   const [chosen, setChosen] = useState(-1);
   const [kind, setKind] = useState(0);
+  const [named, setNamed] = useState(-1);
+  const [described, setDescribed] = useState(0);
   const leaving = useRef<number | null>(null);
-  const product = projects[chosen];
+  const product = projects[reduceMotion ? chosen : named];
+  const detail = projects[described];
 
   const choose = (index: number) => {
     if (leaving.current !== null) window.clearTimeout(leaving.current);
@@ -77,6 +83,17 @@ export function InkProductField({
   useEffect(() => {
     figures.choose(chosen);
   }, [figures, chosen]);
+
+  useEffect(() => {
+    const id = window.setTimeout(
+      () => {
+        setNamed(chosen);
+        if (chosen >= 0) setDescribed(chosen);
+      },
+      chosen >= 0 ? NAME_DELAY : NAME_HOLD,
+    );
+    return () => window.clearTimeout(id);
+  }, [chosen]);
 
   useEffect(() => {
     if (!isActive || reduceMotion) return;
@@ -115,22 +132,31 @@ export function InkProductField({
   return (
     <div className="plastic-ink-field" style={FIELD_STYLE}>
       <h2 className="plastic-index">
-        <span className="plastic-index__type-row" aria-hidden="true">
-          <span
-            key={word}
-            data-screen-reserve
-            className={
-              still
-                ? "plastic-index__word plastic-index__word--static"
-                : "plastic-index__word"
-            }
-            style={{ "--letters": word.length } as CSSProperties}
-          >
-            {word}
+        {reduceMotion ? (
+          <span className="plastic-index__type-row" aria-hidden="true">
+            <span
+              data-screen-reserve
+              className={
+                still
+                  ? "plastic-index__word plastic-index__word--static"
+                  : "plastic-index__word"
+              }
+              style={{ "--letters": word.length } as CSSProperties}
+            >
+              {word}
+            </span>
           </span>
-        </span>
-        <span className="plastic-index__detail" aria-hidden="true">
-          {product ? `${product.category} · ${product.status}` : "\u00a0"}
+        ) : (
+          <span className="plastic-index__ink" aria-hidden="true">
+            <InkWord word={word} isActive={isActive} />
+          </span>
+        )}
+        <span
+          className="plastic-index__detail"
+          data-shown={product ? true : undefined}
+          aria-hidden="true"
+        >
+          {detail ? `${detail.category} · ${detail.status}` : "\u00a0"}
         </span>
         <span className="sr-only">{kinds}.</span>
       </h2>

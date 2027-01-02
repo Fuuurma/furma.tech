@@ -1026,19 +1026,49 @@ html.light {
   display: block;
   white-space: nowrap;
   font-size: min(1em, calc(168cqw / var(--letters)));
-  animation: plastic-index-rise 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  opacity: 1;
+  transition: opacity 0.35s ease-out;
+}
+
+.plastic-index__word[data-ink="loose"] {
+  opacity: 0;
+  transition-duration: 0.12s;
+}
+
+.plastic-index__ink {
+  display: block;
+}
+
+.plastic-index__ink .plastic-index__type-row {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 1.02em;
+}
+
+.plastic-index__pond {
+  position: absolute;
+  inset: 0 50%;
+  width: 54cqw;
+  translate: -50% 0;
+}
+
+.plastic-index__dots {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+}
+
+.plastic-index__dots[data-ink="rest"] {
+  opacity: 0;
+  transition: opacity 0.3s ease-in 0.2s;
 }
 
 @media (min-width: 761px) {
   .plastic-index__word:not(.plastic-index__word--static) {
     font-size: min(1em, calc(122cqw / var(--letters)));
-  }
-}
-
-@keyframes plastic-index-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 0.18em, 0);
   }
 }
 
@@ -1067,6 +1097,13 @@ html.light {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: color-mix(in oklch, var(--foreground), transparent 30%);
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+}
+
+.plastic-index__detail[data-shown] {
+  opacity: 1;
+  transition-delay: 0.55s;
 }
 
 .plastic-ink-list {
@@ -1111,18 +1148,18 @@ html.light {
 }
 
 .plastic-ink-product__name {
-  transform: translateY(calc(100% + 8px));
+  transform: translateY(calc(100% + 16px));
   white-space: nowrap;
   font-family: var(--font-sans);
   font-size: var(--text-body);
   font-weight: 500;
   line-height: 1.3;
   color: color-mix(in oklch, var(--foreground), transparent 12%);
-  transition: opacity 0.18s ease-out;
+  transition: color 0.35s ease-out;
 }
 
 .plastic-ink-product[data-chosen] .plastic-ink-product__name {
-  opacity: 0;
+  color: var(--foreground);
 }
 
 .plastic-onward {
@@ -1201,7 +1238,6 @@ html.light {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plastic-index__word,
   .plastic-onward__drip i {
     animation: none;
   }
