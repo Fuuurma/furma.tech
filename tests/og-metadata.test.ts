@@ -363,8 +363,12 @@ test("live product screen alts describe the refreshed composition without volati
       "Tic-Tac-Toe Disappear start screen: a 3x3 game board on the left beside a right-hand panel headed Your oldest mark vanishes. The panel offers Get started and I know how to play choices, and the screen has a language switch.",
     "gambit-deck":
       "Gambit Deck home screen: the Gambit Deck title under fanned cards and a pawn on the left, beside a right-hand menu of Play Online, Daily deal, vs AI and Local 2-Player choices, with a guest Playing as chip and a tour prompt.",
+    burned:
+      "Burned home screen: a rotating coloured-block headline with a year-with-AI-agents description and a Download the scanner panel on the left, beside a wall of AI-tool logos on the right.",
     qart:
       "QArt start page: a QR code drawn into Hokusai's South Wind, Clear Sky on the right beside the heading QR codes people actually want to scan, a link field and a row of picture choices on the left.",
+    bloxs:
+      "Bloxs home screen: the heading React components you can make your own. beside an Add your first component code panel, above a grid of component examples with theme controls.",
     putarenfe:
       "puta.renfe home page in Spanish: a monthly punctuality figure for Murcia/Alicante on the left beside a chart of punctuality across commuter networks on the right.",
   };
@@ -390,12 +394,20 @@ test("live product screen alts describe the refreshed composition without volati
   }
 });
 
-test("live Tic-Tac-Toe and Puta Renfe screen pairs match their refreshed SHA-256 pins", () => {
+test("live product screen pairs match their refreshed SHA-256 pins", () => {
   const pins: Record<string, string> = {
     "public/showcase/tictactoe-screen.jpg":
       "38ab65a30c4ba35dd4f5ac0d6239429c43ffab9fad05299c805c548a0a163096",
     "public/peek/tic-tac-toe-screen.webp":
       "12037456822a4547e874c44919ca5f5e4de4057822ce3359f6a81651d5b320d9",
+    "public/showcase/burned-screen.jpg":
+      "6ea55f2d538be7cc2d6fe7b7a45267b96014a1adf76ea6f63c32cea787dd0168",
+    "public/peek/burned-screen.webp":
+      "78df8262070b55e7047ae3a3d0a7c608cab46d2d64837fb6827979adff0d5ad5",
+    "public/showcase/bloxs-screen.jpg":
+      "34a7d88dcab0a25fa9dd96f954d49d99213711eecf72009fa3fdcea09f5110c8",
+    "public/peek/bloxs-screen.webp":
+      "1dc662d7ac6a993fbf9b77e8b507ad98fdaf246485cfdc316e6dc1602791e6cb",
     "public/showcase/puta-renfe-screen.jpg":
       "f9b14696cd198701dd218e06297e873ac35acbf50f257e1f58ddc94f86ca62c6",
     "public/peek/putarenfe-screen.webp":
