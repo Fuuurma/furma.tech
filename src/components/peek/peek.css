@@ -395,8 +395,8 @@
     grid-template: "title" auto "scene" 1fr "door" auto / minmax(0, 1fr);
     gap: 16px;
     padding-block: 24px;
-    min-height: calc(100svh - 94px);
-    scroll-margin-top: 94px;
+    min-height: calc(100svh - 57px);
+    scroll-margin-top: 57px;
   }
   .peek .peek-title { align-self: start; }
   .peek .peek-line { margin-top: 8px; max-width: 30ch; }

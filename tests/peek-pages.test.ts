@@ -214,15 +214,38 @@ test("Benxer ranks real models, dated, in order, from a zero baseline", () => {
   assert.equal(new Set(BOARDS.map(({ rows }) => rows[0][0])).size, BOARDS.length);
 });
 
+test("mobile studio chrome keeps contact on one row", () => {
+  const chrome = read("src/components/studio/StudioChrome.tsx");
+  const css = read("src/app/globals.css");
+
+  assert.match(chrome, /studio-chrome__action--inline/);
+  assert.match(chrome, /studio-chrome__slot--default/);
+
+  const mobileStart = css.indexOf("@media (max-width: 768px)");
+  assert.ok(mobileStart !== -1, "mobile chrome breakpoint exists");
+  const mobile = css.slice(mobileStart);
+
+  assert.match(mobile, /\.studio-chrome__slot--default\s*\{[^}]*display:\s*none/);
+  assert.match(mobile, /\.studio-chrome__action--inline\s*\{[^}]*display:\s*inline-flex/);
+  assert.match(
+    mobile,
+    /\.studio-chrome__row:has\(> \.studio-chrome__slot--default\)\s*\{[^}]*grid-template-rows:\s*auto/,
+  );
+  assert.match(
+    mobile,
+    /\.studio-chrome__row:has\(> \.studio-chrome__slot--default\)\s*\{[^}]*min-height:\s*var\(--plastic-nav-h/,
+  );
+});
+
 test("mobile peek stage fits the mobile chrome and oversized scenes shrink", () => {
   const mobileStart = styles.indexOf("@media (max-width: 860px)");
-  const mobileEnd = styles.indexOf("@media (prefers-reduced-motion");
+  const mobileEnd = styles.indexOf("@media (max-height:");
   const mobile = styles.slice(mobileStart, mobileEnd);
 
-  assert.match(mobile, /min-height:\s*calc\(100svh\s*-\s*94px\)/);
-  assert.match(mobile, /scroll-margin-top:\s*94px/);
-  assert.doesNotMatch(mobile, /100svh\s*-\s*57px/);
-  assert.doesNotMatch(mobile, /scroll-margin-top:\s*57px/);
+  assert.match(mobile, /min-height:\s*calc\(100svh\s*-\s*57px\)/);
+  assert.match(mobile, /scroll-margin-top:\s*57px/);
+  assert.doesNotMatch(mobile, /100svh\s*-\s*94px/);
+  assert.doesNotMatch(mobile, /scroll-margin-top:\s*94px/);
 
   assert.match(styles, /\.peek-stage\s*\{[^}]*min-height:\s*calc\(100svh\s*-\s*57px\)/);
 
