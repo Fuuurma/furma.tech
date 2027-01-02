@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Puta Renfe",
     description:
-      "A Renfe reliability dashboard measured from the operator's own open-data feeds.",
+      "Open in Beta: a Renfe reliability dashboard measured from the operator's own open-data feeds.",
     images: [
       shareImage,
       getOgImageUrl({
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Puta Renfe",
     description:
-      "A Renfe reliability dashboard measured from the operator's own open-data feeds.",
+      "Open in Beta: a Renfe reliability dashboard measured from the operator's own open-data feeds.",
     images: [
       shareImage,
       getOgImageUrl({

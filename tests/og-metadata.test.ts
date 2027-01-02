@@ -521,3 +521,27 @@ test("non-beta product pages state their status in the share descriptions", () =
     }
   }
 });
+
+test("beta product pages state their Beta status in the share descriptions", () => {
+  const cases = [
+    { file: "src/app/portfolio/qart/page.tsx" },
+    { file: "src/app/portfolio/putarenfe/page.tsx" },
+  ];
+  for (const entry of cases) {
+    const src = readFileSync(entry.file, "utf8");
+    for (const key of ["openGraph", "twitter"] as const) {
+      const block = readMetadataBlock(src, key);
+      const description =
+        block.match(/description:\s*["']([^"']+)["']/)?.[1] ?? "";
+      assert.ok(
+        description.includes("Beta"),
+        `${entry.file} ${key} description must state "Beta"`,
+      );
+      assert.doesNotMatch(
+        description,
+        /in development/i,
+        `${entry.file} ${key} description must not state "In development"`,
+      );
+    }
+  }
+});

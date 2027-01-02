@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "QArt — QR Studio",
     description:
-      "A QR code stays scannable while its look is generated and art-directed.",
+      "Open in Beta: a QR code stays scannable while its look is generated and art-directed.",
     images: [
       shareImage,
       getOgImageUrl({
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "QArt — QR Studio",
     description:
-      "A QR code stays scannable while its look is generated and art-directed.",
+      "Open in Beta: a QR code stays scannable while its look is generated and art-directed.",
     images: [
       shareImage,
       getOgImageUrl({
