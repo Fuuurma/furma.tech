@@ -119,7 +119,6 @@ test("suggestions only reference live catalogue routes", async () => {
   const allowedHrefs = new Set([
     ...HOME_PROJECTS.map((project) => project.href),
     "/portfolio",
-    "/showcase",
     "/privacy",
     "/#contact",
   ]);

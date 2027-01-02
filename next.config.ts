@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/(.*)", headers: [...STATIC_SECURITY_HEADERS] },
       {
-        source: "/showcase/:file.:ext(mp4|jpg)",
+        source: "/showcase/:file.:ext(jpg)",
         headers: [
           ...STATIC_SECURITY_HEADERS,
           { key: "Cache-Control", value: "public, max-age=86400" },
@@ -59,6 +59,7 @@ const nextConfig: NextConfig = {
       { source: "/about", destination: "/", permanent: true },
       { source: "/docs", destination: "/", permanent: true },
       { source: "/contact", destination: "/#contact", permanent: true },
+      { source: "/showcase", destination: "/portfolio", permanent: true },
       { source: "/projects/:path*", destination: "/portfolio/:path*", permanent: true },
       { source: "/products", destination: "/portfolio", permanent: true },
       { source: "/products/:slug", destination: "/portfolio/:slug", permanent: true },

@@ -30,6 +30,10 @@ When a decision changes, edit its section; do not append a new one.
 - **The theme switch shows both states by name.** One icon for "the other theme"
   reads backwards half the time.
 
+- **The theme change is one sheet of dots** (`src/lib/theme-turn.ts`). The old ink
+  becomes the new paper, so the sheet keeps its colour while the page changes
+  under it. Reading the new paper too early flashed the whole screen.
+
 ## The screens: wave, water and ink
 
 - **One printing rule.** A mark's area is the share of its cell that the tone asks

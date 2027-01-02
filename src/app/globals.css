@@ -3234,6 +3234,21 @@ a.studio-chrome__view-link:hover {
 }
 /* phone chrome — end */
 
+.theme-ink {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+.theme-turning *,
+.theme-turning *::before,
+.theme-turning *::after {
+  transition: none !important;
+}
+
 .ink-traveller {
   position: absolute;
   inset: 0;

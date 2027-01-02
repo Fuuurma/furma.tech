@@ -173,7 +173,7 @@ test("every archived route is noindex and declares no canonical", () => {
   }
 });
 
-test("portfolio, showcase and privacy declare route OG images and a matching twitter card", () => {
+test("portfolio and privacy declare route OG images and a matching twitter card", () => {
   const cases = [
     {
       file: "src/app/portfolio/page.tsx",
@@ -182,14 +182,6 @@ test("portfolio, showcase and privacy declare route OG images and a matching twi
       pageTitle: "Portfolio — Furma.tech",
       description:
         "Games, tools and civic software from a bootstrapped studio. Explore the Furma.tech portfolio.",
-    },
-    {
-      file: "src/app/showcase/page.tsx",
-      title: "Showcase",
-      subtitle: "Recorded product films.",
-      pageTitle: "Showcase — Furma.tech",
-      description:
-        "The current catalogue: a short film for each product that has one, and a door to the case page's tryable example for every product.",
     },
     {
       file: "src/app/privacy/page.tsx",

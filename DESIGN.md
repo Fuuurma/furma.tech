@@ -68,6 +68,10 @@ not the default public face until a deliberate cutover.
 - The envelope leaves only when the provider has confirmed the message
 - Going to a product page carries the name, and the Next block grows into the
   page it opens. Only these two travel; everything else crossfades
+- Changing the theme pours ink out of the switch until the sheet is full, then
+  opens it on the new theme. Light drains back into the switch. Under 1.5s
+- There is no page that collects the products' demos or films. Each product
+  shows itself on its own page (Furma, 2027-01-02)
 - Motion never holds a page back: an arrival ends within 1.5s, input works
   during it, and reduced motion shows the finished page at once
 

@@ -1,7 +1,5 @@
-import { ProjectFilm } from "@/components/ui/project/ProjectFilm";
 import { ALL_PROJECT_HERO_MAP } from "@/lib/archived-project-heroes";
 import { getProductScreen } from "@/lib/product-screens";
-import { getShowcaseFilm } from "@/lib/showcase-films";
 import { cn } from "@/lib/utils";
 
 interface ProjectCoverVisualProps {
@@ -10,7 +8,7 @@ interface ProjectCoverVisualProps {
 }
 
 /**
- * Case-page cover: real screen, then showcase film, else the shared
+ * Case-page cover: real screen, else the shared
  * cover mock for the project, advertised or archived.
  */
 export function ProjectCoverVisual({
@@ -37,9 +35,6 @@ export function ProjectCoverVisual({
       </figure>
     );
   }
-
-  const film = getShowcaseFilm(projectId);
-  if (film) return <ProjectFilm film={film} className={className} />;
 
   const Hero = ALL_PROJECT_HERO_MAP[projectId];
   if (!Hero) {

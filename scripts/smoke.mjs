@@ -14,7 +14,7 @@
  * every one of them drifted from the others.
  *
  * Asserts that every required content route serves 200 with the main landmark
- * + a heading — the advertised catalogue (HOME_PROJECTS + /showcase) derived
+ * + a heading — the advertised catalogue (HOME_PROJECTS) derived
  * from the honest list itself, so the routes cannot drift from the site —
  * that one archived page stays reachable without being advertised, that /v2
  * stays noindex, that the sitemap lists the canonical catalogue routes and
@@ -83,7 +83,6 @@ for (const project of HOME_PROJECTS) {
 const REQUIRED_ROUTES = [
   { path: "/", heading: "furma.tech" },
   { path: "/portfolio", heading: "products" },
-  { path: "/showcase", heading: "Current work, in motion", strictHeading: true },
   ...HOME_PROJECTS.map((p) => ({
     path: p.href,
     heading: CATALOGUE_HEADINGS[p.href],
@@ -167,7 +166,7 @@ try {
   if (/<url[\s/>]/.test(text)) {
     // The sitemap carries the projects the site shows, and nothing it has
     // stopped advertising: paused work keeps its page but not a submission.
-    const cataloguePaths = ["/showcase", ...HOME_PROJECTS.map((p) => p.href)];
+    const cataloguePaths = HOME_PROJECTS.map((p) => p.href);
     for (const href of cataloguePaths) {
       must(text.includes(href), `sitemap missing ${href}`);
     }

@@ -41,7 +41,6 @@ const CARDS: readonly OgCardEntry[] = [
   { title: "Nexus", subtitle: "Durable Agent Runtime", variant: "aitlas", category: "AI INFRASTRUCTURE" },
   { title: "Agents Store", subtitle: "AI Agent Marketplace", variant: "aitlas", category: "AI INFRASTRUCTURE" },
   { title: "Portfolio", subtitle: "The catalogue of products the studio builds.", variant: "route", category: "WORK" },
-  { title: "Showcase", subtitle: "Recorded product films.", variant: "route", category: "FILMS" },
   { title: "Privacy", subtitle: "What this site collects.", variant: "route", category: "POLICY" },
 ];
 

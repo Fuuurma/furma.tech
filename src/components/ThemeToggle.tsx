@@ -1,7 +1,9 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
+import { turnTheme, type ThemeName } from "@/lib/theme-turn";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,6 +14,12 @@ import { cn } from "@/lib/utils";
 export default function ThemeToggle({ className = "" }: { className?: string }) {
   const { theme, setTheme } = useTheme();
 
+  const turn = (next: ThemeName) => (event: MouseEvent<HTMLButtonElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const origin = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    void turnTheme(next, origin, () => setTheme(next));
+  };
+
   return (
     <div
       className={cn("studio-chrome__theme", className)}
@@ -20,7 +28,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
     >
       <button
         type="button"
-        onClick={() => setTheme("light")}
+        onClick={turn("light")}
         aria-pressed={theme === "light"}
         aria-label="Light theme"
         title="Light"
@@ -29,7 +37,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
       </button>
       <button
         type="button"
-        onClick={() => setTheme("dark")}
+        onClick={turn("dark")}
         aria-pressed={theme === "dark"}
         aria-label="Dark theme"
         title="Dark"

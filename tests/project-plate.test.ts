@@ -192,16 +192,15 @@ test("the case-page cover resolves advertised and archived art through one looku
   assert.match(lookup, /\.\.\.ARCHIVED_PROJECT_HERO_MAP/);
 });
 
-test("the case-page cover tries a real screen before film or hero art", () => {
+test("the case-page cover tries a real screen before hero art", () => {
   assert.match(coverSource, /getProductScreen\(projectId\)/);
   assert.match(coverSource, /Product screen/);
   const screenAt = coverSource.indexOf("getProductScreen(projectId)");
-  const filmAt = coverSource.indexOf("getShowcaseFilm(projectId)");
   const heroAt = coverSource.indexOf("ALL_PROJECT_HERO_MAP[projectId]");
-  assert.ok(screenAt !== -1 && filmAt !== -1 && heroAt !== -1);
+  assert.ok(screenAt !== -1 && heroAt !== -1);
   assert.ok(
-    screenAt < filmAt && filmAt < heroAt,
-    "the cover must try screen, then film, then hero art",
+    screenAt < heroAt,
+    "the cover must try the screen before hero art",
   );
 });
 

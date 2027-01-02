@@ -111,7 +111,6 @@ const EMPTY_SITEMAP_XML = sitemapXml([]);
 const CONFIGURED_SITEMAP_LOCATIONS = [
   "https://example.com",
   "https://example.com/portfolio",
-  "https://example.com/showcase",
   "https://example.com/privacy",
   ...HOME_PROJECTS.map((project) => `https://example.com${project.href}`),
 ];
@@ -240,7 +239,6 @@ test("sitemap: the URL set is preserved", () => {
   assert.deepEqual(urls, [
     BASE,
     `${BASE}/portfolio`,
-    `${BASE}/showcase`,
     `${BASE}/privacy`,
     ...HOME_PROJECTS.map((p) => `${BASE}${p.href}`),
   ]);
@@ -281,7 +279,7 @@ test("sitemap: the route feeds buildSitemap HOME_PROJECTS and nothing wider", ()
 
 test("sitemap: the built URL set carries no archived project page", () => {
   const urls = buildSitemap(BASE, HOME_PROJECTS).map((entry) => entry.url);
-  assert.equal(urls.length, 4 + HOME_PROJECTS.length);
+  assert.equal(urls.length, 3 + HOME_PROJECTS.length);
   for (const project of ARCHIVED_PROJECTS) {
     assert.ok(
       !urls.includes(`${BASE}${project.href}`),
@@ -304,11 +302,11 @@ test("smoke gate: a populated sitemap keeps the strict catalogue assertions", as
 
 test("smoke gate: a populated sitemap missing catalogue entries still fails", async () => {
   const locations = CONFIGURED_SITEMAP_LOCATIONS.filter(
-    (location) => !location.endsWith("/showcase"),
+    (location) => !location.endsWith("/portfolio/qart"),
   );
   const result = await smokeAgainst(sitemapXml(locations), CONFIGURED_ROBOTS_TXT);
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /FAIL \/sitemap\.xml: sitemap missing \/showcase/);
+  assert.match(result.stderr, /FAIL \/sitemap\.xml: sitemap missing \/portfolio\/qart/);
 });
 
 test("smoke gate: an empty sitemap fails while robots.txt advertises a sitemap or host", async () => {

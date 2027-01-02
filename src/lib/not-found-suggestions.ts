@@ -26,14 +26,7 @@ const CORE_ROUTES: Array<{
     label: "Portfolio",
     detail: "All current studio work",
     href: "/portfolio",
-    tokens: "portfolio work projects studio",
-  },
-  {
-    id: "route-showcase",
-    label: "Showcase",
-    detail: "Selected work on display",
-    href: "/showcase",
-    tokens: "showcase show case work demos",
+    tokens: "portfolio work projects studio showcase demos",
   },
   {
     id: "route-privacy",

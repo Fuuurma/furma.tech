@@ -150,7 +150,7 @@ test("static config headers keep the pinned non-CSP headers and emit CSP only on
 
 test("showcase media responses carry a bounded one-day cache and all security headers", async () => {
   const rules = await nextConfig.headers();
-  const showcase = rules.find((rule) => rule.source === "/showcase/:file.:ext(mp4|jpg)");
+  const showcase = rules.find((rule) => rule.source === "/showcase/:file.:ext(jpg)");
   assert.ok(showcase, "missing /showcase media header rule");
 
   const showcaseHeaders = new Map(showcase.headers.map((header) => [header.key, header.value]));
@@ -166,7 +166,7 @@ test("showcase media responses carry a bounded one-day cache and all security he
   }
 });
 
-test("the showcase cache rule covers media files, never the /showcase page", async () => {
+test("the showcase cache rule covers screens only", async () => {
   const rules = await nextConfig.headers();
   const showcase = rules.find((rule) => rule.source.startsWith("/showcase"));
   assert.ok(showcase, "missing /showcase header rule");
@@ -177,13 +177,12 @@ test("the showcase cache rule covers media files, never the /showcase page", asy
     strict: true,
   });
 
-  assert.equal(match.test("/showcase"), false, "the /showcase page must keep its default cache header");
+  assert.equal(match.test("/showcase"), false);
   assert.equal(match.test("/showcase/"), false);
   assert.equal(match.test("/showcase/notes"), false);
   assert.equal(match.test("/showcase/notes.html"), false);
 
-  for (const slug of ["tictactoe", "qart", "puta-renfe"]) {
-    assert.equal(match.test(`/showcase/${slug}.mp4`), true, `missing cache for ${slug}.mp4`);
+  for (const slug of ["tictactoe-screen", "qart-screen", "puta-renfe-screen"]) {
     assert.equal(match.test(`/showcase/${slug}.jpg`), true, `missing cache for ${slug}.jpg`);
   }
 });

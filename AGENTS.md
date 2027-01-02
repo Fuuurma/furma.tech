@@ -32,7 +32,7 @@ fails when this list drifts from it.
 
 | Path | Holds |
 |---|---|
-| `src/app/` | Routes: `/`, `/portfolio`, `/portfolio/[project]`, `/showcase`, `/privacy`, `/brand`, `/styleguide`. `/v2` is a separate concept with its own layout |
+| `src/app/` | Routes: `/`, `/portfolio`, `/portfolio/[project]`, `/privacy`, `/brand`, `/styleguide`. `/v2` is a separate concept with its own layout |
 | `src/components/home/` | The home tour. `portfolio/` holds case pages and the try-it examples |
 | `src/components/peek/` | The product pages: one scene each, one shared frame |
 | `src/lib/` | Pure logic behind each example, the contact boundary, SEO and the ink effects |

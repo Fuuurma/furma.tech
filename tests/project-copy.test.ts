@@ -144,16 +144,15 @@ test("Detail cover labels the artwork as a concept visual", () => {
   assert.match(coverVisual, /not a (product )?screenshot/i);
 });
 
-test("Detail cover resolves a real screen before film or concept art", () => {
+test("Detail cover resolves a real screen before concept art", () => {
   assert.match(coverVisual, /getProductScreen\(projectId\)/);
   assert.match(coverVisual, /Product screen/);
   const screenAt = coverVisual.indexOf("getProductScreen(projectId)");
-  const filmAt = coverVisual.indexOf("getShowcaseFilm(projectId)");
   const heroAt = coverVisual.indexOf("ALL_PROJECT_HERO_MAP[projectId]");
-  assert.ok(screenAt !== -1 && filmAt !== -1 && heroAt !== -1);
+  assert.ok(screenAt !== -1 && heroAt !== -1);
   assert.ok(
-    screenAt < filmAt && filmAt < heroAt,
-    "the cover must try screen, then film, then hero art",
+    screenAt < heroAt,
+    "the cover must try the screen before hero art",
   );
 });
 

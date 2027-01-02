@@ -50,14 +50,6 @@ export function StudioSiteFooter() {
               </li>
               <li>
                 <Link
-                  href="/showcase"
-                  className="text-body text-foreground/65 hover:text-foreground transition-colors"
-                >
-                  Films
-                </Link>
-              </li>
-              <li>
-                <Link
                   href="/brand"
                   className="text-body text-foreground/65 hover:text-foreground transition-colors"
                 >

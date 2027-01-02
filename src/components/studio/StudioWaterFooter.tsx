@@ -223,13 +223,6 @@ export function StudioWaterFooter({
                 >
                   All projects <span aria-hidden>→</span>
                 </Link>
-                <Link
-                  href="/showcase"
-                  className="inline-flex items-center gap-2 plastic-label studio-plate__ink motion-link-subtle"
-                  data-screen-reserve
-                >
-                  Films <span aria-hidden>→</span>
-                </Link>
               </div>
             </SlideReveal>
           </div>

@@ -58,21 +58,6 @@ test("renfe-room-link.test.ts registers hooks through the shared harness", () =>
   registersWith("renfe-room-link.test.ts", '{ relative: "dot-only" }');
 });
 
-test("showcase-circuit.test.ts registers hooks through the shared harness", () => {
-  registersWith(
-    "showcase-circuit.test.ts",
-    '{ alias: "probe-tsx", relative: "dot-only" }',
-  );
-});
-
-test("showcase-items.test.ts registers hooks through the shared harness", () => {
-  registersWith("showcase-items.test.ts", '{ relative: "dot-only" }');
-});
-
-test("showcase-try-door.test.ts registers hooks through the shared harness", () => {
-  registersWith("showcase-try-door.test.ts", '{ relative: "dot-only" }');
-});
-
 test("studio-catalogue.test.ts registers hooks through the shared harness", () => {
   registersWith("studio-catalogue.test.ts", '{ alias: "probe", relative: "probe" }');
 });

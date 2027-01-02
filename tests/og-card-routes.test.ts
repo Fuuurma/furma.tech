@@ -9,17 +9,12 @@ const { resolveOgCard } = await import("../src/lib/og-card.ts");
 
 const ROUTE_SRC = readSource("src/app/og/route.tsx");
 
-test("Portfolio, Showcase, and Privacy resolve to dedicated route cards", () => {
+test("Portfolio and Privacy resolve to dedicated route cards", () => {
   const cases = [
     {
       title: "Portfolio",
       subtitle: "The catalogue of products the studio builds.",
       category: "WORK",
-    },
-    {
-      title: "Showcase",
-      subtitle: "Recorded product films.",
-      category: "FILMS",
     },
     {
       title: "Privacy",
@@ -79,7 +74,7 @@ test("unknown or arbitrary route-shaped params fall back to the studio card", ()
     new URLSearchParams("title=Portfolio&subtitle=The+catalogue+of+products+the+studio+builds.&variant=product"),
     new URLSearchParams("title=Portfolio&subtitle=Hacked&variant=route"),
     new URLSearchParams("title=Privacy&subtitle=Steal+your+data&variant=route"),
-    new URLSearchParams("title=Showcase&subtitle=Recorded+product+films."),
+    new URLSearchParams("title=Showcase&subtitle=Recorded+product+films.&variant=route"),
     new URLSearchParams("title=Admin&subtitle=Secret&variant=route"),
     new URLSearchParams("title=Portfolio&subtitle=The+catalogue+of+products+the+studio+builds.&variant=studio"),
   ];
