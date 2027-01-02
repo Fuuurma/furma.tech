@@ -261,6 +261,27 @@ test("every advertised product screen pairs its master with a 960w derivative", 
   }
 });
 
+test("the QArt peek images stay inside their byte ceilings", () => {
+  for (const name of ["fuji", "shower", "adeline"]) {
+    const path = `public/peek/qart-${name}.webp`;
+    const bytes = statSync(new URL(`../${path}`, import.meta.url)).size;
+    assert.ok(
+      bytes <= 120_000,
+      `${path} is ${bytes} bytes, over the 120,000-byte painting ceiling`,
+    );
+  }
+  for (const [path, ceiling] of [
+    ["public/peek/qart-screen.webp", 120_000],
+    ["public/peek/qart-screen-960.webp", 80_000],
+  ] as const) {
+    const bytes = statSync(new URL(`../${path}`, import.meta.url)).size;
+    assert.ok(
+      bytes <= ceiling,
+      `${path} is ${bytes} bytes, over its ${ceiling}-byte ceiling`,
+    );
+  }
+});
+
 test("every advertised product has a 960px WebP derivative under the byte ceiling", () => {
   for (const { id } of ADVERTISED_SCREENS) {
     const path = `public/peek/${id}-screen-960.webp`;
