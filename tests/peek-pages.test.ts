@@ -146,6 +146,37 @@ test("mobile peek stage fits the mobile chrome and oversized scenes shrink", () 
   assert.match(mobile, /\.peek--triail\s+\.judge__stamp\s*\{[^}]*bottom:\s*\d+px[^}]*width:\s*44px/);
 });
 
+test("bloxs stack parts stay clear of the title and readable when apart on a phone", () => {
+  const mobileStart = styles.indexOf("@media (max-width: 860px)");
+  const mobileEnd = styles.indexOf("@media (prefers-reduced-motion");
+  const mobile = styles.slice(mobileStart, mobileEnd);
+
+  const apart = mobile.match(/\.stack__space--apart\s*\{([^}]+)\}/)?.[1] ?? "";
+  assert.ok(apart, "phone apart rule exists");
+  const tilt = apart.match(/rotateX\(([-\d.]+)deg\)/);
+  assert.ok(tilt && Number(tilt[1]) <= 30, "phone apart tilt stays gentle so part text keeps its height");
+  assert.doesNotMatch(apart, /scale\(/, "phone apart does not shrink the parts");
+  assert.doesNotMatch(apart, /rotateZ\(/, "phone apart keeps no in-plane twist");
+  const rowGap = apart.match(/row-gap:\s*(\d+)px/);
+  assert.ok(rowGap && Number(rowGap[1]) >= 24, "apart parts separate so file labels sit in the gaps");
+  const padTop = apart.match(/padding-top:\s*(\d+)px/);
+  assert.ok(padTop && Number(padTop[1]) >= 20, "apart space reserves room for the first file label");
+  assert.match(mobile, /\.stack__space\s*\{[^}]*row-gap/, "the apart separation animates with the transform");
+
+  const part = mobile.match(/\.stack__space--apart\s+\.stack__part\s*\{([^}]+)\}/)?.[1] ?? "";
+  const depth = part.match(/--depth\)\s*\*\s*([-\d.]+)px/);
+  assert.ok(depth && Number(depth[1]) <= 16, "phone apart depth stays compact");
+
+  const file = mobile.match(/\.stack__file\s*\{([^}]+)\}/)?.[1] ?? "";
+  assert.match(file, /pointer-events:\s*none/, "the decorative file label never intercepts taps");
+  assert.doesNotMatch(file, /(?:^|;)\s*(?:top|bottom)\s*:\s*\d+px/, "the file label stays above its part, clear of part content");
+
+  const base = styles.slice(0, styles.indexOf("@media"));
+  assert.match(base, /\.stack__space--apart\s*\{[^}]*rotateX\(54deg\)[^}]*rotateZ\(-34deg\)[^}]*scale\(0\.86\)/, "desktop apart transform is unchanged");
+  assert.match(base, /\.stack__space--apart\s+\.stack__part\s*\{[^}]*\* 74px/, "desktop apart depth is unchanged");
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?transition: none !important/, "reduced motion still collapses every transition");
+});
+
 test("compact-height peek stage shrinks the oversized scenes on both layouts", () => {
   const bare = /@media \(max-height: \d+px\) \{/;
   assert.match(
