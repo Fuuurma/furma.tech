@@ -5,6 +5,7 @@ import jsQR from "jsqr";
 import sharp from "sharp";
 import { parseAnalyticsEventBody } from "../src/lib/analytics-events.ts";
 import { GAMBIT_PEEK_CARDS } from "../src/lib/gambit-peek-cards.ts";
+import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import {
   PICTURES,
   currentPaintPicture,
@@ -256,3 +257,198 @@ test("compact-height peek stage shrinks the oversized scenes on both layouts", (
     assert.match(short, rule);
   }
 });
+
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const mediaBlock = (prelude: string) => {
+  const start = styles.indexOf(prelude);
+  if (start === -1) return "";
+  const open = styles.indexOf("{", start);
+  if (open === -1) return "";
+  let depth = 0;
+  for (let index = open; index < styles.length; index += 1) {
+    if (styles[index] === "{") depth += 1;
+    if (styles[index] === "}") {
+      depth -= 1;
+      if (depth === 0) return styles.slice(open + 1, index);
+    }
+  }
+  return "";
+};
+
+const ruleBody = (source: string, selector: string) => {
+  const pattern = new RegExp(
+    `(?:^|})\\s*${escapeRegExp(selector)}\\s*\\{([^}]*)`,
+    "m",
+  );
+  return source.match(pattern)?.[1] ?? "";
+};
+
+const phoneMobile = mediaBlock("@media (max-width: 860px)");
+const compactPhone = mediaBlock(
+  "@media (max-width: 860px) and (max-height: 750px)",
+);
+const desktopBase = styles.slice(0, styles.indexOf("@media"));
+
+const PHONE_SCENE_RULES: Readonly<
+  Record<string, readonly (readonly [string, RegExp, string])[]>
+> = {
+  "tic-tac-toe": [
+    [
+      ".peek--tic-tac-toe .vanish",
+      /width:\s*min\(100%,\s*35svh\)/,
+      "the board is capped to 35svh",
+    ],
+  ],
+  "gambit-deck": [
+    [
+      ".peek--gambit-deck .gambit__board",
+      /width:\s*min\(100%,\s*200px\)/,
+      "the board is capped to 200px",
+    ],
+    [
+      ".peek--gambit-deck .gambit__card",
+      /width:\s*clamp\(64px,\s*9svh,\s*100px\)/,
+      "the cards are capped to 9svh",
+    ],
+  ],
+  burned: [
+    [
+      ".peek--burned .burn__words",
+      /font-size:\s*min\(16vw,\s*20svh\)/,
+      "the word wall is capped to 16vw and 20svh",
+    ],
+  ],
+  benxer: [
+    [
+      ".peek--benxer .weigh__needs",
+      /flex-wrap:\s*nowrap/,
+      "the needs stay on one row",
+    ],
+    [
+      ".peek--benxer .weigh__row",
+      /height:\s*28px/,
+      "each ranking row is 28px tall",
+    ],
+    [
+      ".peek--benxer .weigh__need",
+      /padding-inline:\s*4px/,
+      "the needs give up inline padding",
+    ],
+  ],
+  triail: [
+    [
+      ".peek--triail .judge__question",
+      /padding:\s*10px 14px/,
+      "the question block is compact",
+    ],
+    [
+      ".peek--triail .judge__answer",
+      /min-height:\s*112px/,
+      "the answer cards are capped to 112px",
+    ],
+    [
+      ".peek--triail .judge__reply",
+      /font-size:\s*clamp\(40px,\s*7svh,\s*56px\)/,
+      "the reply is capped to 7svh",
+    ],
+  ],
+  qart: [
+    [
+      ".peek--qart .paint__code",
+      /width:\s*min\(100%,\s*34svh\)/,
+      "the painted code is capped to 34svh",
+    ],
+    [
+      ".peek--qart .paint__choice",
+      /margin-top:\s*6px/,
+      "the picture choices sit closer",
+    ],
+    [".paint__take", /margin-top:\s*6px/, "the phone take block sits closer"],
+  ],
+  bloxs: [
+    [".peek--bloxs .stack", /gap:\s*8px/, "the stack gap is 8px"],
+    [
+      ".peek--bloxs .stack__part",
+      /padding:\s*6px 12px/,
+      "the parts are compact",
+    ],
+    [
+      ".peek--bloxs .stack__space--apart .stack__part",
+      /padding-block:\s*4px/,
+      "the apart parts give up block padding",
+    ],
+  ],
+  linkup: [
+    [
+      ".peek--linkup .meet__one",
+      /width:\s*min\(40%,\s*360px,\s*36svh\)/,
+      "the portraits are capped to 36svh",
+    ],
+    [
+      ".peek--linkup .meet__talk",
+      /margin-top:\s*10px/,
+      "the talk card sits closer",
+    ],
+    [
+      ".peek--linkup .meet__talk",
+      /padding:\s*10px 16px/,
+      "the talk card is compact",
+    ],
+  ],
+  putarenfe: [
+    [
+      ".peek--putarenfe .rail__map",
+      /width:\s*min\(100%,\s*25svh\)/,
+      "the map is capped to 25svh",
+    ],
+    [
+      ".peek--putarenfe .rail__cities",
+      /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
+      "the cities form two rows of three",
+    ],
+  ],
+};
+
+function assertPhoneFirstScreen(projectId: string): void {
+  const stage = ruleBody(phoneMobile, ".peek .peek-stage");
+  assert.match(
+    stage,
+    /grid-template:\s*"title"\s+auto\s+"scene"\s+1fr\s+"door"\s+auto\s*\/\s*minmax\(0,\s*1fr\)/,
+    `${projectId} stacks title, scene and door in one column on a phone`,
+  );
+  assert.match(
+    stage,
+    /min-height:\s*calc\(100svh\s*-\s*57px\)/,
+    `${projectId} fits one screen under the 57px mobile chrome`,
+  );
+  assert.match(
+    stage,
+    /scroll-margin-top:\s*57px/,
+    `${projectId} scrolls clear of the mobile chrome`,
+  );
+
+  const desktop = ruleBody(desktopBase, ".peek-stage");
+  assert.match(
+    desktop,
+    /grid-template:\s*"title scene"\s+1fr\s+"door scene"\s+auto\s*\/\s*minmax\(0,\s*5fr\)\s+minmax\(0,\s*7fr\)/,
+    `${projectId} keeps its two-column desktop stage`,
+  );
+
+  const rules = PHONE_SCENE_RULES[projectId];
+  assert.ok(rules, `${projectId} declares its compact phone scene rules`);
+  for (const [selector, pattern, need] of rules) {
+    assert.match(
+      ruleBody(compactPhone, selector),
+      pattern,
+      `${projectId} needs ${need}`,
+    );
+  }
+}
+
+for (const project of HOME_PROJECTS) {
+  test(`${project.name}'s phone peek keeps title, scene and door in one first screen`, () => {
+    assertPhoneFirstScreen(project.id);
+  });
+}
