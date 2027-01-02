@@ -22,7 +22,7 @@ const SCREENS: Record<string, ProductScreen> = {
     src: "/showcase/burned-screen.jpg",
     width: 1040,
     height: 680,
-    alt: "Burned start page: the question How many tokens did you burn? set in coloured blocks, a Copy the prompt button, and the chat apps whose exports it reads.",
+    alt: "Burned home screen: a rotating coloured-block headline with a year-with-AI-agents description and a Download the scanner panel on the left, beside a wall of AI-tool logos on the right.",
   },
   benxer: {
     src: "/showcase/benxer-screen.jpg",
@@ -46,7 +46,7 @@ const SCREENS: Record<string, ProductScreen> = {
     src: "/showcase/bloxs-screen.jpg",
     width: 1040,
     height: 680,
-    alt: "Bloxs home page: Copy-owned React components for agent interfaces, beside a working prompt box and its source code.",
+    alt: "Bloxs home screen: the heading React components you can make your own. beside an Add your first component code panel, above a grid of component examples with theme controls.",
   },
   linkup: {
     src: "/showcase/linkup-screen.jpg",

@@ -398,9 +398,10 @@ test("product screen alts describe the current screens of all nine advertised pr
   assert.equal(burned.src, "/showcase/burned-screen.jpg");
   assert.equal(burned.width, 1040);
   assert.equal(burned.height, 680);
-  assert.match(burned.alt, /How many tokens did you burn\?/);
-  assert.match(burned.alt, /Copy the prompt/);
-  assert.match(burned.alt, /chat apps/);
+  assert.match(burned.alt, /rotating coloured-block headline/);
+  assert.match(burned.alt, /year-with-AI-agents description/);
+  assert.match(burned.alt, /Download the scanner/);
+  assert.match(burned.alt, /wall of AI-tool logos/);
 
   const benxer = PRODUCT_SCREENS["benxer"];
   assert.equal(benxer.src, "/showcase/benxer-screen.jpg");
@@ -430,9 +431,10 @@ test("product screen alts describe the current screens of all nine advertised pr
   assert.equal(bloxs.src, "/showcase/bloxs-screen.jpg");
   assert.equal(bloxs.width, 1040);
   assert.equal(bloxs.height, 680);
-  assert.match(bloxs.alt, /Copy-owned React components for agent interfaces/);
-  assert.match(bloxs.alt, /prompt box/);
-  assert.match(bloxs.alt, /source code/);
+  assert.match(bloxs.alt, /React components you can make your own/);
+  assert.match(bloxs.alt, /Add your first component/);
+  assert.match(bloxs.alt, /grid of component examples/);
+  assert.match(bloxs.alt, /theme controls/);
 
   const linkup = PRODUCT_SCREENS["linkup"];
   assert.equal(linkup.src, "/showcase/linkup-screen.jpg");
