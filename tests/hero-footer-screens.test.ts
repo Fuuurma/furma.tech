@@ -40,7 +40,7 @@ const css = read("../src/app/globals.css");
    closes every page that ends in water. */
 const footer = read("../src/components/studio/StudioWaterFooter.tsx");
 const portfolio = read("../src/components/portfolio/PortfolioListView.tsx");
-const slide = read("../src/components/home/PlasticProjectSlide.tsx");
+const slide = read("../src/components/home/PrintedPicture.tsx");
 
 test("the hero carries no scroll cue", () => {
   assert.ok(
@@ -245,13 +245,13 @@ test("the active home cover loads eagerly and inactive covers stay lazy", () => 
   const priority = /fetchPriority=\{isActive \? "high" : undefined\}/g;
   assert.equal(
     [...slide.matchAll(eager)].length,
-    2,
-    "both cover images must load eagerly only when the slide is active",
+    1,
+    "the cover image must load eagerly only when the slide is active",
   );
   assert.equal(
     [...slide.matchAll(priority)].length,
-    2,
-    "both cover images must carry high fetch priority only when the slide is active",
+    1,
+    "the cover image must carry high fetch priority only when the slide is active",
   );
 });
 

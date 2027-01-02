@@ -62,6 +62,7 @@ import {
 import { trackEvent } from "@/lib/track-event";
 import { HOME_RESET_EVENT } from "@/components/home/PlasticBrandLink";
 import { InkProductField } from "@/components/home/InkProductField";
+import { InkTraveller, type TravelStop } from "@/components/home/InkTraveller";
 import { SectionReelBar } from "@/components/home/SectionReelBar";
 import { StudioChrome } from "@/components/studio/StudioChrome";
 import { useTheme } from "@/components/ThemeProvider";
@@ -76,7 +77,6 @@ import {
   type TryWrite,
 } from "@/components/portfolio/PortfolioExamples";
 import { PlasticProjectSlide } from "@/components/home/PlasticProjectSlide";
-import { PROJECT_HERO_MAP } from "@/lib/project-heroes";
 import { SlideReveal } from "@/components/motion/SlideReveal";
 import { SplitReveal } from "@/components/motion/SplitReveal";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
@@ -529,6 +529,7 @@ function ContactSlide({
   restoredDraft,
   draftReady,
   earlyLook,
+  onSentChange,
   onInterestChange,
   onBriefCleared,
   onShortlistCleared,
@@ -542,6 +543,7 @@ function ContactSlide({
   restoredDraft: StoredContactDraft | null;
   draftReady: boolean;
   earlyLook: EarlyLookSeed | null;
+  onSentChange: (sent: boolean) => void;
   onInterestChange: (interest: ContactInterest) => void;
   onBriefCleared: () => void;
   onShortlistCleared: () => void;
@@ -756,6 +758,10 @@ function ContactSlide({
     });
   }
 
+  useEffect(() => {
+    onSentChange(status === "sent");
+  }, [status, onSentChange]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (submittingRef.current) return;
@@ -946,6 +952,7 @@ function ContactSlide({
                 github.com/Fuuurma
               </a>
             </div>
+            <div className="contact-stand" data-ink-stand aria-hidden="true" />
           </SlideReveal>
 
           <SlideReveal isActive={isActive} delay={0.12}>
@@ -1161,6 +1168,18 @@ function FooterSlide({ isActive }: { isActive: boolean }) {
   );
 }
 
+function travelStopFor(index: number, sent: boolean): TravelStop {
+  if (index === HOME_SECTION.portfolioIndex) return { kind: "seat" };
+  if (index === HOME_SECTION.footer) return { kind: "sea" };
+  if (index === CONTACT_SECTION) {
+    return { kind: "stand", figure: "letter", panel: "contact", sent };
+  }
+  const project = HOME_PROJECTS[index - FIRST_PROJECT_SECTION];
+  return project
+    ? { kind: "stand", figure: project.id, panel: `home-section-${project.id}` }
+    : { kind: "away" };
+}
+
 export default function PlasticHome() {
   const { activeIndex, goTo, setFocusHandler } = useSmoothSectionScroll(TOTAL);
   const reduceMotion = useStableReducedMotion();
@@ -1188,6 +1207,8 @@ export default function PlasticHome() {
 
   const activeReelIndex = reelIndexForSection(activeIndex, HOME_REEL_ITEMS);
   const showReel = activeReelIndex >= 0;
+  const [letterSent, setLetterSent] = useState(false);
+  const travelStop = travelStopFor(activeIndex, letterSent);
 
   const navigate = useCallback(
     (index: number, options: GoToOptions = {}) => {
@@ -1560,7 +1581,6 @@ export default function PlasticHome() {
                         project={project}
                         index={pIndex}
                         total={HOME_PROJECTS.length}
-                        HeroVisual={PROJECT_HERO_MAP[section.id]}
                         isActive={isActive}
                       />
                     );
@@ -1576,6 +1596,7 @@ export default function PlasticHome() {
                     restoredDraft={restoredContactDraft}
                     draftReady={contactDraftReady}
                     earlyLook={contactEarlyLook}
+                    onSentChange={setLetterSent}
                     onInterestChange={handleContactInterestChange}
                     onBriefCleared={handleContactBriefCleared}
                     onShortlistCleared={handleContactShortlistCleared}
@@ -1588,6 +1609,7 @@ export default function PlasticHome() {
             );
           })}
         </div>
+        <InkTraveller stop={travelStop} />
       </div>
     </div>
   );

@@ -823,7 +823,6 @@ body,
 .plastic-entry-frame,
 .portfolio-hero,
 .portfolio-page__cover,
-.plastic-cover,
 .studio-plate,
 .studio-site-footer {
   transition:
@@ -837,7 +836,6 @@ body,
   .plastic-entry-frame,
   .portfolio-hero,
   .portfolio-page__cover,
-  .plastic-cover,
   .studio-plate,
   .studio-site-footer {
     transition: none;
@@ -1727,10 +1725,6 @@ html.light {
   }
 }
 
-.plastic-cover__aspect {
-  padding-top: 62.5%;
-}
-
 .plastic-reel {
   overflow: visible;
 }
@@ -2196,12 +2190,6 @@ html.light {
   font-variant-numeric: tabular-nums;
 }
 
-.plastic-project {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-}
-
 /* Portfolio pages — editorial layout */
 .portfolio-page__cover-inner {
   width: 100%;
@@ -2519,63 +2507,8 @@ a.studio-chrome__view-link:hover {
 }
 
 /* The sheet the product's picture is printed on. */
-.plastic-cover__frame,
 .portfolio-page__cover-frame {
   background: var(--mount);
-}
-
-/* The plate is the picture's own box (520:340), sized to the room the cover
-   has. The sheet is its border, so the paper is one even margin on all four
-   sides and no side is a bar. The caption sits under the plate, on the black
-   ground, aligned to the plate's left edge. */
-.plastic-cover__stage {
-  --plate-margin: clamp(8px, 1.2vw, 16px);
-  --plate-caption: 30px;
-  container-type: size;
-  width: 100%;
-  height: 100%;
-  padding: clamp(12px, 2.2vw, 28px);
-  display: grid;
-  place-items: center;
-}
-
-.plastic-cover__figure {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  transition: transform 0.7s var(--ease-out-expo);
-}
-
-.plastic-cover__figure--rest {
-  transform: scale(0.97);
-}
-
-.plastic-cover__frame {
-  box-sizing: content-box;
-  border: var(--plate-margin) solid var(--mount);
-  aspect-ratio: 520 / 340;
-  width: min(
-    calc(100cqw - 2 * var(--plate-margin)),
-    calc((100cqh - var(--plate-caption) - 2 * var(--plate-margin)) * 520 / 340)
-  );
-}
-
-/* The pictures were drawn at 4–8% white on near-black: a dark rectangle at a
-   glance. A lift keeps their own colours and brings the drawing up to read. */
-.plastic-cover__frame > svg {
-  filter: brightness(1.6) contrast(1.1);
-}
-
-.plastic-cover__caption {
-  margin: 0;
-  padding-top: 12px;
-  line-height: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .plastic-cover__figure {
-    transition: none;
-  }
 }
 
 .portfolio-page__cover-grain {
@@ -3284,3 +3217,224 @@ a.studio-chrome__view-link:hover {
   }
 }
 /* phone chrome — end */
+
+.ink-traveller {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: var(--foreground);
+}
+
+.ink-stage {
+  --stage-edge: clamp(24px, 4vw, 64px);
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template:
+    "stand picture" minmax(0, 1fr)
+    "words picture" auto / minmax(0, 4fr) minmax(0, 7fr);
+  column-gap: var(--stage-edge);
+  background: var(--background);
+}
+
+.ink-stage[data-ink-side="right"] {
+  grid-template:
+    "picture stand" minmax(0, 1fr)
+    "picture words" auto / minmax(0, 7fr) minmax(0, 4fr);
+}
+
+.ink-stage__stand {
+  grid-area: stand;
+  min-height: 0;
+  margin: clamp(12px, 3vh, 36px) 0 0 var(--stage-edge);
+}
+
+.ink-stage__words {
+  grid-area: words;
+  padding: clamp(12px, 2.5vh, 28px) 0 clamp(24px, 5vh, 52px) var(--stage-edge);
+}
+
+.ink-stage[data-ink-side="right"] .ink-stage__stand {
+  margin-left: 0;
+  margin-right: var(--stage-edge);
+}
+
+.ink-stage[data-ink-side="right"] .ink-stage__words {
+  padding-left: 0;
+  padding-right: var(--stage-edge);
+}
+
+.ink-stage__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(12px, 2vh, 20px);
+}
+
+.ink-stage__name {
+  margin: 10px 0 0;
+  font-family: var(--font-sans);
+  font-size: clamp(40px, 5.6vw, 92px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+
+.ink-stage__name > span {
+  display: inline-block;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.ink-stage__line {
+  margin: 0;
+  max-width: 44ch;
+  font-size: clamp(16px, 1.25vw, 20px);
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+  color: color-mix(in oklch, var(--foreground), transparent 18%);
+}
+
+.ink-stage__picture {
+  grid-area: picture;
+  container-type: size;
+  display: grid;
+  place-items: center end;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ink-stage[data-ink-side="right"] .ink-stage__picture {
+  place-items: center start;
+}
+
+.printed-picture {
+  position: relative;
+  aspect-ratio: 520 / 340;
+  width: min(100cqw, calc(100cqh * 520 / 340));
+}
+
+.printed-picture__image,
+.printed-picture__ink {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.printed-picture__image {
+  object-fit: cover;
+}
+
+.printed-picture[data-printing] .printed-picture__image {
+  opacity: 0;
+}
+
+.printed-picture__ink {
+  pointer-events: none;
+  color: var(--foreground);
+  border: 0 solid var(--background);
+}
+
+.contact-stand {
+  height: clamp(140px, 30vh, 300px);
+  margin-top: clamp(16px, 4vh, 48px);
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .ink-stage,
+  .ink-stage[data-ink-side="right"] {
+    grid-template:
+      "stand" minmax(0, 1fr)
+      "picture" auto
+      "words" auto / minmax(0, 1fr);
+  }
+
+  .ink-stage .ink-stage__stand,
+  .ink-stage[data-ink-side="right"] .ink-stage__stand {
+    margin: 12px 24px;
+  }
+
+  .ink-stage .ink-stage__words,
+  .ink-stage[data-ink-side="right"] .ink-stage__words {
+    padding: 20px 24px 24px;
+  }
+
+  .ink-stage__picture {
+    container-type: inline-size;
+  }
+
+  .printed-picture {
+    width: clamp(200px, calc((100svh - 450px) * 520 / 340), 100%);
+  }
+}
+
+@media (max-width: 760px) and (max-height: 800px) {
+  .ink-stage__line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 700px) {
+  .ink-stage__line {
+    -webkit-line-clamp: 2;
+  }
+
+  .ink-stage .ink-stage__words,
+  .ink-stage[data-ink-side="right"] .ink-stage__words {
+    padding-block: 14px 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .contact-stand {
+    display: none;
+  }
+}
+
+::view-transition-group(product-name),
+::view-transition-group(product-ground) {
+  animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-group(product-name) {
+  z-index: 2;
+}
+
+::view-transition-old(product-name),
+::view-transition-new(product-name) {
+  height: 100%;
+  width: auto;
+}
+
+::view-transition-old(product-ground),
+::view-transition-new(product-ground) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

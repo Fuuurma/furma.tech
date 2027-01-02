@@ -19,10 +19,7 @@ function sliceBetween(source: string, from: string, to: string): string {
 const projectActions = () =>
   sliceBetween(slide, "function ProjectActions(", "function ProjectCopy(");
 const projectCopy = () =>
-  sliceBetween(slide, "function ProjectCopy(", "function EditorialIntro(");
-const visualHeavy = () =>
-  sliceBetween(slide, "function LayoutVisualHeavy(", "function LayoutStacked(");
-
+  sliceBetween(slide, "function ProjectCopy(", "export function PlasticProjectSlide(");
 const NEW_TAB_NOTE = "(opens in a new tab)";
 
 const LIVE_DOOR_FILES = [
@@ -108,7 +105,7 @@ test("the live branch opens the product in a new tab", () => {
 
 test("every branch keeps an internal View project link", () => {
   const body = projectActions();
-  const links = [...body.matchAll(/<Link\b[^>]*>[\s\S]*?<\/Link>/g)].map(
+  const links = [...body.matchAll(/<TravelLink\b[^>]*>[\s\S]*?<\/TravelLink>/g)].map(
     (match) => match[0],
   );
   assert.ok(links.length >= 1, "ProjectActions must keep a View project link");
@@ -123,9 +120,8 @@ test("every branch keeps an internal View project link", () => {
   );
 });
 
-test("ProjectCopy and LayoutVisualHeavy share ProjectActions", () => {
+test("the slide copy carries ProjectActions", () => {
   assert.match(projectCopy(), /<ProjectActions\b/);
-  assert.match(visualHeavy(), /<ProjectActions\b/);
 });
 
 test("Open it is rendered only inside the live branch", () => {

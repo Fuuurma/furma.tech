@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { TravelLink } from "@/components/motion/TravelLink";
 import { PeekCopyLink } from "@/components/peek/PeekCopyLink";
 import { PeekOpenTracker } from "@/components/peek/PeekOpenTracker";
 import { PeekScreen } from "@/components/peek/PeekScreen";
@@ -100,17 +101,20 @@ export async function PeekPage({
         </PeekScreen>
       ) : null}
 
-      <Link
+      <TravelLink
         href={next.href}
+        data-carry="product-ground"
         className={cn("peek-next", `peek--${next.id}`)}
         aria-label={`Next: ${next.name}`}
       >
         <span className="peek-next__label">Next</span>
-        <span className="peek-next__name">{next.name}</span>
+        <span className="peek-next__name">
+          <span data-carry="product-name">{next.name}</span>
+        </span>
         <span aria-hidden className="peek-next__arrow">
           →
         </span>
-      </Link>
+      </TravelLink>
     </div>
   );
 }

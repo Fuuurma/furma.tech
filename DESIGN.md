@@ -57,9 +57,17 @@ not the default public face until a deliberate cutover.
   closes on it; the pages in the flow carry it
 - The index is the width of the screen: the rules that separate the work run
   edge to edge, and the work stays stacked top to bottom
-- The shot fills its mount. A picture shown as a thumbnail inside a frame is
-  a caption with a picture attached. The home's plate is the picture's own box
-  (520:340) with one even margin of paper; no bar on any side
+- A project's screen is large, whole (520:340) and runs off one edge of the
+  page. No frame, no mount. It prints itself from dots into colour once, and
+  the hand turns it back into dots for a moment
+- One object crosses the whole tour. It leaves its seat on the index, melts
+  into the next product at each step, and is the envelope at Contact. It is
+  never two objects fading past each other
+- The envelope leaves only when the provider has confirmed the message
+- Going to a product page carries the name, and the Next block grows into the
+  page it opens. Only these two travel; everything else crossfades
+- Motion never holds a page back: an arrival ends within 1.5s, input works
+  during it, and reduced motion shows the finished page at once
 
 ### Product pages
 

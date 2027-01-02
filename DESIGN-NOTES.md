@@ -78,10 +78,27 @@ When a decision changes, edit its section; do not append a new one.
   whatever sits under the cursor.
 - **An object is at most 300px.** Cost follows its area.
 
+## The travelling object
+
+- **Shapes are distances, so two products can be mixed.** `src/lib/ink-traveller.ts`
+  blends both distances. The seven films Furma picked share this idea: one thing
+  stays on screen and changes its job.
+- **One canvas lies over every panel.** An object inside a panel would leave with it.
+- **Each panel only marks the place** with `data-ink-stand`. A stand under 40px means
+  no object, and it scatters away.
+- **Empty 4x4 blocks are skipped with one wide ray**, which cut the cost at rest by
+  about a third. The test proves that no dot is lost.
+- **A page travels with the View Transitions API** (`TravelLink`). Scroll returns to
+  the top before the new page is photographed; otherwise the picture shows its foot.
+
 ## Pictures
 
-- **The plate is the picture's own box**, 520:340, with one even margin of paper.
-  A frame sized to the room left grey bars around the drawing.
+- **The screen runs off the page, without a frame.** Nine small screenshots in
+  grey mounts dropped the site's material for most of the tour (2027-01-02).
+- **It prints with the 2080px masters in `public/peek`.** The 1040px files blur at
+  this size.
+- **A dot needs a radius over 0.71 of its cell to close the sheet**, so colour dots
+  grow to 0.75 and the real image takes over without a jump.
 - **No type over a picture.** An overlay layout was removed for it.
 - **The list's rules run the width of the screen**, so the list is the page and
   not a panel floating in it.

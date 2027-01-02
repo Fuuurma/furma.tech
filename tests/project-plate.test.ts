@@ -1,6 +1,6 @@
 /**
- * The plate is sized from the picture's ratio, which gives one even margin only while
- * every picture is 520:340 and every layout in the data has a renderer.
+ * The picture is sized from its own ratio, which shows all of it only while
+ * every picture is 520:340.
  */
 
 import { test } from "node:test";
@@ -33,9 +33,9 @@ const heroMapKeys = (source: string, name: string): string[] => {
   );
 };
 
-test("the plate takes the ratio the pictures are drawn at", () => {
-  const frame = css.match(/\.plastic-cover__frame\s*\{([^}]*)\}/g)?.join("\n") ?? "";
-  assert.match(frame, /aspect-ratio:\s*520\s*\/\s*340/, "the plate must be 520:340");
+test("the printed picture takes the ratio the pictures are drawn at", () => {
+  const frame = css.match(/\.printed-picture\s*\{([^}]*)\}/g)?.join("\n") ?? "";
+  assert.match(frame, /aspect-ratio:\s*520\s*\/\s*340/, "the picture must be 520:340");
 });
 
 test("every picture is drawn at the plate's ratio", () => {
@@ -48,16 +48,6 @@ test("every picture is drawn at the plate's ratio", () => {
       source,
       /viewBox="0 0 520 340"/,
       `${file} must be drawn at 520:340 or the plate letterboxes it again`,
-    );
-  }
-});
-
-test("every layout the data names has a renderer", () => {
-  const renderers = slide.match(/const LAYOUT_RENDERERS[^{]*\{([^}]*)\}/)?.[1] ?? "";
-  for (const { id, layout } of HOME_PROJECTS) {
-    assert.ok(
-      new RegExp(`["']?${layout}["']?\\s*:`).test(renderers),
-      `${id} names the layout "${layout}", which has no renderer`,
     );
   }
 });

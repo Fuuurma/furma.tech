@@ -1,3 +1,4 @@
+import { RouteArrival } from "@/components/motion/RouteArrival";
 import { RouteFocus } from "@/components/studio/RouteFocus";
 
 export default function Template({
@@ -7,6 +8,7 @@ export default function Template({
 }>) {
   return (
     <>
+      <RouteArrival />
       <RouteFocus />
       {children}
     </>

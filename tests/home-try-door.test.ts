@@ -35,7 +35,6 @@ interface SlideModule {
     project: HomeProject;
     index: number;
     total: number;
-    HeroVisual?: undefined;
     isActive?: boolean;
   }) => React.ReactNode;
 }
@@ -65,8 +64,11 @@ export default function Link({ href, children, ...rest }) {
 
 const MOTION_STUB = `
 import { createElement } from "react";
-export function ParallaxFrame({ children, className }) {
-  return createElement("div", { className }, children);
+export function TravelLink({ href, within, children, ...rest }) {
+  return createElement("a", { href, ...rest }, children);
+}
+export function PrintedPicture({ screen }) {
+  return createElement("img", { src: screen.src, alt: screen.alt });
 }
 export function SlideReveal({ children, className }) {
   return createElement("div", { className }, children);
@@ -113,7 +115,11 @@ function modules(): Promise<{ slide: SlideModule; examples: ExamplesLib }> {
         read("../src/components/home/PlasticProjectSlide.tsx")
           .replace(/from\s+"next\/link"/, `from "${link}"`)
           .replace(
-            /from\s+"@\/components\/motion\/ParallaxFrame"/,
+            /from\s+"@\/components\/motion\/TravelLink"/,
+            `from "${motion}"`,
+          )
+          .replace(
+            /from\s+"@\/components\/home\/PrintedPicture"/,
             `from "${motion}"`,
           )
           .replace(
@@ -131,10 +137,6 @@ function modules(): Promise<{ slide: SlideModule; examples: ExamplesLib }> {
           .replace(
             /from\s+"@\/lib\/product-screens"/,
             'from "../src/lib/product-screens.ts"',
-          )
-          .replace(
-            /from\s+"@\/lib\/showcase-films"/,
-            'from "../src/lib/showcase-films.ts"',
           )
           .replace(/from\s+"@\/lib\/utils"/, `from "${utils}"`),
         "PlasticProjectSlide.tsx",
@@ -159,7 +161,6 @@ async function renderSlide(project: HomeProject): Promise<string> {
       project,
       index: index === -1 ? 0 : index,
       total: HOME_PROJECTS.length,
-      HeroVisual: undefined,
       isActive: true,
     }),
   );

@@ -328,7 +328,7 @@ test("portfolio row motion runs without framer-motion and preserves stagger timi
   assert.equal(visualOpen.opacity, 1);
   assert.equal(visualOpen.transform, "scale(1)");
 
-  assert.match(ITEM, /<Link\b[\s\S]*?onPointerMove=\{open\}[\s\S]*?onMouseEnter=\{open\}[\s\S]*?onMouseLeave=\{close\}[\s\S]*?onFocus=\{open\}[\s\S]*?onBlur=\{close\}/);
+  assert.match(ITEM, /<TravelLink\b[\s\S]*?onPointerMove=\{open\}[\s\S]*?onMouseEnter=\{open\}[\s\S]*?onMouseLeave=\{close\}[\s\S]*?onFocus=\{open\}[\s\S]*?onBlur=\{close\}/);
   assert.match(ITEM, /reduceMotion \? \(\s*<StaticRowContent/);
 });
 

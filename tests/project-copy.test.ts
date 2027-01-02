@@ -157,24 +157,10 @@ test("Detail cover resolves a real screen before film or concept art", () => {
   );
 });
 
-test("Home tour slide labels the artwork as a concept visual", () => {
-  assert.match(projectSlide, /Concept visual/);
-});
-
-test("Home tour slide resolves a real screen before film or concept art", () => {
-  assert.match(projectSlide, /getProductScreen\(projectId\)/);
+test("Home tour slide shows only real screens", () => {
+  assert.match(projectSlide, /getProductScreen\(project\.id\)/);
   assert.match(projectSlide, /Product screen/);
-  const screenAt = projectSlide.indexOf("getProductScreen(projectId)");
-  const filmAt = projectSlide.indexOf("getShowcaseFilm(projectId)");
-  assert.ok(screenAt !== -1 && filmAt !== -1);
-  assert.ok(screenAt < filmAt, "the slide must try the screen before the film");
-});
-
-test("Home tour slide labels a showcase-film poster as a concept film", () => {
-  assert.match(projectSlide, /getShowcaseFilm/);
-  assert.match(projectSlide, /film\.poster/);
-  assert.match(projectSlide, /Concept film/);
-  assert.doesNotMatch(projectSlide, /Product preview/);
+  assert.doesNotMatch(projectSlide, /Concept|Product preview|getShowcaseFilm/);
 });
 
 test("Portfolio list preview labels the artwork as a concept visual", () => {

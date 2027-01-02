@@ -1,10 +1,3 @@
-/** Editorial layout variant for landing project slides */
-export type HomeProjectLayout =
-  | "editorial-right"
-  | "editorial-left"
-  | "visual-heavy"
-  | "stacked";
-
 export interface ProjectLatestChange {
   date: string;
   label: string;
@@ -18,7 +11,6 @@ export interface HomeProject {
   description: string;
   status: string;
   href: string;
-  layout: HomeProjectLayout;
   /** Set only when the project is reachable by a stranger today. */
   live?: string;
   latestChange?: ProjectLatestChange;
@@ -37,7 +29,6 @@ export const HOME_PROJECTS: HomeProject[] = [
       "Strategy game with a 3-piece rule: your oldest piece vanishes when you place a 4th — a disappearing-move mechanic that changes everything.",
     status: "Beta",
     href: "/portfolio/tic-tac-toe-disappear",
-    layout: "visual-heavy",
     live: "https://tic-tac-toe-1ou.pages.dev",
     latestChange: {
       date: "2026-12-26",
@@ -53,7 +44,6 @@ export const HOME_PROJECTS: HomeProject[] = [
       "Guest-first card game you can take a turn in without an account — open the deck, play a hand, leave when you like.",
     status: "Beta",
     href: "/portfolio/gambit-deck",
-    layout: "editorial-right",
     live: "https://gambit-deck.pages.dev",
   },
   {
@@ -64,7 +54,6 @@ export const HOME_PROJECTS: HomeProject[] = [
       "See your whole year with AI in one place. Burned reads the logs of the AI tools on your own computer and turns them into a story, a card and a short reel. Nothing is uploaded.",
     status: "In Development",
     href: "/portfolio/burned",
-    layout: "editorial-left",
   },
   {
     id: "benxer",
@@ -74,7 +63,6 @@ export const HOME_PROJECTS: HomeProject[] = [
       "Which AI model is best for what you do? One index built from published benchmark results, with every source shown, that you can reweigh around what matters to you.",
     status: "In Development",
     href: "/portfolio/benxer",
-    layout: "visual-heavy",
   },
   {
     id: "triail",
@@ -84,7 +72,6 @@ export const HOME_PROJECTS: HomeProject[] = [
       "Find out which AI gets your questions right. Write a question that matters in your work, test the setups you already use, and grade the answers side by side.",
     status: "In Development",
     href: "/portfolio/triail",
-    layout: "editorial-left",
   },
   {
     id: "qart",
@@ -94,7 +81,6 @@ export const HOME_PROJECTS: HomeProject[] = [
       "QR codes drawn into a picture and scanned in the browser before you download them, so the art never costs you the scan. Links you can change after print are being built.",
     status: "Beta",
     href: "/portfolio/qart",
-    layout: "stacked",
     live: "https://qart.sergiformatjer1999.workers.dev",
   },
   {
@@ -105,7 +91,6 @@ export const HOME_PROJECTS: HomeProject[] = [
       "A React component library you copy into your project and own, including the parts agent interfaces need: prompts, approvals, traces and review.",
     status: "Prototype",
     href: "/portfolio/bloxs",
-    layout: "editorial-right",
   },
   {
     id: "linkup",
@@ -115,7 +100,6 @@ export const HOME_PROJECTS: HomeProject[] = [
       "Talk to a stranger or a small group by text, voice or video without a public profile. Temporary names, consent before any camera or microphone, and an easy way out.",
     status: "In Development",
     href: "/portfolio/linkup",
-    layout: "visual-heavy",
   },
   {
     id: "putarenfe",
@@ -125,7 +109,6 @@ export const HOME_PROJECTS: HomeProject[] = [
       "How late Renfe trains really run, measured from official data: delays, cancellations, public money and safety, each figure with its source.",
     status: "Beta",
     href: "/portfolio/putarenfe",
-    layout: "stacked",
     live: "https://puta-renfe.sergiformatjer1999.workers.dev",
   },
 ];
@@ -144,7 +127,6 @@ export const ARCHIVED_PROJECTS: HomeProject[] = [
       "Capture-first library and planner built around one loop: save it now, keep it readable, and give it a day when the time comes.",
     status: "Paused",
     href: "/portfolio/pond",
-    layout: "editorial-left",
   },
   {
     id: "aitlas",
@@ -154,7 +136,6 @@ export const ARCHIVED_PROJECTS: HomeProject[] = [
       "Sovereign AI ecosystem — Nova workspace, Nexus runtime, and an agents marketplace for teams building with MCP.",
     status: "In Development",
     href: "/portfolio/aitlas",
-    layout: "visual-heavy",
   },
   {
     id: "restauramanager",
@@ -164,7 +145,6 @@ export const ARCHIVED_PROJECTS: HomeProject[] = [
       "Restaurant operations with real-time tables, TheFork integration, and a kitchen display built for busy service.",
     status: "In Development",
     href: "/portfolio/restauramanager",
-    layout: "editorial-left",
   },
   {
     id: "guidetours",
@@ -174,7 +154,6 @@ export const ARCHIVED_PROJECTS: HomeProject[] = [
       "Tour operator platform with live GPS routes, multi-language guides, and Viator / GetYourGuide sync.",
     status: "Paused",
     href: "/portfolio/guidetours",
-    layout: "editorial-right",
   },
   {
     id: "financehub",
@@ -184,7 +163,6 @@ export const ARCHIVED_PROJECTS: HomeProject[] = [
       "Portfolio monitoring and market data with real-time alerts across crypto, equities, and custom assets.",
     status: "Paused",
     href: "/portfolio/financehub",
-    layout: "editorial-right",
   },
   {
     id: "pickstracker",
@@ -194,7 +172,6 @@ export const ARCHIVED_PROJECTS: HomeProject[] = [
       "Sports prediction market with social leaderboards, community voting, and win-rate tracking.",
     status: "Roadmap",
     href: "/portfolio/pickstracker",
-    layout: "editorial-left",
   },
   {
     id: "onetomany",
@@ -204,7 +181,6 @@ export const ARCHIVED_PROJECTS: HomeProject[] = [
       "Goal-setting and habit tracking with community validation and evidence-based accountability.",
     status: "Paused",
     href: "/portfolio/onetomany",
-    layout: "stacked",
   },
   {
     id: "opengovern",
@@ -214,7 +190,6 @@ export const ARCHIVED_PROJECTS: HomeProject[] = [
       "Direct democracy tooling for municipalities — citizen proposals, transparent voting, open governance.",
     status: "Paused",
     href: "/portfolio/opengovern",
-    layout: "editorial-right",
   },
 ];
 

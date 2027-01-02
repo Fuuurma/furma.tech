@@ -15,8 +15,8 @@ const HOME_PROJECTS_SRC = readFileSync(
 );
 
 test("doors are rendered as siblings after the row Link, never nested inside it", () => {
-  const linkOpen = ITEM.indexOf("<Link");
-  const linkClose = ITEM.indexOf("</Link>");
+  const linkOpen = ITEM.indexOf("<TravelLink");
+  const linkClose = ITEM.indexOf("</TravelLink>");
   const liClose = ITEM.indexOf("</li>");
   assert.ok(linkOpen !== -1, "PortfolioListItem must render a <Link>");
   assert.ok(linkClose !== -1, "PortfolioListItem must close </Link>");
@@ -24,7 +24,7 @@ test("doors are rendered as siblings after the row Link, never nested inside it"
   assert.ok(linkClose > linkOpen && liClose > linkClose);
 
   const insideLink = ITEM.slice(linkOpen, linkClose);
-  const afterLink = ITEM.slice(linkClose + "</Link>".length, liClose);
+  const afterLink = ITEM.slice(linkClose + "</TravelLink>".length, liClose);
 
   assert.doesNotMatch(
     insideLink,
@@ -105,9 +105,9 @@ test("live door renders only when project.live is set with noopener noreferrer",
 });
 
 test("door controls enforce 44px touch targets, monochrome tokens, focus-visible, and reduced motion", () => {
-  const linkClose = ITEM.indexOf("</Link>");
+  const linkClose = ITEM.indexOf("</TravelLink>");
   const liClose = ITEM.indexOf("</li>");
-  const afterLink = ITEM.slice(linkClose + "</Link>".length, liClose);
+  const afterLink = ITEM.slice(linkClose + "</TravelLink>".length, liClose);
 
   const anchors = afterLink.match(/<a\b[\s\S]*?<\/a>/g) ?? [];
   assert.equal(anchors.length, 2, "must render exactly two door anchor definitions");

@@ -370,6 +370,26 @@ export function turnMatrix({ yaw, pitch, roll }: Turn): Matrix {
   ];
 }
 
+export function missesFigure(
+  figure: InkFigure,
+  m: Matrix,
+  u: number,
+  v: number,
+  spread: number,
+  time: number,
+): boolean {
+  const ox = m[0] * u + m[1] * v;
+  const oy = m[3] * u + m[4] * v;
+  const oz = m[6] * u + m[7] * v;
+  let depth = REACH;
+  while (depth > -REACH) {
+    const d = figure.distance(ox + m[2] * depth, oy + m[5] * depth, oz + m[8] * depth, time);
+    if (d < spread + HIT) return false;
+    depth -= max(d - spread, 0.03);
+  }
+  return true;
+}
+
 export function figureTone(
   figure: InkFigure,
   m: Matrix,
@@ -669,3 +689,26 @@ export class InkFigures implements InkOverlay {
     }
   }
 }
+
+const LETTER_WIDE = 0.98;
+const LETTER_TALL = 0.64;
+
+const letter: Distance = (x, y, z) => box(x, y, z, LETTER_WIDE, LETTER_TALL, 0.08, 0.04);
+
+const letterStain: Stain = (x, y, z) => {
+  if (z < 0.06) return 0;
+  const side = abs(x) / LETTER_WIDE;
+  const flap = LETTER_TALL - 0.78 * (1 - side);
+  if (abs(y - flap) < 0.05) return 1;
+  if (y < flap && abs(y + LETTER_TALL - 0.5 * (1 - side)) < 0.035 && side > 0.3) return 0.7;
+  return -1;
+};
+
+export const LETTER_FIGURE: InkFigure = {
+  distance: letter,
+  stain: letterStain,
+  yaw: -0.3,
+  pitch: 0.16,
+  roll: 0.1,
+  swing: 0.22,
+};

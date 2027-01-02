@@ -38,6 +38,7 @@
 .peek :where(button) { cursor: pointer; }
 
 .peek-stage {
+  view-transition-name: product-ground;
   position: relative;
   display: grid;
   grid-template: "title scene" 1fr "door scene" auto / minmax(0, 5fr) minmax(0, 7fr);
@@ -61,7 +62,10 @@
   letter-spacing: -0.045em;
   text-wrap: balance;
   animation: peek-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  view-transition-name: product-name;
 }
+
+html[data-travelled] .peek-name { animation: none; }
 
 .peek-line {
   margin: 20px 0 0;

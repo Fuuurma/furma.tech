@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ComponentType } from "react";
 import { useState } from "react";
-import Link from "next/link";
+import { TravelLink } from "@/components/motion/TravelLink";
 import type { HomeProject } from "@/lib/home-projects";
 import { portfolioExampleFor } from "@/lib/portfolio-examples";
 import { PROJECT_HERO_MAP } from "@/lib/project-heroes";
@@ -83,7 +83,7 @@ function StaticRowContent({
         <span className="portfolio-list-page__index" aria-hidden="true">
           {indexLabel}
         </span>
-        <span className="portfolio-list-page__name">{project.name}</span>
+        <span className="portfolio-list-page__name" data-carry="product-name">{project.name}</span>
         <span className="portfolio-list-page__tags portfolio-list-page__tags--collapsed inline-flex items-center gap-x-2">
           <span>{project.category}</span>
           <span>{project.status}</span>
@@ -158,7 +158,7 @@ function AnimatedRowContent({
         >
           {indexLabel}
         </span>
-        <span className="portfolio-list-page__name">{project.name}</span>
+        <span className="portfolio-list-page__name" data-carry="product-name">{project.name}</span>
         <span className="portfolio-list-page__tags portfolio-list-page__tags--collapsed inline-flex items-center gap-x-2">
           <span>{project.category}</span>
           <span>{project.status}</span>
@@ -243,7 +243,7 @@ export function PortfolioListItem({
     >
       {/* A resting cursor is a hover without an event, so the row opens on
           the movement itself: the pointer need not leave and come back. */}
-      <Link
+      <TravelLink
         href={project.href}
         className={cn(
           "portfolio-list-page__row group",
@@ -272,7 +272,7 @@ export function PortfolioListItem({
             />
           </div>
         )}
-      </Link>
+      </TravelLink>
       {example || project.live ? (
         <div
           className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-foreground/10 bg-background px-6 text-foreground md:px-12"
