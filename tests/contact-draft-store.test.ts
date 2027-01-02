@@ -307,13 +307,13 @@ test("the discard control clears the draft and confirms politely", () => {
   assert.match(discard, /clearContactDraft\(\)/);
   assert.match(discard, /setLetter\(\{ name: "", email: "", message: "" \}\)/);
   assert.match(discard, /setDraftDiscarded\(true\)/);
-  const discardAt = home.indexOf("Discard draft");
+  const discardAt = home.indexOf("Start over");
   const button = home.slice(Math.max(0, discardAt - 500), discardAt);
   assert.match(button, /min-h-\[44px\]/);
   assert.match(button, /focus-visible:outline-2/);
   assert.match(button, /focus-visible:outline-foreground/);
   assert.match(home, /aria-live="polite"/);
-  assert.match(home, /Draft discarded\./);
+  assert.match(home, /All gone\./);
   assert.match(home, /type="button"\s*\n\s*onClick=\{handleDiscardDraft\}/);
 });
 

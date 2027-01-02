@@ -27,7 +27,7 @@ test("PlasticHome carries a validated interest into the contact form", () => {
   assert.match(source, /window\.location\.hash/);
   assert.match(source, /URLSearchParams/);
   assert.match(source, /<input[^>]*type="hidden"[^>]*name="interest"/);
-  assert.match(source, /prefix="About"/);
+  assert.match(source, /<ContactTopic\b/);
 });
 
 test("every advertised project id parses as interest", () => {

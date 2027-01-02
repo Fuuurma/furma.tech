@@ -139,7 +139,8 @@ test("the sent panel keeps the canonical 48-hour promise", () => {
 test("the sent panel carries no hard-coded sample receipt", () => {
   const withoutKnownNumbers = sentPanel
     .replace(/tabIndex=\{-\d+\}/g, "")
-    .replace(/\b48\b/g, "");
+    .replace(/\b48\b/g, "")
+    .replace(/<\/?h2\b/g, "");
   assert.doesNotMatch(
     withoutKnownNumbers,
     /\d/,

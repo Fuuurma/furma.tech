@@ -65,10 +65,15 @@ not the default public face until a deliberate cutover.
 - One object crosses the whole tour. It leaves its seat on the index, melts
   into the next product at each step, and is the envelope at Contact. It is
   never two objects fading past each other
-- Contact is a postcard on the water: the message on the left, the address on
-  the right, and the envelope as its stamp. Never a form beside a heading
-- The envelope leaves only when the provider has confirmed the message. Then the
-  postmark strikes and the card turns over to Sitges
+- Contact is the letter itself, written on the water in the site's large type,
+  with the envelope big beside it. No card, no boxes, no form beside a heading
+- What the letter is about is a row of visible words, never a dropdown. Choosing
+  a product melts the envelope into its object
+- The envelope leaves only when the provider has confirmed the message. Then a
+  postcard from Sitges comes back
+- Contact speaks as one person, informally: "Hey Furma," and "Got it!"
+- While a menu is open, or over a list that scrolls, the wheel never moves the
+  tour
 - Going to a product page carries the name, and the Next block grows into the
   page it opens. Only these two travel; everything else crossfades
 - Changing the theme pours ink out of the switch until the sheet is full, then

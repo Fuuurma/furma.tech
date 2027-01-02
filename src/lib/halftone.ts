@@ -236,6 +236,7 @@ export interface ScreenReserve {
   height: number;
   /** Padding around the block, in panel pixels. */
   margin: number;
+  floor?: number;
 }
 
 /**
@@ -278,7 +279,8 @@ export function screenReserve(
 
     // Thin through the block, easing back to full ink at the margin.
     const edge = distance * distance * distance * (distance * (distance * 6 - 15) + 10);
-    keep = Math.min(keep, RESERVE_FLOOR + (1 - RESERVE_FLOOR) * edge);
+    const floor = reserve.floor ?? RESERVE_FLOOR;
+    keep = Math.min(keep, floor + (1 - floor) * edge);
   }
 
   return keep;

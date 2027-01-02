@@ -142,16 +142,14 @@ test("Open it is rendered only inside the live branch", () => {
 });
 
 test("every target=_blank door on the tour announces that it opens a new tab", () => {
+  let found = 0;
   for (const path of LIVE_DOOR_FILES) {
     const source = readFileSync(
       new URL(`../${path}`, import.meta.url),
       "utf8",
     );
     const doors = blankDoorAnchors(source);
-    assert.ok(
-      doors.length > 0,
-      `${path} must keep at least one target="_blank" door`,
-    );
+    found += doors.length;
     for (const door of doors) {
       assert.ok(
         announcesNewTab(door),
@@ -159,4 +157,5 @@ test("every target=_blank door on the tour announces that it opens a new tab", (
       );
     }
   }
+  assert.ok(found > 0, "the tour must keep at least one outside door");
 });

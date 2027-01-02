@@ -61,13 +61,11 @@ async function loadContactTopic() {
         locked: boolean;
         interestField: typeof interestField;
         onInterestChange: (interest: string) => void;
-        prefix?: React.ReactNode;
       }) => React.ReactNode;
       chooseContactTopic: (input: {
         value: string;
         locked: boolean;
         interestField: typeof interestField;
-        close: () => void;
         onInterestChange: (interest: string) => void;
       }) => boolean;
       contactTopicChoices: (interest: string) => {
@@ -88,29 +86,26 @@ test("the existing letter exposes the topic action before the chooser module is 
     plasticHome,
     /<input type="hidden" name="interest" value=\{interest\} \/>/,
   );
-  assert.match(plasticHome, /prefix="About"/);
 });
 
-test("the closed chooser is a quiet disclosed action naming the current topic", async () => {
+test("every topic is visible at once as one native choice, with the current one checked", async () => {
   const topic = await loadContactTopic();
-  const chosen: string[] = [];
   const html = renderToStaticMarkup(
     createElement(topic.ContactTopic, {
       interest: "burned",
       locked: false,
       interestField,
-      onInterestChange: (interest) => chosen.push(interest),
-      prefix: "About",
+      onInterestChange: () => {},
     }),
   );
 
-  assert.match(html, /About/);
-  assert.match(html, /Burned/);
-  assert.match(html, /aria-expanded="false"/);
-  assert.match(html, /type="button"/);
-  assert.doesNotMatch(html, /type="submit"/);
-  assert.doesNotMatch(html, /QArt/);
-  assert.deepEqual(chosen, []);
+  assert.match(html, /<legend[^>]*>What is it about\?<\/legend>/);
+  for (const project of HOME_PROJECTS) assert.ok(html.includes(project.name));
+  assert.equal((html.match(/type="radio"/g) ?? []).length, HOME_PROJECTS.length + 1);
+  const checked = (html.match(/<input[^>]*checked=""[^>]*>/g) ?? []);
+  assert.equal(checked.length, 1);
+  assert.match(checked[0], /value="burned"/);
+  assert.doesNotMatch(html, /aria-expanded/);
 });
 
 test("the catalogue choices are general plus every advertised project exactly once", async () => {
@@ -123,7 +118,7 @@ test("the catalogue choices are general plus every advertised project exactly on
   );
   assert.deepEqual(
     choices.map((choice) => choice.label),
-    ["General enquiry", ...HOME_PROJECTS.map((project) => project.name)],
+    ["anything", ...HOME_PROJECTS.map((project) => project.name)],
   );
   assert.equal(new Set(choices.map((choice) => choice.value)).size, choices.length);
   for (const archived of ARCHIVED_PROJECTS) {
@@ -143,13 +138,9 @@ test("the catalogue choices are general plus every advertised project exactly on
 test("chooser selection validates general-to-product, product switch and clear through callback spies", async () => {
   const topic = await loadContactTopic();
   const chosen: string[] = [];
-  let closes = 0;
   const input = {
     locked: false,
     interestField,
-    close: () => {
-      closes += 1;
-    },
     onInterestChange: (interest: string) => chosen.push(interest),
   };
 
@@ -157,18 +148,13 @@ test("chooser selection validates general-to-product, product switch and clear t
   assert.equal(topic.chooseContactTopic({ ...input, value: "qart" }), true);
   assert.equal(topic.chooseContactTopic({ ...input, value: "all" }), true);
   assert.deepEqual(chosen, ["burned", "qart", "all"]);
-  assert.equal(closes, 3);
 });
 
 test("locked and invalid choices neither call the parent nor collapse as a choice", async () => {
   const topic = await loadContactTopic();
   const chosen: string[] = [];
-  let closes = 0;
   const input = {
     interestField,
-    close: () => {
-      closes += 1;
-    },
     onInterestChange: (interest: string) => chosen.push(interest),
   };
 
@@ -185,7 +171,6 @@ test("locked and invalid choices neither call the parent nor collapse as a choic
     false,
   );
   assert.deepEqual(chosen, []);
-  assert.equal(closes, 0);
 });
 
 test("selected values survive the real URL, schema and letter helpers without stale product copy", async () => {
@@ -196,7 +181,6 @@ test("selected values survive the real URL, schema and letter helpers without st
       value: "qart",
       locked: false,
       interestField,
-      close: () => {},
       onInterestChange: (interest) => chosen.push(interest),
     }),
     true,
@@ -237,7 +221,6 @@ test("selected values survive the real URL, schema and letter helpers without st
       value: "all",
       locked: false,
       interestField,
-      close: () => {},
       onInterestChange: (interest) => chosen.push(interest),
     }),
     true,
@@ -253,19 +236,17 @@ test("selected values survive the real URL, schema and letter helpers without st
   assert.match(contactDraftPlainText(clearedDraft), /already wrote/);
 });
 
-test("disclosure dismissal, focus return, locking and narrow scrolling are wired", () => {
-  const source = read("src/components/home/ContactTopic.tsx");
-
-  assert.match(source, /event\.key === "Escape"/);
-  assert.match(source, /setOpen\(false\)/);
-  assert.match(source, /triggerRef\.current\?\.focus\(\)/);
-  assert.match(source, /aria-expanded=\{open\}/);
-  assert.match(source, /aria-controls=\{open \? panelId : undefined\}/);
-  assert.match(source, /aria-current=\{choice\.current \? "true" : undefined\}/);
-  assert.match(source, /disabled=\{locked\}/);
-  assert.match(source, /max-h-/);
-  assert.match(source, /overflow-y-auto/);
-  assert.match(source, /focus-visible:outline/);
+test("the choices lock with the form while it sends", async () => {
+  const topic = await loadContactTopic();
+  const html = renderToStaticMarkup(
+    createElement(topic.ContactTopic, {
+      interest: "all",
+      locked: true,
+      interestField,
+      onInterestChange: () => {},
+    }),
+  );
+  assert.match(html, /<fieldset[^>]*disabled=""/);
 });
 
 test("parent wiring keeps one hidden interest and the live recovery draft", () => {

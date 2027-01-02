@@ -398,8 +398,7 @@ test("ContactSlide seeds once, reports overflow, notes and clears the tracked sh
   assert.match(homeSource, /briefSpanInMessage\(letter\.message, activeShortlistInsert\)/);
   assert.match(homeSource, /onClick=\{handleClearShortlist\}/);
   assert.match(homeSource, /Clear shortlist/);
-  assert.match(homeSource, /The shortlist goes with the letter you send/);
-  assert.match(homeSource, /adds no\s+storage beyond your draft/);
+  assert.match(homeSource, /The shortlist goes along with your letter/);
   assert.match(homeSource, /There isn&apos;t room for the shortlist in a 2000-character/);
   assert.match(homeSource, /clearBriefFromMessage\(current\.message, span\)/);
   assert.match(homeSource, /onShortlistCleared\(\)/);

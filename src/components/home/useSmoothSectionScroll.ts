@@ -71,6 +71,18 @@ function scrollRegionFor(target: EventTarget | null): HTMLElement | null {
   return region instanceof HTMLElement ? region : null;
 }
 
+function ownsScroll(target: EventTarget | null): boolean {
+  if (document.querySelector('[data-scroll-hold][data-state="open"]')) return true;
+  if (!(target instanceof Element)) return false;
+  const region = target.closest("[data-section-scroll], .plastic-home__panel");
+  for (let el: Element | null = target; el && el !== region; el = el.parentElement) {
+    if (el.scrollHeight <= el.clientHeight + 2) continue;
+    const overflow = getComputedStyle(el).overflowY;
+    if (overflow === "auto" || overflow === "scroll") return true;
+  }
+  return false;
+}
+
 const SECTION_PAGE_KEYS = new Set(["PageDown", "PageUp", " ", "Spacebar"]);
 
 function scrollKeyRegion(
@@ -107,6 +119,7 @@ export function useSmoothSectionScroll(total: number) {
   const isScrolling = useRef(false);
   const lockTimer = useRef<number | null>(null);
   const touchStart = useRef(0);
+  const touchOwned = useRef(false);
   // Boundary snapshot at gesture start: a swipe that begins mid-region
   // belongs to the region even if the scroll hits the edge mid-gesture.
   const touchMetrics = useRef<ScrollMetrics | null>(null);
@@ -158,6 +171,7 @@ export function useSmoothSectionScroll(total: number) {
 
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
+      if (ownsScroll(e.target)) return;
       const direction = e.deltaY > 0 ? 1 : -1;
       if (!shouldAdvanceSection(direction, scrollMetricsFor(e.target))) return;
 
@@ -226,11 +240,12 @@ export function useSmoothSectionScroll(total: number) {
     const handleTouchStart = (e: TouchEvent) => {
       touchStart.current = e.touches[0].clientY;
       touchMetrics.current = scrollMetricsFor(e.target);
+      touchOwned.current = ownsScroll(e.target);
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
       const touch = e.changedTouches[0];
-      if (!touch) return;
+      if (!touch || touchOwned.current) return;
       const diff = touchStart.current - touch.clientY;
       if (Math.abs(diff) <= 50) return;
       const direction = diff > 0 ? 1 : -1;

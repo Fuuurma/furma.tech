@@ -94,3 +94,18 @@ test("the mega-panel declares itself a scroll region", () => {
     /className="studio-portfolio-panel"[^>]*data-section-scroll/s,
   );
 });
+
+const tourHook = readFileSync(
+  new URL("../src/components/home/useSmoothSectionScroll.ts", import.meta.url),
+  "utf8",
+);
+
+test("an open menu or an inner list keeps the wheel and the swipe from moving the tour", () => {
+  assert.match(portfolioPanel, /data-scroll-hold\s+data-state=/);
+  const owns = tourHook.slice(tourHook.indexOf("function ownsScroll"), tourHook.indexOf("const SECTION_PAGE_KEYS"));
+  assert.match(owns, /\[data-scroll-hold\]\[data-state="open"\]/);
+  assert.match(owns, /scrollHeight <= el\.clientHeight/);
+  const wheel = tourHook.slice(tourHook.indexOf("const handleWheel"));
+  assert.ok(wheel.indexOf("ownsScroll(e.target)") < wheel.indexOf("goTo("));
+  assert.match(tourHook, /touchOwned\.current = ownsScroll\(e\.target\)/);
+});

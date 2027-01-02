@@ -98,7 +98,7 @@ export function InkTraveller({ stop }: { stop: TravelStop }) {
         engine.settle(shape, sent ? { ...goal, presence: 0 } : goal);
       } else if (sent) {
         figureId.current = null;
-        engine.send(shape, { x: width * 1.1, y: -height * 0.2, radius: goal.radius * 0.3, presence: 0 });
+        engine.send(shape, { x: width * 1.1, y: -height * 0.2, radius: goal.radius * 0.7, presence: 0 });
       } else if (figureId.current !== figure || came !== kind) {
         const origin = came === "seat" ? seatOf(figure, width, height) : null;
         figureId.current = figure;

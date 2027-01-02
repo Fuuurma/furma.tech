@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useId, useRef, useState, type ReactNode } from "react";
+import { useId } from "react";
 
 import type {
   ContactInterest,
   ContactInterestField,
 } from "@/lib/contact-link";
 import { HOME_PROJECTS } from "@/lib/home-projects";
-import { cn } from "@/lib/utils";
 
 export interface ContactTopicChoice {
   value: string;
@@ -21,7 +20,7 @@ export function contactTopicChoices(
   return [
     {
       value: "all",
-      label: "General enquiry",
+      label: "anything",
       current: interest === "all",
     },
     ...HOME_PROJECTS.map((project) => ({
@@ -36,20 +35,17 @@ export function chooseContactTopic({
   value,
   locked,
   interestField,
-  close,
   onInterestChange,
 }: {
   value: string;
   locked: boolean;
   interestField: ContactInterestField;
-  close: () => void;
   onInterestChange: (interest: ContactInterest) => void;
 }): boolean {
   if (locked) return false;
   const parsed = interestField.safeParse(value);
   if (!parsed.success || parsed.data === undefined) return false;
   onInterestChange(parsed.data);
-  close();
   return true;
 }
 
@@ -58,97 +54,37 @@ export function ContactTopic({
   locked,
   interestField,
   onInterestChange,
-  prefix,
 }: {
   interest: ContactInterest;
   locked: boolean;
   interestField: ContactInterestField;
   onInterestChange: (interest: ContactInterest) => void;
-  prefix?: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const id = useId();
-  const panelId = `${id}-choices`;
-  const choices = contactTopicChoices(interest);
-  const current = choices.find((choice) => choice.current) ?? choices[0];
-
-  const close = useCallback(() => {
-    setOpen(false);
-    triggerRef.current?.focus();
-  }, []);
-
+  const group = useId();
   return (
-    <div
-      className="plastic-letter__topic"
-      onKeyDown={(event) => {
-        if (open && event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          close();
-        }
-      }}
-    >
-      <button
-        ref={triggerRef}
-        type="button"
-        disabled={locked}
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={() => setOpen((current) => !current)}
-        className={cn(
-          "plastic-letter__topic-trigger",
-          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-60",
-        )}
-      >
-        {prefix ? <span className="plastic-letter__label">{prefix}</span> : null}
-        <span className="text-foreground">{current.label}</span>
-        <span aria-hidden className="text-foreground/60">
-          {open ? "−" : "+"}
-        </span>
-      </button>
-
-      {open && (
-        <div
-          id={panelId}
-          role="group"
-          aria-label="Choose what this letter is about"
-          className="plastic-letter__topics max-h-56 overflow-y-auto border border-foreground bg-background px-4"
-        >
-          {choices.map((choice) => (
-            <button
-              key={choice.value}
-              type="button"
-              disabled={locked}
-              aria-current={choice.current ? "true" : undefined}
-              onClick={() =>
-                chooseContactTopic({
-                  value: choice.value,
-                  locked,
-                  interestField,
-                  close,
-                  onInterestChange,
-                })
-              }
-              className={cn(
-                "flex min-h-11 w-full cursor-pointer items-center justify-between gap-5 border-b border-foreground/10 px-0 py-2 text-left text-body text-foreground/70 transition-colors last:border-b-0",
-                "hover:text-foreground focus-visible:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-60",
-                choice.current && "text-foreground",
-              )}
-            >
-              <span>{choice.label}</span>
-              {choice.current && (
-                <span
-                  aria-hidden="true"
-                  className="font-mono text-meta uppercase tracking-[0.14em] text-foreground/60"
-                >
-                  current
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <fieldset className="letter__topics" disabled={locked}>
+      <legend className="sr-only">What is it about?</legend>
+      <span aria-hidden="true">It’s about</span>
+      {contactTopicChoices(interest).map((choice) => (
+        <label key={choice.value} className="letter__topic">
+          <input
+            type="radio"
+            name={group}
+            value={choice.value}
+            checked={choice.current}
+            onChange={() =>
+              chooseContactTopic({
+                value: choice.value,
+                locked,
+                interestField,
+                onInterestChange,
+              })
+            }
+            className="sr-only"
+          />
+          <span>{choice.label}</span>
+        </label>
+      ))}
+    </fieldset>
   );
 }

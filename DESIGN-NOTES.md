@@ -134,13 +134,16 @@ When a decision changes, edit its section; do not append a new one.
 
 ## The contact letter
 
-- **A postcard, because it gives every part a reason.** Furma disliked the form
-  beside a heading and liked only the envelope (2027-01-02). On a card the two
-  halves are familiar, and the answers are writing on rules. No boxes.
-- **The list of topics opens downwards.** The envelope is drawn over the page, so
-  a list that opens upwards has dots across it.
-- **The stamp's place is read from layout, not from the screen**, so the card can
-  slide in, turn and scroll without losing the envelope.
+- **The page is the letter.** A form beside a heading was disliked. A bordered
+  postcard was better, but it was the only box on the tour and made the envelope
+  a small stamp; Furma wanted the big envelope back, informal words and a page that
+  belongs to the site (2027-01-02). The reader now finishes "Hey Furma, … I'm …"
+- **The topics were a dropdown.** Its list was not a scroll region, so the wheel
+  moved the tour to the footer. Ten short names fit in two lines and need no menu.
+- **No ink at all behind the letter** (`data-screen-reserve="clear"`). At the usual
+  floor the dots ran through the small text. The edge stays soft, so no box shows.
+- **The envelope's place is read from layout, not from the screen**, so the panel
+  can slide and scroll without losing it.
 - **The effect that reads `location.hash` on mount runs before any that writes
   it.** Otherwise `/#contact` opens the hero.
 

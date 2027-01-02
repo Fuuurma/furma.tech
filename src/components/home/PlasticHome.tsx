@@ -4,7 +4,7 @@
 // (focus moves with content via preventScroll), a validated contact form whose
 // outcomes hand focus to the field, alert or sent panel, and scroll lock.
 
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
@@ -69,8 +69,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import ThemeToggle from "@/components/ThemeToggle";
 import { ScrollProgress } from "@/components/home/ScrollProgress";
 import { ContactTopic } from "@/components/home/ContactTopic";
-import { PostcardPicture, PostcardStamp } from "@/components/home/Postcard";
-import { turnCardAway, turnCardBack } from "@/lib/card-turn";
+import { Postcard, preloadPostcard } from "@/components/home/Postcard";
 import {
   contactLocationWithTried,
   triedFromContactHash,
@@ -324,32 +323,28 @@ function ContactSentPanel({
       tabIndex={-1}
       role="status"
       aria-live="polite"
-      className="postcard__back outline-none"
+      className="letter-stage__words outline-none"
+      data-screen-reserve="clear"
     >
-      <PostcardPicture />
-      <div className="postcard__caption">
-      <p className="plastic-letter__title plastic-letter__title--sent">
-        Thank you.
-      </p>
-      <p className="plastic-letter__lede">
-        Your postcard arrived. You&apos;ll get a reply within 48 hours
+      <h2 className="letter__hello">Got it!</h2>
+      <p className="letter__reply">
+        Thanks for writing. I’ll get back to you
         {sentTo ? (
           <>
             {" "}
-            at <span className="text-foreground">{sentTo}</span>
+            at <span className="letter__address">{sentTo}</span>
           </>
-        ) : null}
-        .
-        {receipt ? (
-          <span className="plastic-letter__receipt">
-            Reference <span className="text-foreground">{receipt}</span>
-          </span>
-        ) : null}
+        ) : null}{" "}
+        within 48 hours.
       </p>
+      {receipt ? (
+        <p className="plastic-letter__receipt">
+          Reference <span className="text-foreground">{receipt}</span>
+        </p>
+      ) : null}
       <button type="button" onClick={onWriteAnother} className="plastic-letter__again">
         Write another <span aria-hidden>→</span>
       </button>
-      </div>
     </div>
   );
 }
@@ -361,7 +356,7 @@ function ContactFields({
   letter,
   onFieldChange,
 }: {
-  side: "message" | "address";
+  side: "message" | "signoff";
   fieldErrors: Record<string, string>;
   fieldsLocked: boolean;
   letter: ContactLetter;
@@ -371,47 +366,47 @@ function ContactFields({
   ) => void;
 }) {
   return side === "message" ? (
-      <div className="plastic-letter__field postcard__message">
-        <label htmlFor="contact-message" className="plastic-letter__label">
-          Message
-        </label>
-        <textarea
-          id="contact-message"
-          name="message"
-          rows={6}
-          placeholder="Ask about a product, report a bug, or say what you think."
-          required
-          className={cn(
-            "plastic-letter__input plastic-letter__input--area",
-            fieldErrors.message && "plastic-letter__input--invalid",
-          )}
-          aria-invalid={fieldErrors.message ? true : undefined}
-          aria-describedby={
-            fieldErrors.message
-              ? "contact-message-error contact-message-hint"
-              : "contact-message-hint"
-          }
-          disabled={fieldsLocked}
-          value={letter.message}
-          onChange={(e) => onFieldChange("message", e.target.value)}
-        />
-        {fieldErrors.message && (
-          <p id="contact-message-error" className="plastic-field-error" role="alert">
-            {fieldErrors.message}
-          </p>
+    <div className="letter__message">
+      <label htmlFor="contact-message" className="sr-only">
+        Your message
+      </label>
+      <textarea
+        id="contact-message"
+        name="message"
+        rows={3}
+        placeholder="tell me anything. A bug, an idea, a dumb question, a hi."
+        required
+        className={cn(
+          "plastic-letter__input plastic-letter__input--area",
+          fieldErrors.message && "plastic-letter__input--invalid",
         )}
-      </div>
+        aria-invalid={fieldErrors.message ? true : undefined}
+        aria-describedby={
+          fieldErrors.message
+            ? "contact-message-error contact-message-hint"
+            : "contact-message-hint"
+        }
+        disabled={fieldsLocked}
+        value={letter.message}
+        onChange={(e) => onFieldChange("message", e.target.value)}
+      />
+      {fieldErrors.message && (
+        <p id="contact-message-error" className="plastic-field-error" role="alert">
+          {fieldErrors.message}
+        </p>
+      )}
+    </div>
   ) : (
-    <>
-      <div className="plastic-letter__field">
-        <label htmlFor="contact-name" className="plastic-letter__label">
-          From
+    <div className="letter__signoff">
+      <div className="letter__blank">
+        <label htmlFor="contact-name">
+          I’m<span className="sr-only"> (your name)</span>
         </label>
         <input
           id="contact-name"
           name="name"
           type="text"
-          placeholder="Your name"
+          placeholder="your name"
           autoComplete="name"
           required
           className={cn(
@@ -430,10 +425,9 @@ function ContactFields({
           </p>
         )}
       </div>
-
-      <div className="plastic-letter__field">
-        <label htmlFor="contact-email" className="plastic-letter__label">
-          Reply to
+      <div className="letter__blank">
+        <label htmlFor="contact-email">
+          Write me back at<span className="sr-only"> (your email)</span>
         </label>
         <input
           id="contact-email"
@@ -459,7 +453,7 @@ function ContactFields({
           </p>
         )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -473,6 +467,20 @@ function shortlistParamFor(ids: readonly string[]): string | null {
 const CONTACT_FIELD_ORDER = ["name", "email", "message"] as const;
 
 type ContactFieldName = (typeof CONTACT_FIELD_ORDER)[number];
+
+const EMPTY_FIELD_WORDS: Record<ContactFieldName, string> = {
+  name: "What do I call you?",
+  email: "I need an email to write back to.",
+  message: "You haven’t said anything yet.",
+};
+
+type LetterPost = "open" | "sealed" | "gone";
+
+const ENVELOPE_FOLD = 1100;
+const ENVELOPE_FLIGHT = 900;
+
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
 type ContactFocusRequest =
   | { kind: "field"; field: ContactFieldName }
@@ -532,7 +540,7 @@ function ContactSlide({
   restoredDraft,
   draftReady,
   earlyLook,
-  onSentChange,
+  onPostChange,
   onInterestChange,
   onBriefCleared,
   onShortlistCleared,
@@ -546,7 +554,7 @@ function ContactSlide({
   restoredDraft: StoredContactDraft | null;
   draftReady: boolean;
   earlyLook: EarlyLookSeed | null;
-  onSentChange: (sent: boolean) => void;
+  onPostChange: (post: LetterPost) => void;
   onInterestChange: (interest: ContactInterest) => void;
   onBriefCleared: () => void;
   onShortlistCleared: () => void;
@@ -569,9 +577,9 @@ function ContactSlide({
   const [focusRequest, setFocusRequest] =
     useState<ContactFocusRequest | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [posted, setPosted] = useState(false);
+  const reduceMotion = useStableReducedMotion();
   const compact = useCompactViewport();
   const statusRef = useRef<HTMLDivElement>(null);
   const alertRef = useRef<HTMLParagraphElement>(null);
@@ -708,6 +716,8 @@ function ContactSlide({
 
   function handleFieldChange(field: ContactFieldName, value: string) {
     setLetter((current) => updateContactLetter(current, field, value));
+    const othersFine = Object.keys(fieldErrors).every((key) => key === field);
+    if (status === "error" && !canRecover && othersFine) setStatus("idle");
     setDraftDiscarded(false);
     clearFieldError(field);
     invalidateCopy();
@@ -766,16 +776,9 @@ function ContactSlide({
   }
 
   useEffect(() => {
-    onSentChange(posted);
-  }, [posted, onSentChange]);
-
-  const faced = useRef(false);
-  const showsPicture = status === "sent";
-  useLayoutEffect(() => {
-    if (faced.current === showsPicture) return;
-    faced.current = showsPicture;
-    turnCardBack(cardRef.current);
-  }, [showsPicture]);
+    onPostChange(posted ? "gone" : status === "sending" ? "sealed" : "open");
+    if (posted) preloadPostcard();
+  }, [posted, status, onPostChange]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -800,18 +803,21 @@ function ContactSlide({
       const errors = Object.fromEntries(
         Object.entries(clientValidation.errors).map(([key, messages]) => [
           key,
-          messages[0] ?? "Invalid value",
+          CONTACT_FIELD_ORDER.some((name) => name === key && !letter[name].trim())
+            ? EMPTY_FIELD_WORDS[key as ContactFieldName]
+            : (messages[0] ?? "Invalid value"),
         ]),
       );
       setFieldErrors(errors);
       setStatus("error");
-      setErrorMessage("Please fix the highlighted fields.");
+      setErrorMessage("Almost. Check the bits marked above.");
       setFocusRequest(focusRequestForFieldErrors(errors));
       return;
     }
 
     setStatus("sending");
     submittingRef.current = true;
+    const sealedAt = performance.now();
     try {
       const result = await submitContactForm(fd);
       if (!result.success) {
@@ -834,8 +840,13 @@ function ContactSlide({
       });
       clearContactDraft();
       setDraftDiscarded(false);
+      if (!reduceMotion && interest !== "all") {
+        await pause(ENVELOPE_FOLD - (performance.now() - sealedAt));
+      }
       setPosted(true);
-      await turnCardAway(cardRef.current);
+      if (!reduceMotion) {
+        await pause(ENVELOPE_FLIGHT);
+      }
       setSentTo(payload.email);
       setReceipt(readMessageId(result.data));
       setCanRecover(false);
@@ -845,7 +856,7 @@ function ContactSlide({
       setFocusRequest({ kind: "sent" });
     } catch {
       setStatus("error");
-      setErrorMessage("Couldn't send right now. Please try again in a moment.");
+      setErrorMessage("That didn’t go out. Give it another try in a moment.");
       setCanRecover(true);
       setFocusRequest({ kind: "alert" });
     } finally {
@@ -937,7 +948,7 @@ function ContactSlide({
   }, [copyHandoff, interest]);
 
   return (
-    <div ref={surfaceRef} className="postcard-stage">
+    <div ref={surfaceRef} className="letter-stage">
       <DitherWave
         surfaceRef={surfaceRef}
         primaryColor="var(--background)"
@@ -951,13 +962,18 @@ function ContactSlide({
         composition="field"
         cell={compact ? 4 : 7}
       />
-      <div className="postcard-stage__scroll" data-section-scroll>
-        <div className="postcard-stage__table">
-          <div
-            ref={cardRef}
-            className="postcard"
-            data-here={isActive || undefined}
-          >
+      <div className="letter-stage__scroll" data-section-scroll>
+        <div className="letter-stage__sheet">
+          {status === "sent" ? (
+            <Postcard />
+          ) : (
+            <div
+              className="letter-stage__stand"
+              data-ink-stand
+              data-screen-reserve="block"
+              aria-hidden="true"
+            />
+          )}
             {status === "sent" ? (
               <ContactSentPanel
                 sentTo={sentTo}
@@ -969,14 +985,14 @@ function ContactSlide({
               <form
                 ref={formRef}
                 onSubmit={handleSubmit}
-                className="postcard__front"
+                className="letter-stage__words"
+                data-screen-reserve="clear"
                 noValidate
                 aria-busy={status === "sending"}
               >
                 <input type="hidden" name="subject" value="general" />
                 <input type="hidden" name="interest" value={interest} />
-                <div className="postcard__side">
-                <h2 className="postcard__hello">Say hello.</h2>
+                <h2 className="letter__hello">Hey Furma,</h2>
                 <ContactFields
                   side="message"
                   fieldErrors={fieldErrors}
@@ -985,33 +1001,10 @@ function ContactSlide({
                   onFieldChange={handleFieldChange}
                 />
 
-                {hasDraft || draftDiscarded ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-3">
-                    {hasDraft ? (
-                      <button
-                        type="button"
-                        onClick={handleDiscardDraft}
-                        disabled={fieldsLocked}
-                        className="plastic-facts__link min-h-[44px] cursor-pointer py-1 font-mono text-meta uppercase tracking-[0.14em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-                      >
-                        Discard draft
-                      </button>
-                    ) : null}
-                    <p
-                      role="status"
-                      aria-live="polite"
-                      className="m-0 font-mono text-meta text-foreground/70"
-                    >
-                      {draftDiscarded ? "Draft discarded." : ""}
-                    </p>
-                  </div>
-                ) : null}
-
                 {briefSpan ? (
                   <div className="mt-3 flex flex-wrap items-start justify-between gap-3 border-t border-foreground/10 pt-3">
                     <p className="m-0 max-w-[52ch] font-mono text-meta leading-relaxed text-foreground/70">
-                      The brief goes with the letter you send. It adds no
-                      storage beyond your draft.
+                      The brief goes along with your letter.
                     </p>
                     <button
                       type="button"
@@ -1037,8 +1030,7 @@ function ContactSlide({
                 {shortlistSpan ? (
                   <div className="mt-3 flex flex-wrap items-start justify-between gap-3 border-t border-foreground/10 pt-3">
                     <p className="m-0 max-w-[52ch] font-mono text-meta leading-relaxed text-foreground/70">
-                      The shortlist goes with the letter you send. It adds no
-                      storage beyond your draft.
+                      The shortlist goes along with your letter.
                     </p>
                     <button
                       type="button"
@@ -1056,26 +1048,19 @@ function ContactSlide({
                   </p>
                 ) : null}
 
-                </div>
-
-                <div className="postcard__side postcard__side--address">
-                <PostcardStamp posted={posted} />
-                <div className="postcard__lines">
-                  <ContactFields
-                    side="address"
-                    fieldErrors={fieldErrors}
-                    fieldsLocked={fieldsLocked}
-                    letter={letter}
-                    onFieldChange={handleFieldChange}
-                  />
-                  <ContactTopic
-                    interest={interest}
-                    locked={fieldsLocked}
-                    interestField={CONTACT_INTEREST_FIELD}
-                    onInterestChange={onInterestChange}
-                    prefix="About"
-                  />
-                </div>
+                <ContactTopic
+                  interest={interest}
+                  locked={fieldsLocked}
+                  interestField={CONTACT_INTEREST_FIELD}
+                  onInterestChange={onInterestChange}
+                />
+                <ContactFields
+                  side="signoff"
+                  fieldErrors={fieldErrors}
+                  fieldsLocked={fieldsLocked}
+                  letter={letter}
+                  onFieldChange={handleFieldChange}
+                />
 
                 {status === "error" && (
                   <>
@@ -1108,43 +1093,54 @@ function ContactSlide({
                   </>
                 )}
 
+                <div className="letter__send">
                 <button
                   type="submit"
                   disabled={fieldsLocked}
                   className={cn("plastic-send", fieldsLocked && "plastic-send--busy")}
                 >
                   <span>
-                    {posted ? "Sent" : status === "sending" ? "Sending…" : "Send message"}
+                    {posted ? "Off it goes" : status === "sending" ? "Sending…" : "Send it"}
                   </span>
                   <span aria-hidden className="plastic-send__arrow">
                     →
                   </span>
                 </button>
-                <p id="contact-message-hint" className="plastic-letter__hint">
-                  One person reads every message. Your details are used only to
-                  reply to you.{" "}
-                  <Link href="/privacy" className="plastic-facts__link">
-                    Read the privacy notice
-                  </Link>
-                </p>
+                {hasDraft || draftDiscarded ? (
+                  <>
+                    {hasDraft ? (
+                      <button
+                        type="button"
+                        onClick={handleDiscardDraft}
+                        disabled={fieldsLocked}
+                        className="plastic-facts__link min-h-[44px] cursor-pointer py-1 font-mono text-meta uppercase tracking-[0.14em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                      >
+                        Start over
+                      </button>
+                    ) : null}
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className="m-0 font-mono text-meta text-foreground/70"
+                    >
+                      {draftDiscarded ? "All gone." : ""}
+                    </p>
+                  </>
+                ) : null}
                 </div>
+                <p id="contact-message-hint" className="plastic-letter__hint">
+                  It’s just me reading these, and your email is only for
+                  writing back. Here’s the{" "}
+                  <Link href="/privacy" className="plastic-facts__link">
+                    privacy notice
+                  </Link>
+                  . Not into forms?{" "}
+                  <a href={`mailto:${CONTACT_EMAIL}`} className="plastic-facts__link">
+                    {CONTACT_EMAIL}
+                  </a>
+                </p>
               </form>
             )}
-          </div>
-          <div className="postcard-stage__direct" data-screen-reserve>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="plastic-facts__link">
-              {CONTACT_EMAIL}
-            </a>
-            <a
-              href="https://github.com/Fuuurma"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="github.com/Fuuurma (opens in a new tab)"
-              className="plastic-facts__link"
-            >
-              github.com/Fuuurma
-            </a>
-          </div>
         </div>
       </div>
     </div>
@@ -1207,11 +1203,20 @@ function FooterSlide({ isActive }: { isActive: boolean }) {
   );
 }
 
-function travelStopFor(index: number, sent: boolean): TravelStop {
+function travelStopFor(
+  index: number,
+  post: LetterPost,
+  interest: ContactInterest,
+): TravelStop {
   if (index === HOME_SECTION.portfolioIndex) return { kind: "seat" };
   if (index === HOME_SECTION.footer) return { kind: "sea" };
   if (index === CONTACT_SECTION) {
-    return { kind: "stand", figure: "letter", panel: "contact", sent };
+    return {
+      kind: "stand",
+      figure: post !== "open" || interest === "all" ? "letter" : interest,
+      panel: "contact",
+      sent: post === "gone",
+    };
   }
   const project = HOME_PROJECTS[index - FIRST_PROJECT_SECTION];
   return project
@@ -1246,8 +1251,8 @@ export default function PlasticHome() {
 
   const activeReelIndex = reelIndexForSection(activeIndex, HOME_REEL_ITEMS);
   const showReel = activeReelIndex >= 0;
-  const [letterSent, setLetterSent] = useState(false);
-  const travelStop = travelStopFor(activeIndex, letterSent);
+  const [letterPost, setLetterPost] = useState<LetterPost>("open");
+  const travelStop = travelStopFor(activeIndex, letterPost, contactInterest);
 
   const navigate = useCallback(
     (index: number, options: GoToOptions = {}) => {
@@ -1635,7 +1640,7 @@ export default function PlasticHome() {
                     restoredDraft={restoredContactDraft}
                     draftReady={contactDraftReady}
                     earlyLook={contactEarlyLook}
-                    onSentChange={setLetterSent}
+                    onPostChange={setLetterPost}
                     onInterestChange={handleContactInterestChange}
                     onBriefCleared={handleContactBriefCleared}
                     onShortlistCleared={handleContactShortlistCleared}

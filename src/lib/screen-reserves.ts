@@ -13,14 +13,15 @@ import type { ScreenReserve } from "@/lib/halftone";
  * A block marked `data-screen-reserve="block"` is measured by its box
  * instead. That is for type that is revealed by a transform — the words move
  * into place, so their measured position is only right once the reveal has
- * finished, while the block's own box never moves.
+ * finished, while the block's own box never moves. `"clear"` also leaves no ink.
  */
 
 /** The clear space the type keeps around itself, in panel pixels. */
 const RESERVE_MARGIN = 72;
 
 function boxesFor(element: HTMLElement): DOMRect[] {
-  if (element.dataset.screenReserve === "block") {
+  const mode = element.dataset.screenReserve;
+  if (mode === "block" || mode === "clear") {
     const box = element.getBoundingClientRect();
     return box.width > 0 && box.height > 0 ? [box] : [];
   }
@@ -53,6 +54,7 @@ export function readReserves(surface: HTMLElement): ScreenReserve[] {
         width: box.width,
         height: box.height,
         margin: RESERVE_MARGIN,
+        floor: element.dataset.screenReserve === "clear" ? 0 : undefined,
       });
     }
   }

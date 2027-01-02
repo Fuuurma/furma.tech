@@ -168,6 +168,7 @@ export function PortfolioNavDropdown() {
       aria-label="Portfolio projects"
       className="studio-portfolio-panel"
       data-section-scroll
+      data-scroll-hold
       data-state={open ? "open" : "closed"}
       style={{ top: panelTop }}
       onMouseEnter={handleOpen}

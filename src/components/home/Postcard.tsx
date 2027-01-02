@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import dynamic from "next/dynamic";
 import { useTheme } from "@/components/ThemeProvider";
 
@@ -46,22 +46,11 @@ function Postmark() {
   );
 }
 
-export function PostcardStamp({ posted }: { posted: boolean }) {
-  useEffect(() => {
-    if (posted) void loadPicture().catch(() => {});
-  }, [posted]);
-
-  return (
-    <div className="postcard__postage" aria-hidden="true">
-      <div className="postcard__stamp">
-        <div className="postcard__stand" data-ink-stand />
-      </div>
-      {posted ? <Postmark /> : null}
-    </div>
-  );
+export function preloadPostcard() {
+  void loadPicture().catch(() => {});
 }
 
-export function PostcardPicture() {
+function PostcardPicture() {
   const plateRef = useRef<HTMLDivElement>(null);
   const seaRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
@@ -88,6 +77,17 @@ export function PostcardPicture() {
         damping={0.7}
       />
       <div ref={seaRef} className="postcard__sea" />
+    </div>
+  );
+}
+
+export function Postcard() {
+  return (
+    <div className="letter-stage__stand postcard-rest" aria-hidden="true">
+      <div className="postcard">
+        <PostcardPicture />
+        <Postmark />
+      </div>
     </div>
   );
 }

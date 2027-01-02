@@ -377,7 +377,7 @@ test("the letter wires insert, clear, editable text and clear copy without stora
   assert.match(homeSource, /briefSpanInMessage\(letter\.message, activeInsert\)/);
   assert.match(homeSource, /onClick=\{handleClearBrief\}/);
   assert.match(homeSource, /Clear brief/);
-  assert.match(homeSource, /The brief goes with the letter you send/);
+  assert.match(homeSource, /The brief goes along with your letter/);
   assert.match(homeSource, /2000-character/);
   assert.match(homeSource, /onBriefCleared\(\)/);
 
