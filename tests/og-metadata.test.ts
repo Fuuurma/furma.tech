@@ -505,10 +505,8 @@ test("non-beta product pages state their status in the share descriptions", () =
     { file: "src/app/portfolio/burned/page.tsx", status: "In development" },
     { file: "src/app/portfolio/benxer/page.tsx", status: "In development" },
     { file: "src/app/portfolio/triail/page.tsx", status: "In development" },
-    { file: "src/app/portfolio/qart/page.tsx", status: "In development" },
     { file: "src/app/portfolio/bloxs/page.tsx", status: "Prototype" },
     { file: "src/app/portfolio/linkup/page.tsx", status: "In development" },
-    { file: "src/app/portfolio/putarenfe/page.tsx", status: "In development" },
   ];
   for (const entry of cases) {
     const src = readFileSync(entry.file, "utf8");

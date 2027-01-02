@@ -84,12 +84,12 @@ export const CURRENT_SHOWCASE: ShowcaseEntry[] = [
     "Beta",
     "/portfolio/tic-tac-toe-disappear",
   ),
-  entry(FILMS.qart, "QArt", "Marketing", "In Development", "/portfolio/qart"),
+  entry(FILMS.qart, "QArt", "Marketing", "Beta", "/portfolio/qart"),
   entry(
     FILMS["puta-renfe"],
     "Puta Renfe",
     "Civic Tech",
-    "In Development",
+    "Beta",
     "/portfolio/putarenfe",
   ),
 ];

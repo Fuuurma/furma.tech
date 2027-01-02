@@ -44,12 +44,12 @@ const qartDetail = readFileSync(
   "utf8",
 );
 
-test("QArt index badge says in-dev", () => {
-  assert.equal(qartIndex?.status, "in-dev");
+test("QArt index badge says beta", () => {
+  assert.equal(qartIndex?.status, "beta");
 });
 
-test("QArt home card says In Development", () => {
-  assert.equal(qartHome?.status, "In Development");
+test("QArt home card says Beta", () => {
+  assert.equal(qartHome?.status, "Beta");
 });
 
 // FT-CONTENT-03: numeric marketing claims must not stand as bare facts.

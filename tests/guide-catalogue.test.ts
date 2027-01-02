@@ -177,10 +177,10 @@ test(
         { name: "Burned", status: "In Development" },
         { name: "Benxer", status: "In Development" },
         { name: "Triail", status: "In Development" },
-        { name: "QArt", status: "In Development" },
+        { name: "QArt", status: "Beta" },
         { name: "Bloxs", status: "Prototype" },
         { name: "LinkUp", status: "In Development" },
-        { name: "Puta Renfe", status: "In Development" },
+        { name: "Puta Renfe", status: "Beta" },
       ],
     );
 

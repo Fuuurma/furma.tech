@@ -66,6 +66,24 @@ test("the live set is exactly tic-tac-toe, gambit-deck, qart and putarenfe", () 
   ]);
 });
 
+test("every live door says Beta and every letter-only door does not", () => {
+  for (const project of HOME_PROJECTS) {
+    if (project.live) {
+      assert.equal(
+        project.status,
+        "Beta",
+        `${project.id} opens today, so its status must say Beta`,
+      );
+    } else {
+      assert.notEqual(
+        project.status,
+        "Beta",
+        `${project.id} opens a letter, not a link, so it must not say Beta`,
+      );
+    }
+  }
+});
+
 test("the slide branches on project.live and hardcodes no live URL", () => {
   assert.match(slide, /project\.live/);
   for (const project of HOME_PROJECTS) {
