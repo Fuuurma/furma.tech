@@ -4,66 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowDownUp } from "lucide-react";
 import { useRun } from "@/components/peek/use-run";
+import {
+  GAMBIT_PEEK_CARDS,
+  START,
+  type GambitPeekCard,
+  type Square,
+  type Table,
+} from "@/lib/gambit-peek-cards";
 import { trackEvent } from "@/lib/track-event";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
-
-type Square = readonly [x: number, y: number];
-interface Table {
-  king: Square;
-  left: Square;
-  right: Square;
-  flipped?: boolean;
-  mate?: boolean;
-}
-
-const START: Table = { king: [4, 0], left: [0, 3], right: [7, 2] };
-
-const CARDS = [
-  {
-    id: "one",
-    ink: "yellow",
-    face: "1",
-    name: "1: one move",
-    steps: [
-      { ...START, right: [7, 0] },
-      { ...START, right: [7, 0], king: [3, 1] },
-    ],
-    say: "Check. But one move lets the king run.",
-  },
-  {
-    id: "two",
-    ink: "blue",
-    face: "2",
-    name: "2: two moves",
-    steps: [
-      { ...START, left: [0, 1] },
-      { ...START, left: [0, 1], right: [7, 0] },
-      { ...START, left: [0, 1], right: [7, 0], mate: true },
-    ],
-    say: "Two moves. Checkmate.",
-  },
-  {
-    id: "flip",
-    ink: "green",
-    face: "flip",
-    name: "Flip: swap colours",
-    steps: [
-      { ...START, flipped: true },
-      { ...START, flipped: true, king: [3, 1] },
-    ],
-    say: "Colours swap. Now you are the king. Run.",
-  },
-] as const satisfies readonly {
-  id: string;
-  ink: string;
-  face: string;
-  name: string;
-  steps: readonly Table[];
-  say: string;
-}[];
-
-type Card = (typeof CARDS)[number];
 
 const ROOK = (
   <>
@@ -130,7 +80,7 @@ function CardFace({ face }: { face: string }) {
 export function GambitScene() {
   const still = useStableReducedMotion();
   const [table, setTable] = useState<Table>(START);
-  const [held, setHeld] = useState<Card["id"] | null>(null);
+  const [held, setHeld] = useState<GambitPeekCard["id"] | null>(null);
   const [say, setSay] = useState("White to move. Which card wins?");
   const timers = useRef<number[]>([]);
 
@@ -148,7 +98,7 @@ export function GambitScene() {
     timers.current.push(window.setTimeout(run, delay));
   };
 
-  const play = (card: Card) => {
+  const play = (card: GambitPeekCard) => {
     clear();
     setTable(START);
     setHeld(card.id);
@@ -159,7 +109,7 @@ export function GambitScene() {
 
   const stop = useRun(
     [
-      [1300, () => play(CARDS[0])],
+      [1300, () => play(GAMBIT_PEEK_CARDS[0])],
       [
         5200,
         () => {
@@ -186,7 +136,7 @@ export function GambitScene() {
       </div>
       <p className="gambit__say" aria-live="polite">{say}</p>
       <div className="gambit__hand" role="group" aria-label="Your hand">
-        {CARDS.map((card, index) => (
+        {GAMBIT_PEEK_CARDS.map((card, index) => (
           <motion.button
             key={card.id}
             type="button"

@@ -1,5 +1,6 @@
 import { GAMBIT_CARDS } from "#gambit-turn";
 import { BLOXS_PROVENANCE_SAMPLES } from "./bloxs-provenance.ts";
+import { GAMBIT_PEEK_CARDS } from "./gambit-peek-cards.ts";
 import { ALL_PROJECTS, HOME_PROJECTS } from "./home-projects.ts";
 import { BYTE_MODE_EC_M_CAPACITY } from "./qart-own-text.ts";
 import { QART_PRINT_WIDTHS_MM } from "./qart-scan-check.ts";
@@ -122,9 +123,7 @@ const KNOWN_PIECES = new Set(
 );
 const KNOWN_CARDS = new Set([
   ...GAMBIT_CARDS.map((card) => card.id),
-  "one",
-  "two",
-  "flip",
+  ...GAMBIT_PEEK_CARDS.map((card) => card.id),
 ]);
 const KNOWN_OUTCOMES = new Set(["x-win", "o-win", "draw"]);
 const KNOWN_PRINT_WIDTHS = new Set<number>(QART_PRINT_WIDTHS_MM);

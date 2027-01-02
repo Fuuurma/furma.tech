@@ -15,6 +15,7 @@ import {
 } from "typescript";
 import { BOARDS } from "../src/components/peek/benxer-boards.ts";
 import { parseAnalyticsEventBody } from "../src/lib/analytics-events.ts";
+import { GAMBIT_PEEK_CARDS } from "../src/lib/gambit-peek-cards.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
 import {
@@ -459,18 +460,14 @@ test("peek game scenes count a visitor's finished game and played card once", ()
 });
 
 test("peek gambit card ids are accepted by the analytics event domain", () => {
-  const gambit = read("src/components/peek/scenes/GambitScene.tsx");
-  const cardIds = [...gambit.matchAll(/id: "([^"]+)"/g)].map(
-    (match) => match[1],
-  );
-  assert.ok(cardIds.length > 0, "the peek scene declares card ids");
-  for (const card of cardIds) {
+  assert.ok(GAMBIT_PEEK_CARDS.length > 0, "the lib declares peek card ids");
+  for (const card of GAMBIT_PEEK_CARDS) {
     assert.deepEqual(
       parseAnalyticsEventBody(
-        JSON.stringify({ name: "gambit_own_position_move", data: { card } }),
+        JSON.stringify({ name: "gambit_own_position_move", data: { card: card.id } }),
       ),
-      { ok: true, event: { name: "gambit_own_position_move", data: { card } } },
-      `peek card ${card} must be accepted by /api/events`,
+      { ok: true, event: { name: "gambit_own_position_move", data: { card: card.id } } },
+      `peek card ${card.id} must be accepted by /api/events`,
     );
   }
 });
