@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { siteOrigin } from "./site-origin.ts";
 
 export const STUDIO_DESCRIPTION =
-  "Furma's own Products: games, tools, and civic tech. Two playable betas, others in development. Estonian OÜ.";
+  "Furma's own Products: games, tools, and civic tech. Playable builds open today, others in development. Estonian OÜ.";
 export const STUDIO_DESCRIPTION_SHORT =
   "Furma's own Products: games, tools and civic tech.";
 export const STUDIO_FOOTER_LINE =
