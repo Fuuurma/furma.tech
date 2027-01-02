@@ -530,6 +530,8 @@ html[data-travelled] .peek-name { animation: none; }
   .peek--gambit-deck .gambit__say { margin: 6px 0 8px; }
   .peek--gambit-deck .gambit__card { width: clamp(64px, 9svh, 100px); }
 
+  .peek--burned .burn__words { font-size: min(16vw, 20svh); }
+
   .peek--benxer .weigh__needs { flex-wrap: nowrap; gap: 8px; }
   .peek--benxer .weigh__need { padding-inline: 4px; }
   .peek--benxer .weigh__board { gap: 3px; margin-top: 6px; }
@@ -548,6 +550,7 @@ html[data-travelled] .peek-name { animation: none; }
 
   .peek--bloxs .stack { gap: 8px; }
   .peek--bloxs .stack__part { padding: 6px 12px; font-size: 14px; }
+  .peek--bloxs .stack__space--apart .stack__part { padding-block: 4px; }
   .peek--bloxs .stack__trace { gap: 3px; }
   .peek--bloxs .stack__diff span { padding: 1px 6px; }
 
