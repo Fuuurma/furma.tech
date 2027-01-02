@@ -82,9 +82,7 @@ export function dotRadius(share: number, cell: number): number {
  * lays down is the share the tone asked for.
  *
  * This is the one calibration the page can make for itself, because the fine
- * screen paints into a canvas and a canvas can be read back. The coarse
- * screen's marks are drawn the same way, so its ladder is measured in the
- * medium that prints it — see `measureGlyphCoverage`.
+ * screen paints into a canvas and a canvas can be read back.
  */
 export function measureDotRadii(
   cellPx: number,
@@ -147,85 +145,6 @@ export function ditherLevel(
   const low = Math.floor(exact);
   const high = Math.min(levels, low + 1);
   return exact - low > threshold ? high : low;
-}
-
-/**
- * The share of its cell each glyph inks, measured in the medium that prints
- * it.
- *
- * A glyph's weight is a property of the typeface, the size and the tracking —
- * and of the printer. The same face prints a third heavier in a canvas than
- * it does in the DOM, so a ladder measured in one medium and used in the
- * other prints the wrong weight by exactly that much.
- *
- * The coarse screen paints into a canvas, so it measures itself the way the
- * fine screen measures its own radii: draw each glyph on a cell-sized canvas,
- * read it back, and count the ink. The table that comes back is the face's,
- * as this browser prints it.
- */
-export function measureGlyphCoverage(
-  font: string,
-  cellWidth: number,
-  cellHeight: number,
-  glyphs: readonly string[],
-): number[] {
-  const width = Math.max(1, Math.ceil(cellWidth));
-  const height = Math.max(1, Math.ceil(cellHeight));
-
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return glyphs.map(() => 0);
-
-  context.font = font;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-
-  const coverage: number[] = [];
-  for (const glyph of glyphs) {
-    context.clearRect(0, 0, width, height);
-    context.fillStyle = "#fff";
-    context.fillText(glyph, width / 2, height / 2);
-    const pixels = context.getImageData(0, 0, width, height).data;
-    let ink = 0;
-    for (let i = 3; i < pixels.length; i += 4) ink += pixels[i] / 255;
-    coverage.push(ink / (width * height));
-  }
-
-  return coverage;
-}
-
-/**
- * The step of a ramp a tone falls on, dithered against an ordered threshold.
- *
- * A ramp is an ordered set of marks and the share of a cell each one inks.
- * A tone that lands between two marks is printed as one or the other, and
- * the ordered threshold decides which — so a smooth gradient breaks into the
- * ordered dots of a dither instead of banding into visible steps.
- *
- * The ramp must climb: a mark that inks less than the one before it would
- * print as a step backwards.
- */
-export function ditherRamp(
-  ramp: readonly { coverage: number }[],
-  target: number,
-  threshold: number,
-): number {
-  if (ramp.length === 0) return 0;
-
-  let level = 0;
-  for (let index = 0; index < ramp.length; index++) {
-    if (ramp[index].coverage <= target) level = index;
-  }
-
-  const next = Math.min(ramp.length - 1, level + 1);
-  const low = ramp[level].coverage;
-  const high = ramp[next].coverage;
-  const span = high - low;
-  const blend = span > 0 ? (target - low) / span : 0;
-
-  return blend > threshold ? next : level;
 }
 
 /** A rectangle on the panel that the ink must not touch. */

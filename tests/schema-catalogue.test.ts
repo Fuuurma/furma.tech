@@ -87,7 +87,7 @@ test("whitespace-only message fails validation", () => {
   assert.equal(result.success, false);
   if (!result.success) {
     assert.deepEqual(result.error.flatten().fieldErrors.message, [
-      "Message must be at least 10 characters",
+      "Say a bit more than that",
     ]);
   }
 });

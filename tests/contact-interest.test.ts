@@ -112,17 +112,22 @@ test("manual validator matches the zod contract for representative valid payload
   }
 });
 
+test("the form takes the short hello it asks for", () => {
+  assertManualMatchesSchema({ ...VALID_CONTACT, message: "hi" });
+  assert.ok(contactFormSchema.safeParse({ ...VALID_CONTACT, message: "hi" }).success);
+});
+
 test("manual validator matches the zod contract for representative invalid payloads", () => {
   const payloads = [
     {},
     { name: "", email: "", message: "" },
-    { name: "A", email: "bad", message: "short" },
+    { name: "A", email: "bad", message: "x" },
     { ...VALID_CONTACT, name: "A" },
     { ...VALID_CONTACT, name: "A".repeat(101) },
     { ...VALID_CONTACT, email: "" },
     { ...VALID_CONTACT, email: "not-an-email" },
-    { ...VALID_CONTACT, message: "short" },
-    { name: "A", email: "a".repeat(260), message: "short" },
+    { ...VALID_CONTACT, message: "x" },
+    { name: "A", email: "a".repeat(260), message: "x" },
     { ...VALID_CONTACT, message: "x".repeat(2001) },
     { ...VALID_CONTACT, interest: "bogus" },
     { ...VALID_CONTACT, interest: "" },
@@ -245,8 +250,8 @@ test("client and schema agree at name and message length boundaries", () => {
   }
 
   const messageLengths: Array<[number, boolean]> = [
-    [9, false],
-    [10, true],
+    [1, false],
+    [2, true],
     [1999, true],
     [2000, true],
     [2001, false],
@@ -281,13 +286,13 @@ test("client and schema agree at name and message length boundaries", () => {
     false,
   );
   assertClientSchemaBoundary(
-    "message nine astral code points",
-    { ...VALID_CONTACT, message: astral.repeat(9) },
+    "message one astral code point",
+    { ...VALID_CONTACT, message: astral },
     false,
   );
   assertClientSchemaBoundary(
-    "message ten astral code points",
-    { ...VALID_CONTACT, message: astral.repeat(10) },
+    "message two astral code points",
+    { ...VALID_CONTACT, message: astral.repeat(2) },
     true,
   );
   assertClientSchemaBoundary(
@@ -359,12 +364,12 @@ test("client and schema agree on untrimmed and padded field values", () => {
     ["padded email", { ...VALID_CONTACT, email: "  ada@example.com  " }, true],
     [
       "padded message at min",
-      { ...VALID_CONTACT, message: `  ${"x".repeat(10)}  ` },
+      { ...VALID_CONTACT, message: `  ${"x".repeat(2)}  ` },
       true,
     ],
     [
       "padded message below min",
-      { ...VALID_CONTACT, message: `  ${"x".repeat(9)}  ` },
+      { ...VALID_CONTACT, message: `  ${"x".repeat(1)}  ` },
       false,
     ],
     [

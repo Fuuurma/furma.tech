@@ -193,24 +193,13 @@ test("the closing surfaces carry no sovereign-AI, SaaS or ecosystem positioning"
   }
 });
 
-test("the water footer headlines working software and shares its supporting line", () => {
+test("the footer ends the tour on what we do", () => {
   const footer = readFileSync(
     "src/components/studio/StudioWaterFooter.tsx",
     "utf8",
   );
-  assert.ok(
-    footer.includes('text="We build software that works."'),
-    "the footer must headline the studio's working-software line",
-  );
-  assert.match(
-    footer,
-    /import\s*\{\s*STUDIO_FOOTER_LINE\s*\}\s*from\s*"@\/lib\/metadata"/,
-    "the footer must import the shared supporting line",
-  );
-  assert.ok(
-    footer.includes("{STUDIO_FOOTER_LINE}"),
-    "the footer must render the shared supporting line",
-  );
+  assert.match(footer, /We build software<\/span>/);
+  assert.match(footer, /that works\.<\/span>/);
 });
 
 test("the contact lede invites questions and feedback about the products", () => {

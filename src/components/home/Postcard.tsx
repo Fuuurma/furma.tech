@@ -2,14 +2,22 @@
 
 import { useRef } from "react";
 import dynamic from "next/dynamic";
-import { useTheme } from "@/components/ThemeProvider";
+import type { ShoreView } from "@/components/studio/ShoreScene";
 
-const LiquidAscii = dynamic(
-  () => import("@/components/liquid-ascii-tw").then((mod) => mod.LiquidAscii),
+const ShoreScene = dynamic(
+  () => import("@/components/studio/ShoreScene").then((mod) => mod.ShoreScene),
   { ssr: false },
 );
 
-const loadPicture = () => import("@/components/liquid-ascii-tw");
+const loadPicture = () => import("@/components/studio/ShoreScene");
+
+const postcardView: ShoreView = (width, height, night) => ({
+  cell: 4,
+  horizon: height * 0.76,
+  church: { x: width * (night ? 0.74 : 0.62), height: height * 0.66 },
+  body: { x: width * 0.24, y: height * (night ? 0.26 : 0.52), radius: height * 0.1 },
+  fleet: 1,
+});
 
 const WAVES = [0, 1, 2, 3, 4];
 
@@ -52,31 +60,9 @@ export function preloadPostcard() {
 
 function PostcardPicture() {
   const plateRef = useRef<HTMLDivElement>(null);
-  const seaRef = useRef<HTMLDivElement>(null);
-  const { theme } = useTheme();
   return (
-    <div ref={plateRef} className="postcard__picture studio-plate" aria-hidden="true">
-      <LiquidAscii
-        key={theme}
-        surfaceRef={plateRef}
-        zoneRef={seaRef}
-        sun={{ x: 0.3, radius: 0.1, rise: 0.5 }}
-        sunHalo={theme === "light" ? 0.16 : 0.42}
-        sunHaze={theme === "light" ? 0.03 : 0.26}
-        moon={{ x: 0.24, radius: 0.07, rise: 2 }}
-        skyline={{ x: 0.66, height: 0.66 }}
-        color="var(--plate-water)"
-        skyInk="var(--plate-ink)"
-        backgroundColor="var(--plate-paper)"
-        fontFamily="var(--font-mono)"
-        characters=" .:-=+*#%@"
-        speed={0.9}
-        cellSize={9}
-        autoWave
-        maxFPS={30}
-        damping={0.7}
-      />
-      <div ref={seaRef} className="postcard__sea" />
+    <div ref={plateRef} className="postcard__picture">
+      <ShoreScene surfaceRef={plateRef} view={postcardView} interactive={false} />
     </div>
   );
 }

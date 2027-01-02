@@ -129,8 +129,8 @@ export function validateContactFormClient(
 
   if (!message.present) {
     errors.message = ["Invalid input: expected string, received " + describeType(source.message)];
-  } else if (codePointLength(trimmedMessage) < 10) {
-    errors.message = ["Message must be at least 10 characters"];
+  } else if (codePointLength(trimmedMessage) < 2) {
+    errors.message = ["Say a bit more than that"];
   } else if (codePointLength(trimmedMessage) > 2000) {
     errors.message = ["Message must be less than 2000 characters"];
   }

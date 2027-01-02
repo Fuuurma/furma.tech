@@ -46,7 +46,6 @@ const AUDITED = [
   ".plastic-on-dark .plastic-label--inverse",
   ".plastic-on-dark .plastic-label--inverse-dim",
   ".plastic-on-dark .plastic-label--inverse-faint",
-  ".studio-plate__dim",
 ];
 
 const LINE_STARTS = [0];

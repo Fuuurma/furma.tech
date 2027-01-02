@@ -45,11 +45,6 @@ When a decision changes, edit its section; do not append a new one.
 - **If type stops reading, fix the ink around it.** Do not put a surface under it.
   Glass was tried: over a black field it has nothing to refract and looks like a
   card.
-- **The water keeps its volume.** The first particle fluid lost 94% of it in five
-  seconds and read as a smear.
-- **A screen in characters holds only characters.** A vector circle for the sun
-  was wrong at once. Edges take a mark by shape (`src/lib/glyph-shape.ts`); walls
-  take one by weight.
 - **Cost.** The reserve is worked out into a map when the type is read, not for
   every cell on every frame. An untouched screen prints at 30 frames a second.
 - **Gestures.** Hover leaves a wake, drag a stroke, hold a growing form, release a
@@ -157,14 +152,28 @@ When a decision changes, edit its section; do not append a new one.
 
 ## The footer
 
-- **Two themes, two real views of Sitges.** The night plate looks from La Ribera
-  and the sunset plate from Sant Sebastià, so the church's towers change sides.
-  Someone from there would check. A change to one tower is a change to both views
-  (`src/lib/sitges.ts`).
-- **Two inks on paper.** A tone faint enough for water is too faint for a sun, so
-  the sky and the sea print with different ones.
-- **The easter egg:** the church's coordinates ring its bell, and so does a click
-  on the tower. There is no sound.
+- **It was drawn in characters** on cream paper, under a grid of labelled links.
+  Furma liked the view but it was the one picture not made of the site's dots
+  (2027-01-02). It is now `src/lib/shore.ts`, printed by `ShoreScene`.
+- **Two real views of Sitges.** Night looks from La Ribera and day from Sant
+  Sebastià, so the church's towers change sides. Someone from there would check. A
+  change to one tower is a change to both views (`src/lib/sitges.ts`).
+- **Drawn from photographs.** From the front: the clock tower with its iron
+  belfry, the wavy façade, the octagonal tower with a statue on top, palms before
+  the wall. From behind: the town stacked on the rock, the Maricel tower and palace
+  to the right of the church. The far view draws the church larger than it is, so
+  it stays the thing you recognise.
+- **More ink than the other screens** (`DEPTH`). The ceiling protects type printed
+  over ink, and here every word has its own clearing. At the normal ceiling the town
+  was one grey slab.
+- **The easter eggs:** the bell rings, and the third ring brings the fireworks of
+  the Festa Major. The third splash brings dolphins. Stars link near the hand.
+  Windows switch. Boats can be pulled or blown. There is no sound.
+- **Only changed dots are drawn.** Each frame compares every cell with the last
+  printed level, so a full panel costs about 3 ms to work out.
+- **Words clear the ink by their own width**, one clearing per line. One clearing for
+  the whole block cut the moon and the palms in half.
+- **The sun and the bell are also keyboard buttons**, visible on focus.
 
 ## The share card
 

@@ -18,6 +18,8 @@ import type { ScreenReserve } from "@/lib/halftone";
 
 /** The clear space the type keeps around itself, in panel pixels. */
 const RESERVE_MARGIN = 72;
+const CLEAR_MARGIN = 56;
+const CLEAR_SHARE = 0.07;
 
 function boxesFor(element: HTMLElement): DOMRect[] {
   const mode = element.dataset.screenReserve;
@@ -53,7 +55,7 @@ export function readReserves(surface: HTMLElement): ScreenReserve[] {
         y: box.top - surfaceRect.top,
         width: box.width,
         height: box.height,
-        margin: RESERVE_MARGIN,
+        margin: element.dataset.screenReserve === "clear" ? Math.min(CLEAR_MARGIN, surfaceRect.width * CLEAR_SHARE) : RESERVE_MARGIN,
         floor: element.dataset.screenReserve === "clear" ? 0 : undefined,
       });
     }

@@ -40,7 +40,7 @@ export const contactFormSchema = z.object({
   message: z
     .string()
     .trim()
-    .min(10, "Message must be at least 10 characters")
+    .min(2, "Say a bit more than that")
     .max(2000, "Message must be less than 2000 characters"),
 });
 

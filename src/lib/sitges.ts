@@ -1,33 +1,33 @@
-import { SHAPE_COLUMNS, SHAPE_ROWS, SHAPE_SIZE } from "./glyph-shape.ts";
-
 export type SitgesView = "night" | "sunset";
 
 export interface SkylinePlacement {
   view: SitgesView;
   columns: number;
   rows: number;
-  cellWidth: number;
-  cellHeight: number;
   horizon: number;
   x: number;
   height: number;
 }
 
+export interface TownWindow {
+  cell: number;
+  lit: boolean;
+  wall: number;
+}
+
 export interface Skyline {
   tone: Float32Array;
   cover: Float32Array;
-  parts: Float32Array;
-  partCover: Float32Array;
+  windows: TownWindow[];
   lamps: { x: number; y: number }[];
-  shore: number;
   belfry: { x: number; y: number; width: number; height: number };
 }
 
 type Tone = number | ((x: number, y: number) => number);
 type Point = readonly [number, number];
 
-const FINE_X = SHAPE_COLUMNS * 2;
-const FINE_Y = SHAPE_ROWS * 2;
+const FINE = 3;
+const PANE = 2;
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -40,30 +40,26 @@ class Sheet {
   readonly width: number;
   readonly height: number;
   readonly ink: Float32Array;
-  private readonly stepX: number;
-  private readonly stepY: number;
+  readonly panes = new Map<number, { lit: boolean; wall: number }>();
   private readonly place: SkylinePlacement;
 
   constructor(place: SkylinePlacement) {
     this.place = place;
-    this.width = place.columns * FINE_X;
-    this.height = place.rows * FINE_Y;
+    this.width = place.columns * FINE;
+    this.height = place.rows * FINE;
     this.ink = new Float32Array(this.width * this.height).fill(-1);
-    this.stepX = place.cellWidth / FINE_X;
-    this.stepY = place.cellHeight / FINE_Y;
   }
 
   get hair(): number {
-    return this.stepX / this.place.height;
+    return 0.5 / this.place.height;
   }
 
   middle(x: number): number {
-    const { cellWidth, height } = this.place;
-    return (Math.round((x * height) / cellWidth) * cellWidth) / height;
+    return Math.round(x * this.place.height) / this.place.height;
   }
 
   get row(): number {
-    return this.place.cellHeight / this.place.height;
+    return 1 / this.place.height;
   }
 
   private stamp(
@@ -74,18 +70,18 @@ class Sheet {
     tone: Tone,
     inside: (x: number, y: number) => boolean,
   ): void {
-    const { place, stepX, stepY } = this;
-    const left = Math.max(0, Math.floor((place.x + x0 * place.height) / stepX));
-    const right = Math.min(this.width - 1, Math.ceil((place.x + x1 * place.height) / stepX));
-    const top = Math.max(0, Math.floor((place.horizon - y1 * place.height) / stepY));
+    const { place } = this;
+    const left = Math.max(0, Math.floor((place.x + x0 * place.height) * FINE));
+    const right = Math.min(this.width - 1, Math.ceil((place.x + x1 * place.height) * FINE));
+    const top = Math.max(0, Math.floor((place.horizon - y1 * place.height) * FINE));
     const bottom = Math.min(
       this.height - 1,
-      Math.ceil((place.horizon - y0 * place.height) / stepY),
+      Math.ceil((place.horizon - y0 * place.height) * FINE),
     );
     for (let row = top; row <= bottom; row++) {
-      const y = (place.horizon - (row + 0.5) * stepY) / place.height;
+      const y = (place.horizon - (row + 0.5) / FINE) / place.height;
       for (let column = left; column <= right; column++) {
-        const x = ((column + 0.5) * stepX - place.x) / place.height;
+        const x = ((column + 0.5) / FINE - place.x) / place.height;
         if (!inside(x, y)) continue;
         this.ink[row * this.width + column] = clamp01(
           typeof tone === "number" ? tone : tone(x, y),
@@ -150,22 +146,28 @@ class Sheet {
     );
   }
 
-  windows(x0: number, y0: number, x1: number, y1: number, tone: number, share: number): void {
-    const { cellWidth, cellHeight, height, horizon, x, columns } = this.place;
-    const stepX = Math.max(2, Math.round((0.055 * height) / cellWidth));
-    const stepY = Math.max(2, Math.round((0.08 * height) / cellHeight));
-    const left = Math.ceil((x + x0 * height) / cellWidth);
-    const right = Math.floor((x + x1 * height) / cellWidth) - 1;
-    const top = Math.ceil((horizon - y1 * height) / cellHeight);
-    const bottom = Math.floor((horizon - y0 * height) / cellHeight) - 1;
-    for (let row = top; row <= bottom; row += stepY) {
+  windows(x0: number, y0: number, x1: number, y1: number, share: number): void {
+    const { height, horizon, x, columns } = this.place;
+    const stepX = Math.max(3, Math.round(0.05 * height));
+    const stepY = Math.max(3, Math.round(0.075 * height));
+    const left = Math.ceil(x + x0 * height);
+    const right = Math.floor(x + x1 * height) - 1;
+    const top = Math.ceil(horizon - y1 * height);
+    const bottom = Math.floor(horizon - y0 * height) - 1;
+    const tall = height > 60 ? 2 : 1;
+    for (let row = top; row + tall - 1 <= bottom; row += stepY) {
       for (let column = left; column <= right; column += stepX) {
         if (column < 0 || column >= columns || row < 0) continue;
         const seed = x0 * 91 + ((column - left) / stepX) * 13 + ((row - top) / stepY) * 57;
-        if (scatter(seed) > share) continue;
-        for (let fine = 0; fine < FINE_Y; fine++) {
-          const start = (row * FINE_Y + fine) * this.width + column * FINE_X;
-          this.ink.fill(tone, start, start + FINE_X);
+        const lit = scatter(seed) <= share;
+        for (let pane = 0; pane < tall; pane++) {
+          const at = (row + pane) * FINE;
+          const wall = this.ink[at * this.width + column * FINE];
+          this.panes.set((row + pane) * columns + column, { lit, wall });
+          for (let fine = 0; fine < FINE; fine++) {
+            const start = (at + fine) * this.width + column * FINE;
+            this.ink.fill(PANE, start, start + FINE);
+          }
         }
       }
     }
@@ -186,81 +188,88 @@ interface TowerTones {
   dome: number;
 }
 
-const BELL_FLOOR = 0.47;
-const BELL_CEILING = 0.72;
+const BELL_FLOOR = 0.625;
+const BELL_CEILING = 0.752;
+const FULL = 1;
+const FAR = 0.94;
+const TOWER_HALF = 0.087;
 
-function tallTower(sheet: Sheet, base: number, half: number, tones: TowerTones): void {
-  const rise = 1 - base;
-  const at = (share: number) => base + rise * share;
+function tallTower(sheet: Sheet, base: number, scale: number, tones: TowerTones): void {
+  const half = TOWER_HALF * scale;
+  const at = (y: number) => 1 - (1 - y) * scale;
   const faces = (y0: number, y1: number, reach: number) => {
     sheet.rect(-reach, y0, -reach * 0.42, y1, tones.left);
     sheet.rect(-reach * 0.42, y0, reach * 0.42, y1, tones.middle);
     sheet.rect(reach * 0.42, y0, reach, y1, tones.right);
   };
 
-  faces(base, at(BELL_FLOOR), half);
-  sheet.rect(-half * 1.1, at(BELL_FLOOR - 0.025), half * 1.1, at(BELL_FLOOR), tones.trim);
+  faces(base, at(0.605), half);
+  sheet.rect(-half * 1.08, at(0.605), half * 1.08, at(BELL_FLOOR), tones.trim);
   faces(at(BELL_FLOOR), at(BELL_CEILING), half);
-  const sill = at(BELL_FLOOR + 0.05);
-  const head = at(BELL_CEILING - 0.03);
-  sheet.arch(0, sill, head, half * 0.24, tones.opening);
-  sheet.arch(-half * 0.7, sill, head - half * 0.1, half * 0.13, tones.opening);
-  sheet.arch(half * 0.7, sill, head - half * 0.1, half * 0.13, tones.opening);
+  sheet.arch(0, at(0.645), at(0.742), half * 0.27, tones.opening);
+  sheet.arch(-half * 0.68, at(0.65), at(0.732), half * 0.13, tones.opening);
+  sheet.arch(half * 0.68, at(0.65), at(0.732), half * 0.13, tones.opening);
 
-  sheet.rect(-half * 1.22, at(BELL_CEILING), half * 1.22, at(BELL_CEILING + 0.045), tones.trim);
-  faces(at(BELL_CEILING + 0.045), at(0.83), half * 0.78);
-  sheet.rect(-half * 0.88, at(0.83), half * 0.88, at(0.85), tones.trim);
+  sheet.rect(-half * 1.12, at(BELL_CEILING), half * 1.12, at(0.768), tones.trim);
+  faces(at(0.768), at(0.8), half * 0.98);
+  sheet.rect(-half * 1.02, at(0.794), half * 1.02, at(0.803), tones.trim);
+  for (const side of [-0.94, 0.94]) {
+    sheet.disc(half * side, at(0.812), half * 0.12, at(0.824) - at(0.812), tones.trim);
+  }
+  faces(at(0.803), at(0.848), half * 0.72);
+  sheet.rect(-half * 0.8, at(0.848), half * 0.8, at(0.861), tones.trim);
   sheet.poly(
     [
-      [-half * 0.76, at(0.85)],
-      [-half * 0.66, at(0.885)],
-      [-half * 0.42, at(0.915)],
-      [-half * 0.2, at(0.935)],
-      [half * 0.2, at(0.935)],
-      [half * 0.42, at(0.915)],
-      [half * 0.66, at(0.885)],
-      [half * 0.76, at(0.85)],
+      [-half * 0.62, at(0.861)],
+      [-half * 0.42, at(0.878)],
+      [-half * 0.3, at(0.903)],
+      [-half * 0.3, at(0.915)],
+      [-half * 0.2, at(0.93)],
+      [half * 0.2, at(0.93)],
+      [half * 0.3, at(0.915)],
+      [half * 0.3, at(0.903)],
+      [half * 0.42, at(0.878)],
+      [half * 0.62, at(0.861)],
     ],
     tones.dome,
   );
-  sheet.rect(-half * 0.17, at(0.93), half * 0.17, at(0.965), tones.dome);
-  sheet.line(0, at(0.96), 0, Math.max(1, at(0.965) + sheet.row * 1.5), 0, tones.trim);
+  sheet.rect(-half * 0.13, at(0.93), half * 0.13, at(0.945), tones.trim);
+  sheet.disc(0, at(0.965), half * 0.11, at(0.99) - at(0.965), tones.trim);
+  sheet.line(0, at(0.945), 0, Math.max(1, at(0.99) + sheet.row), 0, tones.trim);
 }
 
-function ironBelfry(sheet: Sheet, x: number, base: number, half: number, tone: number): void {
+function ironBelfry(sheet: Sheet, x: number, base: number, scale: number, tone: number): void {
   const cx = sheet.middle(x);
-  const rise = half * 3.1;
-  const waist = base + rise * 0.55;
-  for (const side of [-1, 0, 1]) {
-    sheet.line(cx + side * half, base, cx + side * half * 0.92, waist, 0, tone);
+  const half = 0.031 * scale;
+  const up = (y: number) => base + y * scale;
+  for (const side of [-1, -0.36, 0.36, 1]) {
+    sheet.line(cx + side * half, base, cx + side * half * 0.9, up(0.07), 0, tone);
   }
-  sheet.line(cx - half * 1.15, waist, cx + half * 1.15, waist, 0.008, tone);
-  sheet.line(cx - half, waist, cx - half * 0.2, base + rise * 0.8, 0, tone);
-  sheet.line(cx + half, waist, cx + half * 0.2, base + rise * 0.8, 0, tone);
-  sheet.disc(cx, base + rise * 0.82, half * 0.32, half * 0.26, tone);
-  sheet.line(cx, base + rise * 0.8, cx, base + rise, 0, tone);
+  sheet.rect(cx - half * 1.2, up(0.07), cx + half * 1.2, up(0.086), tone);
+  sheet.disc(cx, up(0.095), half * 0.5, 0.032 * scale, tone);
+  sheet.line(cx, up(0.12), cx, up(0.17), 0, tone);
+  sheet.line(cx - half * 0.3, up(0.152), cx + half * 0.45, up(0.152), 0, tone);
 }
 
-function palm(sheet: Sheet, x: number, base: number, height: number, tone: number): void {
-  const lean = (scatter(x * 31) - 0.5) * 0.05;
+function palm(sheet: Sheet, x: number, base: number, height: number, tone: number, size = 1): void {
+  const lean = (scatter(x * 31) - 0.5) * 0.04;
   const top = sheet.middle(x + lean);
   const crown = base + height;
-  sheet.line(x, base, x + lean * 0.4, base + height * 0.5, 0.01, tone * 0.7);
-  sheet.line(x + lean * 0.4, base + height * 0.5, top, crown, 0.01, tone * 0.7);
-  const reach = height * 0.42;
-  for (const [out, up, fall] of [
-    [1, 0.12, 0.62],
-    [0.94, 0.42, 0.18],
-    [0.5, 0.62, 0.5],
+  sheet.line(x, base, x + lean * 0.4, base + height * 0.5, 0.011, tone);
+  sheet.line(x + lean * 0.4, base + height * 0.5, top, crown, 0.011, tone);
+  const reach = 0.1 * size;
+  for (const [angle, long] of [
+    [-0.55, 0.62], [-0.1, 0.9], [0.4, 1.05], [0.85, 1], [1.3, 0.85],
   ] as const) {
     for (const side of [-1, 1]) {
+      const length = reach * long * (0.88 + 0.24 * scatter(x * 53 + angle * 7 + side));
       let fromX = top;
       let fromY = crown;
-      for (let joint = 1; joint <= 4; joint++) {
-        const t = joint / 4;
-        const toX = top + side * out * reach * t;
-        const toY = crown + reach * (up * 2 * t - (up + fall) * t * t);
-        sheet.line(fromX, fromY, toX, toY, 0.013 * (1.2 - 0.7 * t), tone);
+      for (let joint = 1; joint <= 6; joint++) {
+        const t = joint / 6;
+        const toX = top + side * Math.cos(angle) * length * t;
+        const toY = crown + length * (Math.sin(angle) * t - 0.42 * t * t);
+        sheet.line(fromX, fromY, toX, toY, 0.012 * (1.1 - 0.9 * t), tone);
         fromX = toX;
         fromY = toY;
       }
@@ -269,165 +278,201 @@ function palm(sheet: Sheet, x: number, base: number, height: number, tone: numbe
 }
 
 function drawNight(sheet: Sheet, lamps: Point[]): void {
-  const ground = 0.17;
-  const quay = 0.07;
+  const ground = 0.16;
+  const quay = 0.06;
 
   sheet.poly(
     [
       [-3.4, 0], [-3.2, 0.2], [-2.7, 0.3], [-2.2, 0.41], [-1.8, 0.38], [-1.3, 0.3],
-      [-0.6, 0.3], [0.1, 0.31], [0.45, 0.22], [0.8, 0.12], [1.2, 0.05], [1.6, 0],
+      [-0.6, 0.3], [0.1, 0.2], [0.45, 0.12], [0.8, 0.06], [1.2, 0.02], [1.6, 0],
     ],
     0.015,
   );
 
   for (const [row, step, lift, light] of [
     [0, 0.2, 0.1, 0.07],
-    [1, 0.25, 0, 0.15],
+    [1, 0.25, 0, 0.17],
   ] as const) {
-    let x = -0.66;
+    let x = -0.37;
     for (let house = 0; x > -3; house++) {
       const seed = house * 7 + row * 53;
       const width = step * (0.75 + 0.6 * scatter(seed));
-      const fade = Math.max(0.3, 1 + (x + 0.66) * 0.3);
-      const top = quay + (0.15 + 0.1 * scatter(seed + 1)) * fade + lift * fade;
+      const fade = Math.max(0.3, 1 + (x + 0.37) * 0.3);
+      const top = quay + (0.17 + 0.12 * scatter(seed + 1)) * fade + lift * fade;
       const tone = light * (0.75 + 0.5 * scatter(seed + 2)) * (0.55 + 0.45 * fade);
       sheet.rect(x - width, quay, x, top, tone);
       sheet.rect(x - width, top - 0.014, x, top, tone * 2.2);
-      sheet.windows(x - width + 0.02, quay + 0.03, x - 0.02, top - 0.02, 0.95, 0.3);
+      sheet.windows(x - width + 0.02, quay + 0.03, x - 0.02, top - 0.02, 0.34);
       x -= width;
     }
   }
 
-  sheet.poly(
-    [
-      [-0.74, 0], [-0.74, ground], [0.44, ground], [0.5, 0.12], [0.6, 0.08],
-      [0.68, 0.03], [0.8, 0],
-    ],
-    (x, y) => 0.2 + 0.1 * Math.sin(x * 70 + Math.sin(y * 90) * 2) + (x < 0.44 ? y : 0),
-  );
-  sheet.rect(-0.74, ground - 0.02, 0.44, ground, 0.5);
-
   const flood = (base: number) => (_x: number, y: number) =>
     base * (1.08 - 0.42 * clamp01((y - ground) / 0.6));
+  const stone = (base: number) => (x: number, y: number) =>
+    base + 0.13 * Math.sin(x * 74 + Math.sin(y * 96) * 2.2) * Math.sin(y * 118 + x * 9);
 
-  sheet.rect(0.08, ground, 0.27, 0.37, 0.5);
-  sheet.poly([[0.08, 0.37], [0.27, 0.37], [0.24, 0.395], [0.08, 0.41]], 0.3);
-  sheet.arch(0.18, 0.24, 0.31, 0.018, 0);
-  sheet.rect(0.27, ground, 0.41, 0.28, 0.36);
-  sheet.rect(0.27, 0.27, 0.41, 0.28, 0.7);
+  sheet.rect(0.09, ground, 0.205, 0.355, flood(0.5));
+  sheet.poly([[0.09, 0.355], [0.212, 0.355], [0.212, 0.363], [0.09, 0.378]], 0.85);
+  sheet.arch(0.151, 0.262, 0.318, 0.014, 0);
+  sheet.arch(0.151, ground, 0.212, 0.019, 0);
+
   sheet.poly(
     [
-      [-0.46, ground], [-0.46, 0.45], [-0.41, 0.455], [-0.37, 0.475], [-0.33, 0.51],
-      [-0.29, 0.535], [-0.265, 0.545], [-0.24, 0.535], [-0.2, 0.51], [-0.16, 0.475],
-      [-0.12, 0.455], [-0.06, 0.45], [-0.06, ground],
+      [-0.397, ground], [-0.397, 0.5], [-0.264, 0.5], [-0.235, 0.512], [-0.21, 0.53],
+      [-0.185, 0.543], [-0.16, 0.547], [-0.135, 0.54], [-0.11, 0.52], [-0.085, 0.505],
+      [-0.055, 0.5], [0.093, 0.5], [0.093, ground],
     ],
-    flood(0.86),
+    flood(0.7),
   );
-  for (const [x, y] of [[-0.35, 0.5], [-0.265, 0.55], [-0.18, 0.5]] as const) {
-    sheet.line(x, y, x, y + 0.028, 0.012, 0.9);
+  for (const [x, y] of [[-0.205, 0.535], [-0.16, 0.548], [-0.117, 0.53]] as const) {
+    sheet.line(x, y, x, y + 0.024, 0.011, 0.95);
   }
-  sheet.disc(-0.265, 0.385, 0.05, 0.05, 1);
-  sheet.disc(-0.265, 0.385, 0.034, 0.034, 0);
-  sheet.rect(-0.33, ground, -0.2, 0.275, 1);
-  sheet.arch(-0.265, ground, 0.25, 0.034, 0);
+  sheet.disc(-0.158, 0.397, 0.039, 0.039, 1);
+  sheet.disc(-0.158, 0.397, 0.027, 0.027, 0);
+  sheet.rect(-0.198, ground, -0.076, 0.312, 1);
+  sheet.disc(-0.137, 0.316, 0.016, 0.014, 1);
+  sheet.rect(-0.166, ground, -0.108, 0.278, 0);
 
-  sheet.rect(-0.64, ground, -0.45, 0.63, flood(0.92));
-  sheet.rect(-0.49, ground, -0.45, 0.63, flood(0.5));
-  sheet.rect(-0.655, 0.615, -0.435, 0.635, 1);
-  sheet.disc(-0.565, 0.54, 0.032, 0.032, 0);
-  sheet.disc(-0.565, 0.54, 0.018, 0.018, 1);
-  ironBelfry(sheet, -0.545, 0.635, 0.05, 0.85);
+  sheet.rect(-0.4, ground, -0.263, 0.625, flood(0.95));
+  sheet.rect(-0.285, 0.5, -0.263, 0.625, flood(0.5));
+  sheet.rect(-0.405, 0.608, -0.258, 0.63, 1);
+  sheet.rect(-0.263, 0.3, -0.254, 0.5, 0.2);
+  sheet.rect(-0.4, 0.494, -0.263, 0.505, 1);
+  sheet.disc(-0.334, 0.555, 0.03, 0.03, 0);
+  sheet.disc(-0.334, 0.555, 0.019, 0.019, 1);
+  ironBelfry(sheet, -0.332, 0.63, FULL, 0.9);
 
-  tallTower(sheet, ground, 0.098, {
-    left: 0.98, middle: 0.8, right: 0.42, opening: 0, trim: 1, dome: 0.62,
+  tallTower(sheet, 0.48, FULL, {
+    left: 0.98, middle: 0.82, right: 0.42, opening: 0, trim: 1, dome: 0.7,
   });
+  sheet.rect(-0.096, 0.5, -0.088, 0.6, 0.1);
+  sheet.rect(0.07, ground, 0.093, 0.48, flood(0.4));
+  sheet.rect(-0.087, 0.474, 0.093, 0.486, 0.95);
 
-  sheet.rect(-12, 0, -0.74, quay, (x, y) => 0.13 + 0.05 * Math.sin(x * 60 + y * 200));
-  sheet.rect(-12, quay - 0.01, -0.74, quay, 0.6);
+  sheet.poly([[0.26, 0], [0.26, ground], [0.3, ground], [0.5, 0.035], [0.56, 0]], stone(0.3));
+  sheet.line(0.27, ground + 0.022, 0.5, 0.055, 0.008, 0.95);
+  sheet.poly([[-0.42, 0], [-0.42, ground], [0.27, ground], [0.27, 0]], stone(0.44));
+  sheet.rect(-0.42, ground - 0.012, 0.27, ground + 0.004, 0.95);
+
+  sheet.rect(-12, 0, -0.42, quay, (x, y) => 0.13 + 0.05 * Math.sin(x * 60 + y * 200));
+  sheet.rect(-12, quay - 0.01, -0.42, quay, 0.6);
   for (const [x, height] of [
-    [-0.9, 0.3], [-1.14, 0.23], [-1.52, 0.31], [-1.98, 0.25], [-2.24, 0.3], [-2.8, 0.26],
+    [-0.64, 0.19], [-0.93, 0.25], [-1.2, 0.17], [-1.52, 0.24], [-1.98, 0.19], [-2.3, 0.25], [-2.8, 0.2],
   ] as const) {
-    palm(sheet, x, quay, height, 0.9);
+    palm(sheet, x, quay, height, 0.85);
   }
-  for (let i = 0; i < 12; i++) {
-    const x = sheet.middle(-0.78 - i * 0.42);
-    sheet.line(x, quay, x, quay + 0.075, 0, 0.7);
-    sheet.disc(x, quay + 0.085, 0.017, 0.017, 1);
-    lamps.push([x, quay + 0.085]);
+  for (const [x, height] of [
+    [-0.47, 0.2], [-0.285, 0.17], [0.03, 0.18], [0.225, 0.2],
+  ] as const) {
+    palm(sheet, x, 0.005, height, 0, 0.82);
   }
-  for (const x of [-0.38, 0.02, 0.35]) {
-    sheet.disc(x, ground + 0.03, 0.013, 0.013, 1);
-    lamps.push([x, ground + 0.03]);
-  }
+  const post = (x: number, y: number, rise: number) => {
+    const at = sheet.middle(x);
+    sheet.line(at, y, at, y + rise, 0, 0.7);
+    sheet.disc(at, y + rise + 0.008, 0.016, 0.016, 1);
+    lamps.push([at, y + rise + 0.008]);
+  };
+  for (let i = 0; i < 12; i++) post(-0.55 - i * 0.42, quay, 0.07);
+  post(0.345, 0.14, 0.08);
+  post(0.52, 0.02, 0.09);
 
   for (let i = 0; i < 16; i++) {
-    const x = 0.84 + i * 0.062 + 0.03 * scatter(i + 40);
+    const x = 0.66 + i * 0.062 + 0.03 * scatter(i + 40);
     sheet.line(x, 0.02, x, 0.07 + 0.07 * scatter(i + 60), 0, 0.3);
   }
-  sheet.rect(0.7, 0, 3, 0.022, 0.4);
+  sheet.rect(0.5, 0, 3, 0.022, 0.4);
 }
 
 function drawSunset(sheet: Sheet): void {
-  sheet.poly(
-    [
-      [-2.6, 0], [-2.1, 0.03], [-1.7, 0.055], [-1.35, 0.085], [-1.05, 0.075],
-      [-0.75, 0.1], [-0.45, 0.075], [-0.2, 0.08], [-0.2, 0],
-    ],
-    0.24,
-  );
-  sheet.rect(-1.05, 0, -0.25, 0.02, 0.62);
+  const roof = 0.95;
 
-  sheet.rect(0.35, 0.3, 0.45, 0.67, 0.62);
-  sheet.rect(0.335, 0.66, 0.465, 0.68, 0.95);
-  ironBelfry(sheet, 0.4, 0.68, 0.04, 0.95);
+  sheet.rect(-1.5, 0, -0.45, 0.022, 0.7);
 
-  tallTower(sheet, 0.12, 0.085, {
-    left: 0.4, middle: 0.68, right: 0.95, opening: 0, trim: 1, dome: 0.95,
+  sheet.rect(0.13, 0.5, 0.47, 0.7, 0.6);
+  sheet.poly([[0.1, 0.69], [0.16, 0.725], [0.44, 0.725], [0.48, 0.69]], roof);
+  sheet.rect(0.225, 0.66, 0.335, 0.745, 0.75);
+  ironBelfry(sheet, 0.28, 0.745, FAR, 1);
+  sheet.poly([[0.42, 0.6], [0.42, 0.74], [0.5, 0.775], [0.58, 0.76], [0.58, 0.6]], 0.5);
+
+  sheet.rect(-0.1, 0.5, 0.5, 0.66, 0.6);
+  tallTower(sheet, 0.5, FAR, {
+    left: 0.72, middle: 0.9, right: 1, opening: 0, trim: 1, dome: 1,
   });
+  sheet.poly([[-0.1, 0.6], [-0.09, 0.64], [0.1, 0.64], [0.16, 0.6]], roof);
 
-  sheet.rect(0.085, 0.12, 0.34, 0.6, 0.5);
-  sheet.poly([[0.07, 0.6], [0.2, 0.715], [0.355, 0.6]], 0.95);
+  sheet.rect(0.68, 0.45, 0.95, 0.775, 0.42);
+  sheet.windows(0.71, 0.64, 0.93, 0.75, 0.5);
+  sheet.poly([[0.68, 0.76], [0.86, 0.795], [0.95, 0.79], [0.97, 0.75]], roof);
+  sheet.rect(0.565, 0.45, 0.68, 0.835, 0.7);
+  sheet.rect(0.552, 0.828, 0.693, 0.862, 1);
+  for (const x of [0.59, 0.622, 0.655]) sheet.arch(x, 0.775, 0.805, 0.008, 0);
 
-  const houses: readonly (readonly [number, number, number, number])[] = [
-    [0.02, 0.17, 0.4, 0.14],
-    [0.17, 0.3, 0.5, 0.22],
-    [0.3, 0.47, 0.41, 0.12],
-    [0.47, 0.68, 0.53, 0.2],
-    [0.68, 0.84, 0.39, 0.14],
-    [0.84, 1.0, 0.49, 0.26],
-    [1.12, 1.3, 0.41, 0.16],
-    [1.3, 1.52, 0.33, 0.24],
-    [1.52, 1.7, 0.42, 0.14],
-    [1.7, 1.95, 0.31, 0.22],
-    [1.95, 2.2, 0.38, 0.14],
-    [2.2, 2.5, 0.28, 0.2],
-    [2.5, 2.9, 0.34, 0.15],
-  ];
-  sheet.rect(1.0, 0.12, 1.12, 0.62, (x) => (x > 1.07 ? 0.85 : 0.5));
-  for (let i = 0; i < 4; i++) sheet.rect(0.99 + i * 0.037, 0.62, 1.01 + i * 0.037, 0.65, 0.95);
+  sheet.rect(0.95, 0.45, 1.1, 0.7, 0.7);
+  sheet.rect(1.09, 0.2, 1.73, 0.725, 0.24);
+  sheet.poly([[1.08, 0.72], [1.12, 0.755], [1.26, 0.765], [1.34, 0.785], [1.44, 0.755], [1.72, 0.74], [1.74, 0.715]], roof);
+  sheet.rect(1.45, 0.73, 1.54, 0.785, 0.95);
+  sheet.windows(1.12, 0.48, 1.71, 0.69, 0.9);
 
-  houses.forEach(([x0, x1, top, wall]) => {
-    sheet.rect(x0, 0.08, x1, top, wall);
-    sheet.rect(x1 - 0.028, 0.08, x1, top, 0.72);
-    sheet.rect(x0 - 0.006, top - 0.016, x1 + 0.006, top + 0.004, 0.95);
-    sheet.windows(x0 + 0.02, 0.14, x1 - 0.035, top - 0.02, 0.9, 0.84);
-  });
-  palm(sheet, 0.74, 0.1, 0.2, 0.95);
-  palm(sheet, 1.6, 0.1, 0.22, 0.95);
-  palm(sheet, 1.82, 0.1, 0.18, 0.95);
+  sheet.rect(-0.31, 0.5, -0.04, 0.73, (x) => (x < -0.22 ? 0.3 : 0.52));
+  sheet.rect(-0.32, 0.72, -0.03, 0.738, roof);
+  sheet.rect(-0.46, 0.18, -0.06, 0.62, (x) => x < -0.3 ? 0.14 : 0.34);
+  sheet.rect(-0.47, 0.612, -0.05, 0.632, roof);
+  sheet.windows(-0.42, 0.42, -0.1, 0.58, 0.75);
 
-  const rock: Point[] = [[-0.4, 0], [-0.3, 0.03], [-0.2, 0.045], [-0.14, 0.09], [-0.08, 0.13]];
-  for (let i = 0; i <= 38; i++) rock.push([0.02 + i * 0.08, 0.1 + 0.035 * scatter(i + 9)]);
+  sheet.rect(-0.06, 0.18, 0.3, 0.6, 0.6);
+  sheet.rect(-0.07, 0.592, 0.31, 0.606, roof);
+  sheet.windows(-0.02, 0.38, 0.27, 0.57, 0.35);
+  sheet.rect(0.3, 0.45, 0.68, 0.64, 0.28);
+  sheet.rect(0.29, 0.632, 0.56, 0.646, roof);
+  sheet.windows(0.34, 0.51, 0.66, 0.62, 0.8);
+  sheet.rect(0.68, 0.45, 1.1, 0.62, 0.55);
+  sheet.rect(0.68, 0.612, 1.1, 0.628, roof);
+  sheet.windows(0.72, 0.5, 1.06, 0.6, 0.6);
+
+  sheet.rect(-0.44, 0.18, -0.24, 0.38, 0.14);
+  sheet.rect(-0.45, 0.372, -0.23, 0.39, roof);
+  sheet.windows(-0.41, 0.2, -0.26, 0.36, 0.9);
+  sheet.rect(-0.24, 0.18, 0.02, 0.33, 0.42);
+  sheet.rect(-0.25, 0.322, 0.03, 0.336, roof);
+  sheet.windows(-0.21, 0.2, 0, 0.31, 0.8);
+
+  sheet.rect(0.28, 0.38, 0.74, 0.5, 0.1);
+  sheet.rect(0.27, 0.49, 0.75, 0.506, roof);
+  sheet.windows(0.31, 0.395, 0.72, 0.475, 0.95);
+  sheet.rect(0.78, 0.18, 1.25, 0.41, 0.34);
+  sheet.poly([[0.76, 0.4], [0.84, 0.45], [1.17, 0.47], [1.26, 0.4]], 0.06);
+  sheet.line(0.76, 0.4, 1.26, 0.4, 0.012, roof);
+  sheet.rect(0.28, 0.18, 0.78, 0.38, 0.82);
+  sheet.rect(0.27, 0.372, 0.79, 0.386, 1);
+  for (const x of [0.42, 0.52, 0.62, 0.72]) sheet.rect(x - 0.03, 0.235, x + 0.03, 0.315, 0);
+  for (const x of [0.88, 0.98, 1.08]) sheet.arch(x, 0.2, 0.32, 0.028, 0.9);
+
+  let x = 1.73;
+  for (let house = 0; house < 9; house++) {
+    const width = 0.2 + 0.1 * scatter(house + 3);
+    const top = 0.6 - 0.02 * house + 0.07 * scatter(house + 21);
+    sheet.rect(x, 0.08, x + width, top, house % 2 ? 0.3 : 0.12);
+    sheet.rect(x + width - 0.02, 0.08, x + width, top, 0.72);
+    sheet.rect(x - 0.006, top - 0.014, x + width, top + 0.004, roof);
+    sheet.windows(x + 0.03, 0.14, x + width - 0.04, top - 0.03, 0.85);
+    x += width;
+  }
+
+  const rock: Point[] = [[-0.56, 0], [-0.53, 0.05], [-0.49, 0.08], [-0.48, 0.17]];
+  for (let i = 0; i <= 42; i++) rock.push([-0.44 + i * 0.08, 0.185 + 0.012 * scatter(i + 9)]);
   rock.push([3.2, 0]);
-  sheet.poly(rock, (x, y) => 0.8 + 0.2 * Math.sin(x * 48 + Math.sin(y * 70) * 2.4));
+  sheet.poly(rock, (px, py) => 0.84 + 0.16 * Math.sin(px * 48 + Math.sin(py * 70) * 2.4));
+  sheet.rect(-0.47, 0.186, 3, 0.2, 0.25);
+  palm(sheet, 0.33, 0.19, 0.17, 1, 0.9);
+  palm(sheet, 0.17, 0.19, 0.13, 1, 0.75);
+  palm(sheet, 1.33, 0.19, 0.2, 1, 0.95);
+  palm(sheet, 1.9, 0.19, 0.18, 1, 0.9);
 }
 
 export function printSkyline(asked: SkylinePlacement): Skyline {
-  const place = {
-    ...asked,
-    x: (Math.floor(asked.x / asked.cellWidth) + 0.5) * asked.cellWidth,
-  };
-  const { columns, rows, cellHeight, horizon, height } = place;
+  const place = { ...asked, x: Math.floor(asked.x) + 0.5 };
+  const { columns, rows, horizon, height } = place;
   const sheet = new Sheet(place);
   const lampPoints: Point[] = [];
   const night = place.view === "night";
@@ -437,40 +482,37 @@ export function printSkyline(asked: SkylinePlacement): Skyline {
   const size = columns * rows;
   const tone = new Float32Array(size);
   const cover = new Float32Array(size);
-  const parts = new Float32Array(size * SHAPE_SIZE);
-  const partCover = new Float32Array(size * SHAPE_SIZE);
-  const perPart = (FINE_X * FINE_Y) / SHAPE_SIZE;
-  const lastRow = Math.min(rows, Math.ceil(horizon / cellHeight) + 1);
+  const panes = new Float32Array(size);
+  const part = 1 / (FINE * FINE);
+  const lastRow = Math.min(rows, Math.ceil(horizon));
 
-  for (let row = 0; row < lastRow; row++) {
-    for (let fineRow = 0; fineRow < FINE_Y; fineRow++) {
-      const partRow = Math.floor((fineRow * SHAPE_ROWS) / FINE_Y);
-      const line = (row * FINE_Y + fineRow) * sheet.width;
-      for (let fine = 0; fine < sheet.width; fine++) {
-        const ink = sheet.ink[line + fine];
-        if (ink < 0) continue;
-        const cell = row * columns + Math.floor(fine / FINE_X);
-        const partColumn = Math.floor(((fine % FINE_X) * SHAPE_COLUMNS) / FINE_X);
-        const part = cell * SHAPE_SIZE + partRow * SHAPE_COLUMNS + partColumn;
-        parts[part] += ink / perPart;
-        partCover[part] += 1 / perPart;
-        tone[cell] += ink / (FINE_X * FINE_Y);
-        cover[cell] += 1 / (FINE_X * FINE_Y);
-      }
+  for (let fineRow = 0; fineRow < lastRow * FINE; fineRow++) {
+    const row = Math.floor(fineRow / FINE);
+    for (let fine = 0; fine < sheet.width; fine++) {
+      const ink = sheet.ink[fineRow * sheet.width + fine];
+      if (ink < 0) continue;
+      const cell = row * columns + Math.floor(fine / FINE);
+      if (ink === PANE) panes[cell] += part;
+      else tone[cell] += ink * part;
+      cover[cell] += part;
     }
   }
 
-  const base = night ? 0.17 : 0.12;
-  const half = night ? 0.098 : 0.085;
-  const floor = base + (1 - base) * BELL_FLOOR;
-  const ceiling = base + (1 - base) * BELL_CEILING;
+  const windows: TownWindow[] = [];
+  for (const [cell, pane] of sheet.panes) {
+    if (panes[cell] > 0.99) windows.push({ cell, ...pane });
+    else tone[cell] += panes[cell] * pane.wall;
+  }
+
+  const scale = night ? FULL : FAR;
+  const half = TOWER_HALF * scale;
+  const floor = 1 - (1 - BELL_FLOOR) * scale;
+  const ceiling = 1 - (1 - BELL_CEILING) * scale;
   return {
     tone,
     cover,
-    parts,
-    partCover,
+    windows,
     lamps: lampPoints.map(([x, y]) => ({ x: place.x + x * height, y: horizon - y * height })),
-    shore: night ? 0 : place.x - 0.4 * height,
     belfry: {
       x: place.x - half * height,
       y: horizon - ceiling * height,
@@ -478,24 +520,4 @@ export function printSkyline(asked: SkylinePlacement): Skyline {
       height: (ceiling - floor) * height,
     },
   };
-}
-
-export const SAIL: readonly string[] = ["  |\\  ", " /| \\ ", "/_|__\\", "\\____/"];
-
-const TURNED: Readonly<Record<string, string>> = { "/": "\\", "\\": "/" };
-
-export function sailingLeft(rows: readonly string[]): string[] {
-  return rows.map((row) =>
-    Array.from(row)
-      .reverse()
-      .map((mark) => TURNED[mark] ?? mark)
-      .join(""),
-  );
-}
-
-const SAIL_PERIOD = 260;
-
-export function sailAt(seconds: number): { along: number; left: boolean } {
-  const phase = (seconds / SAIL_PERIOD) * Math.PI * 2 + 1.9;
-  return { along: 0.5 - 0.5 * Math.cos(phase), left: Math.sin(phase) < 0 };
 }

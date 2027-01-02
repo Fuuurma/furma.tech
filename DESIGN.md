@@ -40,21 +40,19 @@ not the default public face until a deliberate cutover.
   random turns ignore the hand; touching an object moves that object only
 - Projects on the index are objects printed in the wave's own dots, never cards,
   boxes or thumbnails. The big word names the one being touched
-- Full-bleed plates follow the theme: the hero, the case-study cover and the
-  index are paper and ink (white/black in light, black/white in dark); the
-  footer is the one painted plate, a sunset on paper or a moon on black
-- The footer is one plate: a sky behind the type, a sun, and a sea at the foot
-  that the reader can put a hand in. The type thins the ink around itself; it
-  does not cut a hole in it
+- Full-bleed plates follow the theme: the hero, the case-study cover, the index
+  and the footer are paper and ink (white/black in light, black/white in dark)
+- The footer is one live landscape in the house's dots, never characters: sea,
+  church, boats, sun or moon, clouds, stars. The type thins the ink around itself
+- Everything in the landscape answers the hand, and nothing explains that it does.
+  Pulling the sun under the horizon turns the theme
 - The screens answer the hand — hover, drag, hold, release — and everything
   the hand writes is printed through the same ordered threshold and ink
   ceiling as the picture: printed, never glowed. Reduced motion has no hand
   at all.
-- The water keeps its volume. A body of water that drains is a puddle
-- The footer's horizon is Sitges: the church on La Punta from La Ribera at
-  night and from Sant Sebastià at sunset. It is printed in characters, picked
-  by shape at its edges and by weight on its walls. It never stands behind the
-  type: on a phone it has a shore of its own
+- The landscape is Sitges, from La Ribera at night and from Sant Sebastià by day.
+  It is an easter egg: the page never names it and shows no coordinates
+  (Furma, 2027-01-02)
 - The footer is the site's, not a page's: one component, one plate. The home
   closes on it; the pages in the flow carry it
 - The index is the width of the screen: the rules that separate the work run

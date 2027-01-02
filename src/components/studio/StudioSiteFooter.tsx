@@ -69,7 +69,7 @@ export function StudioSiteFooter() {
         </div>
       </div>
       <div className="border-t border-foreground/10 px-6 md:px-12 py-5 flex flex-col sm:flex-row sm:justify-between gap-2">
-        <span className="plastic-label">© 2026 Furma.tech</span>
+        <span className="plastic-label">© 2027 Furma.tech</span>
       </div>
     </footer>
   );

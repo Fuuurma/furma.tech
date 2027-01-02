@@ -32,18 +32,17 @@ the visual contract.
   `navigator.sendBeacon` or a keepalive fetch; no cookies, no visitor id),
   `schemas.ts` (Zod), `metadata.ts`, `home-projects.ts`, `v2-projects.ts`,
   `halftone.ts` (the house screen: the ordered threshold, the ink ceiling,
-  the measured dot radii and glyph ladder, the reserve model),
+  the measured dot radii, the reserve model),
   `wave-field.ts` (the hero's wave: a warped, ridged noise field),
-  `water.ts` (the footer's water: a PIC/FLIP particle fluid on the
-  character's own lattice),
+  `shore.ts` (the footer's landscape: sea, sky, boats and everything that
+  answers the hand, as one grid of tones) and `sitges.ts` (its town),
   `screen-reserves.ts` (reads the blocks of type the ink
   must avoid), `use-reduced-motion.ts` (SSR-stable reduced-motion
   preference)
 - `src/components/home/` — `PlasticHome.tsx` (the immersive section home)
 - `src/components/dither-wave-tw.tsx` — the hero's screen: a wave printed on
   a fine screen of dots (React Bits Pro `Dither Wave`, prop API verbatim)
-- `src/components/liquid-ascii-tw.tsx` — the footer's screen: a body of
-  water printed in characters (React Bits Pro `Liquid Ascii`, prop API
-  verbatim)
+- `src/components/studio/ShoreScene.tsx` — the footer's screen: prints
+  `shore.ts` in dots and reads the pointer, touch and keyboard
 - `src/hooks/` — `useScroll.ts`
 - `scripts/smoke.mjs` — post-build smoke check

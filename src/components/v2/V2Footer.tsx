@@ -94,7 +94,7 @@ export function V2Footer() {
       </div>
 
       <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-[var(--v2-line)] pt-6 sm:flex-row sm:items-center">
-        <p className="v2-label">© 2026 Furma.tech OÜ — Tallinn</p>
+        <p className="v2-label">© 2027 Furma.tech OÜ — Tallinn</p>
         <p className="v2-label">
           Concept v2 —{" "}
           <span className="v2-serif-accent text-[0.85rem] normal-case">
