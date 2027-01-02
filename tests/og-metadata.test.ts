@@ -401,13 +401,13 @@ test("live product screen pairs match their refreshed SHA-256 pins", () => {
     "public/peek/tic-tac-toe-screen.webp":
       "12037456822a4547e874c44919ca5f5e4de4057822ce3359f6a81651d5b320d9",
     "public/showcase/burned-screen.jpg":
-      "6ea55f2d538be7cc2d6fe7b7a45267b96014a1adf76ea6f63c32cea787dd0168",
+      "e967e56d631300db4fa08eb6667f0d3766c92f60ab0b9a98061423cb44ef9ceb",
     "public/peek/burned-screen.webp":
-      "78df8262070b55e7047ae3a3d0a7c608cab46d2d64837fb6827979adff0d5ad5",
+      "db67660d88fd2d8973bcd5edbf4b0fc9684b58a36549ee9ed652c5b69be37726",
     "public/showcase/bloxs-screen.jpg":
-      "34a7d88dcab0a25fa9dd96f954d49d99213711eecf72009fa3fdcea09f5110c8",
+      "1653ec6608b80021820d5b778b74f5dd74e35388034efc1c107f38cfcdca2a34",
     "public/peek/bloxs-screen.webp":
-      "1dc662d7ac6a993fbf9b77e8b507ad98fdaf246485cfdc316e6dc1602791e6cb",
+      "dd193ddf539a914748d594013f92679b0f29bc7b010dd787c1d66fbac4a7c7d7",
     "public/showcase/puta-renfe-screen.jpg":
       "f9b14696cd198701dd218e06297e873ac35acbf50f257e1f58ddc94f86ca62c6",
     "public/peek/putarenfe-screen.webp":
