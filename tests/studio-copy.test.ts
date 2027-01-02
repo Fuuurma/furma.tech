@@ -115,9 +115,11 @@ test("STUDIO_DESCRIPTION stays within a snippet length", () => {
   );
 });
 
-test("STUDIO_DESCRIPTION says the catalogue is not fully openable today", () => {
-  assert.match(STUDIO_DESCRIPTION, /two playable betas/i);
-  assert.match(STUDIO_DESCRIPTION, /in development/i);
+test("STUDIO_DESCRIPTION says some products are open today and others are in development", () => {
+  assert.match(STUDIO_DESCRIPTION, /playable builds open today/i);
+  assert.match(STUDIO_DESCRIPTION, /others in development/i);
+  assert.doesNotMatch(STUDIO_DESCRIPTION, /two playable betas/i);
+  assert.doesNotMatch(STUDIO_DESCRIPTION, /\d+\s+playable/i);
 });
 
 test("constructMetadata defaults to the studio description", () => {
