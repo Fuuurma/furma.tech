@@ -168,9 +168,6 @@ export default function StyleguidePage() {
 
       {/* ════ 20 / COMPONENT REFERENCE ════ */}
       <ComponentReferenceSection />
-
-      {/* ════ CTA ════ */}
-      <CtaSection />
     </div>
     </TooltipProvider>
   );
@@ -1129,20 +1126,6 @@ function ComponentReferenceSection() {
               </div>
             ))}
           </div>
-        </div>
-      </Container>
-    </Section>
-  );
-}
-
-function CtaSection() {
-  return (
-    <Section variant="dark" className="mt-20">
-      <Container size="md" className="text-center">
-        <h2 className="font-serif text-5xl font-bold mb-8 italic">Ready to build?</h2>
-        <div className="flex justify-center gap-4">
-          <Button href="/" variant="outline" className="border-background text-background hover:bg-background hover:text-foreground">Return Home</Button>
-          <Button href="/#contact" variant="default">Contact Us</Button>
         </div>
       </Container>
     </Section>

@@ -348,3 +348,17 @@ test("no source file introduces the site as a digital studio", () => {
   );
   assert.deepEqual(offenders, []);
 });
+
+test("the styleguide close carries no studio-for-hire call to action", () => {
+  const styleguide = readFileSync("src/app/styleguide/page.tsx", "utf8");
+  assert.doesNotMatch(
+    styleguide,
+    /Ready to build\?/,
+    "the styleguide must not ask the visitor what they need built",
+  );
+  assert.doesNotMatch(
+    styleguide,
+    /Contact Us/,
+    "the styleguide must not carry a Contact Us button",
+  );
+});
