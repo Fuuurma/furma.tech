@@ -333,6 +333,23 @@ test("bloxs stack parts stay clear of the title and readable when apart on a pho
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?transition: none !important/, "reduced motion still collapses every transition");
 });
 
+test("bloxs stack stays compact on phone widths so the door fits the first screen", () => {
+  const mobileStart = styles.indexOf("@media (max-width: 860px)");
+  const mobileEnd = styles.indexOf("@media (max-height:");
+  const mobile = styles.slice(mobileStart, mobileEnd);
+
+  assert.match(mobile, /\.peek--bloxs\s+\.stack\s*\{[^}]*gap:\s*14px/);
+  assert.match(mobile, /\.peek--bloxs\s+\.stack__part\s*\{[^}]*padding:\s*8px 14px/);
+  assert.match(mobile, /\.peek--bloxs\s+\.stack__part\s*\{[^}]*font-size:\s*15px/);
+  assert.match(mobile, /\.peek--bloxs\s+\.stack__trace\s*\{[^}]*gap:\s*4px/);
+  assert.match(mobile, /\.peek--bloxs\s+\.stack__diff\s*\{[^}]*font-size:\s*13px/);
+  assert.match(mobile, /\.peek--bloxs\s+\.stack__diff span\s*\{[^}]*padding:\s*2px 6px/);
+
+  const base = styles.slice(0, mobileStart);
+  assert.match(base, /\.stack\s*\{[^}]*gap:\s*28px/, "desktop stack gap is unchanged");
+  assert.match(base, /\.stack__part\s*\{[^}]*padding:\s*24px 26px/, "desktop part padding is unchanged");
+});
+
 test("compact-height peek stage shrinks the oversized scenes on both layouts", () => {
   const bare = /@media \(max-height: \d+px\) \{/;
   assert.match(
