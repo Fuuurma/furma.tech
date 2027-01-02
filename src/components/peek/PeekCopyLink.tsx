@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   COPY_STATUS_RESET_MS,
   beginCopyAttempt,
@@ -10,6 +16,7 @@ import {
   resolveCopySuccess,
 } from "@/lib/peek-link";
 import { trackEvent } from "@/lib/track-event";
+import { cn } from "@/lib/utils";
 
 type CopyLinkProps = {
   projectId: string;
@@ -33,6 +40,7 @@ export function PeekCopyLink({ projectId, shareUrl }: CopyLinkProps) {
   const [copy, setCopy] = useState(initialCopyState);
   const copyRef = useRef(copy);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fieldRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     return () => {
@@ -41,6 +49,14 @@ export function PeekCopyLink({ projectId, shareUrl }: CopyLinkProps) {
       }
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (copy.status !== "manual") return;
+    const field = fieldRef.current;
+    if (!field) return;
+    field.focus({ preventScroll: true });
+    field.select();
+  }, [copy.status]);
 
   function clearTimer() {
     if (timerRef.current !== null) {
@@ -91,7 +107,7 @@ export function PeekCopyLink({ projectId, shareUrl }: CopyLinkProps) {
     });
   }
 
-  const status = copy.status === "copied" ? "Link copied" : "";
+  const fieldHidden = mounted && copy.status !== "manual";
 
   return (
     <div className="peek-copy">
@@ -102,15 +118,20 @@ export function PeekCopyLink({ projectId, shareUrl }: CopyLinkProps) {
           </button>
         ) : null}
         <p role="status" aria-live="polite" className="peek-copy__status">
-          {status}
+          {copy.status === "copied" && "Link copied"}
+          {copy.status === "manual" && "Copy failed. Select the link below."}
         </p>
       </div>
       <input
+        ref={fieldRef}
         readOnly
         value={shareUrl}
         aria-label="Product page link"
         onFocus={(event) => event.currentTarget.select()}
-        className="peek-copy__field"
+        className={cn(
+          "peek-copy__field",
+          fieldHidden && "peek-copy__field--hidden",
+        )}
       />
     </div>
   );

@@ -343,11 +343,18 @@ test("peek share link renders a server fallback field and hydrates the copy butt
 
   const copy = read("src/components/peek/PeekCopyLink.tsx");
   const buttonIndex = copy.indexOf("Copy link");
-  const fieldIndex = copy.indexOf('className="peek-copy__field"');
+  const fieldIndex = copy.indexOf('"peek-copy__field"');
   const mountedIndex = copy.indexOf("mounted ?");
   assert.ok(buttonIndex !== -1, "copy button present");
   assert.ok(fieldIndex !== -1, "copy field present");
   assert.ok(mountedIndex !== -1 && mountedIndex < buttonIndex, "button is gated behind mount");
+  const gateEnd = copy.indexOf(") : null}", mountedIndex);
+  assert.ok(gateEnd > mountedIndex, "mounted gate closes");
+  assert.doesNotMatch(
+    copy.slice(mountedIndex, gateEnd),
+    /<input/,
+    "the address field is not gated behind mount",
+  );
   assert.match(copy, /value=\{shareUrl\}/);
   assert.doesNotMatch(copy, /manualLink/);
 
@@ -357,6 +364,31 @@ test("peek share link renders a server fallback field and hydrates the copy butt
   assert.match(row, /mounted \?/);
   assert.match(row, /Copy link/);
   assert.match(row, /role="status"/);
+});
+
+test("the share address stays hidden until a copy fails, then appears selected", () => {
+  const copy = read("src/components/peek/PeekCopyLink.tsx");
+
+  assert.match(
+    copy,
+    /copy\.status === "copied"[\s\S]*?copy\.status === "manual"[\s\S]*?Copy failed\. Select the link below\./,
+  );
+  assert.match(copy, /mounted && copy\.status !== "manual"/);
+  assert.match(copy, /"peek-copy__field--hidden"/);
+  assert.match(
+    copy,
+    /useLayoutEffect\(\(\) => \{[\s\S]*?copy\.status !== "manual"[\s\S]*?field\.focus\([\s\S]*?field\.select\(\)/,
+  );
+  assert.doesNotMatch(copy, /<input[^>]*\shidden[\s=>]/);
+
+  const hiddenRule = styles.match(/\.peek-copy__field--hidden\s*\{([^}]*)\}/);
+  assert.ok(hiddenRule, "peek.css hides the address without dropping its box");
+  assert.match(hiddenRule[1], /visibility:\s*hidden/);
+  assert.doesNotMatch(hiddenRule[1], /display:\s*none/);
+
+  const rowRule = styles.match(/\.peek-copy__row\s*\{([^}]*)\}/);
+  assert.ok(rowRule, "peek.css keeps the copy row");
+  assert.match(rowRule[1], /min-height:\s*44px/);
 });
 
 test("resolvePeekShareUrl uses configured origin or local loopback host only", () => {
