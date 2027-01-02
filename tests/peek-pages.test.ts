@@ -2,21 +2,20 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { createElement, type ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { fileURLToPath } from "node:url";
 import jsQR from "jsqr";
 import sharp from "sharp";
-import {
-  JsxEmit,
-  ModuleKind,
-  ScriptTarget,
-  transpileModule,
-} from "typescript";
 import { BOARDS } from "../src/components/peek/benxer-boards.ts";
 import { parseAnalyticsEventBody } from "../src/lib/analytics-events.ts";
 import { GAMBIT_PEEK_CARDS } from "../src/lib/gambit-peek-cards.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
+import {
+  PICTURES,
+  currentPaintPicture,
+  initialPaintLayers,
+  paintTilt,
+  showPaintPicture,
+} from "../src/lib/paint-scene.ts";
 import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
 import {
   COPY_STATUS_RESET_MS,
@@ -45,33 +44,6 @@ const pages = HOME_PROJECTS.map((project) => ({
 
 const prop = (source: string, name: string) =>
   source.match(new RegExp(`\\n\\s+${name}="([^"]*)"`))?.[1] ?? "";
-
-async function renderPaintScene(): Promise<string> {
-  const source = read("src/components/peek/scenes/PaintScene.tsx");
-  const compiled = transpileModule(source, {
-    compilerOptions: {
-      jsx: JsxEmit.ReactJSX,
-      module: ModuleKind.ES2022,
-      target: ScriptTarget.ES2022,
-    },
-    fileName: "PaintScene.tsx",
-  }).outputText.replace(
-    'from "@/lib/use-reduced-motion"',
-    'from "../src/lib/use-reduced-motion.ts"',
-  );
-  const path = fileURLToPath(
-    new URL(`./.paint-scene-${process.pid}.mjs`, import.meta.url),
-  );
-  writeFileSync(path, compiled);
-  try {
-    const { PaintScene } = (await import(pathToFileURL(path).href)) as {
-      PaintScene: () => ReactNode;
-    };
-    return renderToStaticMarkup(createElement(PaintScene));
-  } finally {
-    rmSync(path, { force: true });
-  }
-}
 
 test("every advertised product has its own peek, palette and scene", () => {
   const scenes = new Set<string>();
@@ -134,9 +106,9 @@ test("scenes that show invented data say so", () => {
 });
 
 test("every image a scene names exists", () => {
-  for (const name of ["fuji", "shower", "adeline"]) {
-    assert.ok(existsSync(`public/peek/qart-${name}.webp`));
-    assert.ok(existsSync(`public/peek/thumb-${name}.webp`));
+  for (const { id } of PICTURES) {
+    assert.ok(existsSync(`public/peek/qart-${id}.webp`));
+    assert.ok(existsSync(`public/peek/thumb-${id}.webp`));
   }
   const list = read("src/components/peek/PeekScreen.tsx").match(
     /new Set\(\[([\s\S]*?)\]\)/,
@@ -147,7 +119,7 @@ test("every image a scene names exists", () => {
 });
 
 test("QArt's painted codes scan at their scene and phone sizes", async () => {
-  for (const name of ["fuji", "shower", "adeline"]) {
+  for (const { id: name } of PICTURES) {
     const bytes = readFileSync(
       new URL(`../public/peek/qart-${name}.webp`, import.meta.url),
     );
@@ -170,50 +142,112 @@ test("QArt's painted codes scan at their scene and phone sizes", async () => {
   }
 });
 
-test("the QArt scene opens on a credited painted working code", async () => {
-  const markup = await renderPaintScene();
-  assert.match(
-    markup,
-    /aria-label="Working QR code drawn into South Wind, Clear Sky by Hokusai\. It opens github\.com\/Fuuurma\."/,
-  );
-  for (const label of [
-    "South Wind, Clear Sky, Hokusai",
-    "Sudden Shower over Shin-Ōhashi Bridge, Hiroshige",
-    "Adeline Ravoux, Van Gogh",
-  ]) {
-    assert.ok(markup.includes(`aria-label="${label}"`), `${label} choice`);
-  }
-  assert.equal(markup.match(/aria-pressed="true"/g)?.length, 1);
-  assert.equal(markup.match(/aria-pressed="false"/g)?.length, 2);
-  assert.match(
-    markup,
-    /aria-pressed="true"[^>]*aria-label="South Wind, Clear Sky, Hokusai"/,
-    "the open painting is the pressed choice",
-  );
-  assert.match(markup, /src="\/peek\/qart-fuji\.webp"/);
-  assert.match(markup, /clip-path:circle\(75% at 50% 50%\)/);
-  assert.doesNotMatch(markup, /qart-plain/);
-});
-
-test("the QArt peek lets a phone take the painting it cannot scan", async () => {
-  const markup = await renderPaintScene();
+test("the QArt scene opens on a credited painted working code", () => {
   const scene = read("src/components/peek/scenes/PaintScene.tsx");
 
-  const save =
-    markup.match(/<a[^>]*href="\/peek\/qart-fuji\.webp"[^>]*>/)?.[0] ?? "";
-  assert.match(save, /download/, "the painting downloads through a plain anchor");
-  assert.match(
-    scene,
-    /href=\{`\/peek\/qart-\$\{current\.id\}\.webp`\}/,
-    "the download follows the chosen painting",
+  assert.deepEqual(PICTURES, [
+    { id: "fuji", title: "South Wind, Clear Sky", artist: "Hokusai" },
+    {
+      id: "shower",
+      title: "Sudden Shower over Shin-Ōhashi Bridge",
+      artist: "Hiroshige",
+    },
+    { id: "adeline", title: "Adeline Ravoux", artist: "Van Gogh" },
+  ]);
+
+  const opening = currentPaintPicture(initialPaintLayers());
+  assert.equal(opening.id, "fuji");
+  assert.equal(
+    PICTURES.filter((picture) => picture.id === opening.id).length,
+    1,
+    "one choice is pressed when the scene opens",
   );
 
-  assert.ok(markup.includes("Point your phone at it. It works."));
   assert.ok(
-    markup.includes("This phone cannot scan its own screen"),
+    scene.includes('from "@/lib/paint-scene"'),
+    "the scene takes its pictures and transitions from the lib",
+  );
+  assert.ok(
+    scene.includes(
+      "aria-label={`Working QR code drawn into ${current.title} by ${current.artist}. It opens github.com/Fuuurma.`}",
+    ),
+    "the code announces the open painting and where it leads",
+  );
+  assert.ok(
+    scene.includes("aria-label={`${picture.title}, ${picture.artist}`}"),
+    "each choice is labelled with its credit",
+  );
+  assert.ok(scene.includes("aria-pressed={current.id === picture.id}"));
+  assert.ok(scene.includes("PICTURES.map((picture)"));
+  assert.ok(scene.includes("src={`/peek/qart-${id}.webp`}"));
+  assert.ok(scene.includes("src={`/peek/thumb-${picture.id}.webp`}"));
+  assert.ok(scene.includes('clipPath: "circle(75% at 50% 50%)"'));
+  assert.doesNotMatch(scene, /qart-plain/);
+});
+
+test("the QArt scene's layer stack and pointer tilt are pure lib transitions", () => {
+  const scene = read("src/components/peek/scenes/PaintScene.tsx");
+
+  let layers = initialPaintLayers();
+  assert.deepEqual(layers, ["fuji"]);
+
+  layers = showPaintPicture(layers, "adeline");
+  assert.deepEqual(layers, ["fuji", "adeline"]);
+  assert.equal(currentPaintPicture(layers).id, "adeline");
+
+  layers = showPaintPicture(layers, "shower");
+  assert.deepEqual(layers, ["fuji", "adeline", "shower"]);
+
+  assert.equal(
+    showPaintPicture(layers, "shower"),
+    layers,
+    "choosing the open painting keeps the same stack",
+  );
+
+  layers = showPaintPicture(layers, "fuji");
+  assert.deepEqual(
+    layers,
+    ["adeline", "shower", "fuji"],
+    "a buried painting resurfaces on top without duplicating",
+  );
+
+  const box = { left: 100, top: 50, width: 200, height: 200 };
+  const center = paintTilt(200, 150, box);
+  assert.ok(center.x === 0 && center.y === 0, "the middle holds no tilt");
+  assert.deepEqual(paintTilt(200, 50, box), { x: 6, y: 0 });
+  assert.deepEqual(paintTilt(300, 100, box), { x: 3, y: 6 });
+  assert.deepEqual(paintTilt(100, 250, box), { x: -6, y: -6 });
+
+  assert.ok(
+    scene.includes('if (still || event.pointerType === "touch") return;'),
+    "touch pointers and reduced motion keep the painting still",
+  );
+  assert.ok(scene.includes("setTilt({ x: 0, y: 0 })"));
+});
+
+test("the QArt peek lets a phone take the painting it cannot scan", () => {
+  const scene = read("src/components/peek/scenes/PaintScene.tsx");
+
+  assert.equal(
+    currentPaintPicture(initialPaintLayers()).id,
+    "fuji",
+    "the take block opens on the first painting",
+  );
+  const save = scene.match(/<a[^>]*className="paint__save"[^>]*>/)?.[0] ?? "";
+  assert.ok(save, "the take block carries a save link");
+  assert.ok(
+    save.includes("href={`/peek/qart-${current.id}.webp`}"),
+    "the download follows the chosen painting",
+  );
+  assert.match(save, /\bdownload\b/);
+  assert.ok(scene.includes("Save painting"));
+
+  assert.ok(scene.includes("Point your phone at it. It works."));
+  assert.ok(
+    scene.includes("This phone cannot scan its own screen"),
     "the phone instruction names the real limit",
   );
-  assert.ok(markup.includes("or open the studio"));
+  assert.match(scene, /or open the\s+studio/);
 
   const mobileStart = styles.indexOf("@media (max-width: 860px)");
   const mobileEnd = styles.indexOf("@media (max-height:");

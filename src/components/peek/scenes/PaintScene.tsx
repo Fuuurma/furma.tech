@@ -2,34 +2,29 @@
 
 import { useState, type PointerEvent } from "react";
 import { motion } from "framer-motion";
+import {
+  PICTURES,
+  currentPaintPicture,
+  initialPaintLayers,
+  paintTilt,
+  showPaintPicture,
+  type PaintLayers,
+  type PaintPictureId,
+} from "@/lib/paint-scene";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
-
-const PICTURES = [
-  { id: "fuji", title: "South Wind, Clear Sky", artist: "Hokusai" },
-  { id: "shower", title: "Sudden Shower over Shin-Ōhashi Bridge", artist: "Hiroshige" },
-  { id: "adeline", title: "Adeline Ravoux", artist: "Van Gogh" },
-] as const;
-
-type PictureId = (typeof PICTURES)[number]["id"];
 
 export function PaintScene() {
   const still = useStableReducedMotion();
-  const [layers, setLayers] = useState<readonly PictureId[]>([PICTURES[0].id]);
+  const [layers, setLayers] = useState<PaintLayers>(initialPaintLayers);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const current =
-    PICTURES.find((picture) => picture.id === layers.at(-1)) ?? PICTURES[0];
-  const show = (id: PictureId) =>
-    setLayers((previous) =>
-      previous.at(-1) === id ? previous : [...previous.filter((item) => item !== id), id],
-    );
+  const current = currentPaintPicture(layers);
+  const show = (id: PaintPictureId) =>
+    setLayers((previous) => showPaintPicture(previous, id));
 
   const lean = (event: PointerEvent<HTMLDivElement>) => {
     if (still || event.pointerType === "touch") return;
     const box = event.currentTarget.getBoundingClientRect();
-    setTilt({
-      x: ((event.clientY - box.top) / box.height - 0.5) * -12,
-      y: ((event.clientX - box.left) / box.width - 0.5) * 12,
-    });
+    setTilt(paintTilt(event.clientX, event.clientY, box));
   };
 
   return (
