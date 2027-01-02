@@ -365,6 +365,51 @@ test("peek scenes hold still when the visitor asks for reduced motion", () => {
   }
 });
 
+test("peek game scenes count a visitor's finished game and played card once", () => {
+  const vanish = read("src/components/peek/scenes/VanishScene.tsx");
+  const gambit = read("src/components/peek/scenes/GambitScene.tsx");
+
+  assert.match(vanish, /from "@\/lib\/track-event"/);
+  assert.match(
+    vanish,
+    /trackEvent\("vanishing_game_finish",\s*\{\s*product:\s*"tic-tac-toe",\s*outcome:\s*state\.outcome,?\s*\}\)/,
+  );
+  assert.equal(
+    vanish.match(/vanishing_game_finish/g)?.length,
+    1,
+    "the finish event fires from a single guarded call site",
+  );
+  assert.match(vanish, /finishedRef\.current = true/);
+  assert.match(vanish, /visitorRef\.current = true/);
+  const again = vanish.slice(vanish.indexOf("peek-quiet"));
+  assert.match(
+    again,
+    /onClick=\{\(\) => \{[\s\S]*?finishedRef\.current = false[\s\S]*?setState\(createVanishingGame\(\)\)/,
+    "Again re-arms the finish event for the next game",
+  );
+
+  assert.match(gambit, /from "@\/lib\/track-event"/);
+  assert.equal(
+    gambit.match(/gambit_own_position_move/g)?.length,
+    1,
+    "the move event fires from a single call site",
+  );
+  const playFn = gambit.slice(
+    gambit.indexOf("const play ="),
+    gambit.indexOf("const stop = useRun("),
+  );
+  assert.doesNotMatch(
+    playFn,
+    /trackEvent/,
+    "the shared play path must stay silent so the autoplay demo counts nothing",
+  );
+  const click = gambit.slice(gambit.indexOf("onClick="));
+  assert.match(
+    click,
+    /trackEvent\("gambit_own_position_move", \{ card: card\.id \}\)/,
+  );
+});
+
 test("product screen alts describe the current screens of all nine advertised products", () => {
   const ticTacToe = PRODUCT_SCREENS["tic-tac-toe"];
   assert.equal(ticTacToe.src, "/showcase/tictactoe-screen.jpg");

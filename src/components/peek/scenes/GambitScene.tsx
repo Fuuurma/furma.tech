@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowDownUp } from "lucide-react";
 import { useRun } from "@/components/peek/use-run";
+import { trackEvent } from "@/lib/track-event";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
@@ -203,6 +204,7 @@ export function GambitScene() {
             transition={{ type: "spring", stiffness: 280, damping: 24 }}
             onClick={() => {
               stop();
+              trackEvent("gambit_own_position_move", { card: card.id });
               play(card);
             }}
           >
