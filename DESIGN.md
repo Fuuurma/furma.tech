@@ -43,7 +43,9 @@ not the default public face until a deliberate cutover.
 - Full-bleed plates follow the theme: the hero, the case-study cover, the index
   and the footer are paper and ink (white/black in light, black/white in dark)
 - The footer is one live landscape in the house's dots, never characters: sea,
-  church, boats, sun or moon, clouds, stars. The type thins the ink around itself
+  church, boats, sun or moon, clouds, stars. The type clears
+  only a few dots around each letter, so sky, sea and sand run between the words:
+  never a blank box behind a block of text (Furma, 2027-01-02)
 - Everything in the landscape answers the hand, and nothing explains that it does.
   Pulling the sun under the horizon turns the theme
 - The screens answer the hand — hover, drag, hold, release — and everything

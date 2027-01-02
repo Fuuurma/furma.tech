@@ -11,32 +11,41 @@ const COMPACT = 760;
 
 const footerView: ShoreView = (width, height, night) => {
   const compact = width <= COMPACT;
-  const horizon = height * (compact ? 0.735 : 0.72);
-  return compact
-    ? {
-        cell: width < 480 ? 3.5 : 4,
-        horizon,
-        church: { x: width * (night ? 0.62 : 0.55), height: Math.min(width * 0.72, height * 0.31) },
-        body: {
-          x: width * (night ? 0.17 : 0.13),
-          y: horizon - height * (night ? 0.21 : 0.085),
-          radius: width * (night ? 0.075 : 0.085),
-        },
-        fleet: 2,
-      }
-    : {
-        cell: 5,
-        horizon,
-        church: {
-          x: width * (night ? 0.83 : 0.6),
-          height: Math.min(width * 0.36, height * 0.58),
-        },
-        body: {
-          x: width * (night ? 0.63 : 0.3),
-          y: horizon - height * (night ? 0.47 : 0.13),
-          radius: Math.min(width, height * 1.6) * (night ? 0.048 : 0.062),
-        },
-      };
+  const cell = compact ? (width < 480 ? 3.5 : 4) : 5;
+  if (night) {
+    const horizon = height * (compact ? 0.735 : 0.72);
+    return {
+      cell,
+      horizon,
+      church: compact
+        ? { x: width * 0.62, height: Math.min(width * 0.72, height * 0.31) }
+        : { x: width * 0.83, height: Math.min(width * 0.36, height * 0.58) },
+      body: compact
+        ? { x: width * 0.17, y: horizon - height * 0.21, radius: width * 0.075 }
+        : { x: width * 0.63, y: horizon - height * 0.47, radius: Math.min(width, height * 1.6) * 0.048 },
+      fleet: compact ? 2 : 3,
+    };
+  }
+  const horizon = height * (compact ? 0.67 : 0.6);
+  return {
+    cell,
+    horizon,
+    church: compact
+      ? { x: width * 0.6, height: Math.min(width * 0.62, height * 0.27) }
+      : { x: width * 0.69, height: Math.min(width * 0.34, height * 0.5) },
+    body: compact
+      ? { x: width * 0.13, y: horizon - height * 0.05, radius: width * 0.085 }
+      : { x: width * 0.2, y: horizon - height * 0.055, radius: Math.min(width, height * 1.6) * 0.058 },
+    fleet: compact ? 2 : 3,
+    roam: compact
+      ? { left: -20, top: horizon - height * 0.27, foot: horizon - height * 0.16 }
+      : { left: width * 0.56, top: 24, foot: horizon - height * 0.3 },
+    beach: {
+      kite: compact
+        ? { x: width * 0.3, y: horizon - height * 0.17 }
+        : { x: width * 0.475, y: horizon - height * 0.13 },
+    },
+  };
 };
 
 export interface StudioWaterFooterProps {

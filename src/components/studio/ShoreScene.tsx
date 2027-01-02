@@ -7,12 +7,11 @@ import {
   INK_CEILING,
   bayerThreshold,
   ditherLevel,
-  fillReserveMap,
   measureDotRadii,
 } from "@/lib/halftone";
-import { readReserves } from "@/lib/screen-reserves";
 import { Shore, type ShoreOptions, type ShoreTouch } from "@/lib/shore";
 import { turnTheme } from "@/lib/theme-turn";
+import { clearType, type TypeClearing } from "@/lib/type-clearing";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 
 const DEPTH = 1.7;
@@ -38,6 +37,10 @@ interface Press {
 const CURSORS: Partial<Record<ShoreTouch, string>> = {
   body: "grab",
   boat: "grab",
+  kite: "grab",
+  parasol: "pointer",
+  walker: "pointer",
+  dog: "pointer",
   bell: "pointer",
   town: "pointer",
 };
@@ -110,6 +113,7 @@ export function ShoreScene({
     let frame = 0;
     let last = 0;
     let count = 0;
+    let clearing: TypeClearing | null = null;
     let inkColour = "";
     let onScreen = true;
     let turned = false;
@@ -124,7 +128,10 @@ export function ShoreScene({
     const paint = () => {
       if (!shore || !image) return;
       const { columns, rows } = shore;
-      if (count % RESERVE_EVERY === 0) fillReserveMap(keep, readReserves(surface), columns, rows, cell);
+      if (count % RESERVE_EVERY === 0) {
+        clearing = clearType(surface, columns, rows, cell, keep, clearing);
+        shore.perches = clearing?.perches ?? [];
+      }
       count += 1;
       const tone = shore.print();
       const width = image.width;
@@ -168,6 +175,8 @@ export function ShoreScene({
         church: { x: scale(plan.church.x), height: scale(plan.church.height) },
         body: { x: scale(plan.body.x), y: scale(plan.body.y), radius: scale(plan.body.radius) },
         fleet: plan.fleet,
+        roam: plan.roam && { left: scale(plan.roam.left), top: scale(plan.roam.top), foot: scale(plan.roam.foot) },
+        beach: plan.beach && { kite: { x: scale(plan.beach.kite.x), y: scale(plan.beach.kite.y) } },
         risen: still || shore !== null,
       });
       shoreRef.current = shore;
@@ -182,6 +191,7 @@ export function ShoreScene({
       inkColour = readInk();
       stamps = dotStamps(dot, inkColour);
       count = 0;
+      clearing = null;
       paint();
     };
 
@@ -226,6 +236,14 @@ export function ShoreScene({
           shore.body.x = at.x;
           shore.body.y = Math.min(at.y, shore.horizon + shore.body.radius * 1.2);
         }
+        if (press.touch === "kite" && press.moved && shore.beach) {
+          const { kite } = shore.beach;
+          kite.held = true;
+          kite.vx = (at.x - kite.x) * 9;
+          kite.x = at.x;
+          kite.y = Math.min(at.y, shore.horizon - 2);
+        }
+        if (press.touch === "sand") shore.beach?.scratch(wake.x, wake.y, at.x, at.y);
         if (press.boat && press.moved) {
           const way = at.x - press.boat.x;
           if (Math.abs(way) > 0.6) press.boat.heading = way > 0 ? 1 : -1;
@@ -234,12 +252,12 @@ export function ShoreScene({
           press.boat.gust = Math.min(1, press.boat.gust + Math.abs(way) * 0.02);
         }
       }
-      if (at.y >= shore.horizon) {
+      if (at.y >= shore.horizon && !shore.beach?.isSand(at.x, at.y)) {
         const speed = Math.hypot(at.x - wake.x, at.y - wake.y);
         if (speed > 0.8) shore.disturb(at.x, at.y, -Math.min(press ? 0.8 : 0.32, speed * 0.05), press ? 5 : 3.5);
       }
       wake = at;
-      const shape = press?.moved && (press.touch === "body" || press.boat) ? "grabbing" : CURSORS[shore.touches(at.x, at.y)];
+      const shape = press?.moved && (press.touch === "body" || press.touch === "kite" || press.boat) ? "grabbing" : CURSORS[shore.touches(at.x, at.y)];
       surface.style.cursor = shape ?? "";
     };
 
@@ -250,7 +268,7 @@ export function ShoreScene({
       const touch = shore.touches(at.x, at.y);
       press = { touch, boat: touch === "boat" ? shore.boatAt(at.x, at.y) : null, ...at, moved: false };
       wake = at;
-      if (touch === "body" || touch === "boat") setHold(true);
+      if (touch === "body" || touch === "boat" || touch === "kite") setHold(true);
     };
 
     const onUp = (event: PointerEvent) => {
@@ -261,6 +279,8 @@ export function ShoreScene({
       if (event.pointerType === "touch") shore.hand = null;
       if (boat) boat.held = false;
       shore.body.held = false;
+      const { beach } = shore;
+      if (beach) beach.kite.held = false;
       if (event.type === "pointercancel") return;
       if (touch === "body") {
         if (!moved || shore.body.y > shore.horizon - shore.body.radius * 0.5) shore.body.setting = true;
@@ -268,7 +288,16 @@ export function ShoreScene({
       }
       if (moved) return;
       if (touch === "boat" && boat) shore.blow(boat);
-      else if (touch === "bell") shore.toll();
+      else if (touch === "kite" && beach) beach.kite.spin = 1;
+      else if (touch === "sand") beach?.throwTo(x, y);
+      else if (touch === "dog" && beach) beach.dog.joy = 1.6;
+      else if (touch === "walker") {
+        const walker = beach?.walkerAt(x, y);
+        if (walker) walker.joy = 1.6;
+      } else if (touch === "parasol") {
+        const parasol = beach?.parasolAt(x, y);
+        if (parasol) parasol.wants = parasol.wants > 0.5 ? 0 : 1;
+      } else if (touch === "bell") shore.toll();
       else if (touch === "sea") shore.splash(x, y);
       else if (touch === "town") shore.flock(x, y);
       else if (shore.night) shore.shoot(x, y);
@@ -279,7 +308,7 @@ export function ShoreScene({
       if (shore && !press) shore.hand = null;
     };
     const onTouchMove = (event: TouchEvent) => {
-      if (press && (press.touch === "body" || press.touch === "boat")) event.preventDefault();
+      if (press && (press.touch === "body" || press.touch === "boat" || press.touch === "kite")) event.preventDefault();
     };
 
     build();

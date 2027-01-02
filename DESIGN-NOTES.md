@@ -171,8 +171,15 @@ When a decision changes, edit its section; do not append a new one.
   Windows switch. Boats can be pulled or blown. There is no sound.
 - **Only changed dots are drawn.** Each frame compares every cell with the last
   printed level, so a full panel costs about 3 ms to work out.
-- **Words clear the ink by their own width**, one clearing per line. One clearing for
-  the whole block cut the moon and the palms in half.
+- **Words clear the ink letter by letter** (`src/lib/type-clearing.ts`). The letters
+  are drawn on a hidden sheet and the ink fades in by distance from them. A box per
+  line read well but left the words on a blank patch beside the picture. Gaps between
+  small words are cleared too, or stray dots read as colons.
+- **Day is the Sant Sebastià beach** (`src/lib/beach.ts`). Night was the stronger view
+  because it had more in it. Sand takes drawings and the waves erase them, a tap throws
+  the ball for the dog, parasols fold, the kite can be flown. A phone gets a smaller
+  cast: with the full one the figures were unreadable.
+- **Gulls land on the headline** at either time of day and leave when the hand comes near.
 - **The sun and the bell are also keyboard buttons**, visible on focus.
 
 ## The share card

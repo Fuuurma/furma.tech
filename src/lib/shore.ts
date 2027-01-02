@@ -1,3 +1,4 @@
+import { Beach } from "./beach.ts";
 import { printSkyline, type Skyline } from "./sitges.ts";
 
 type Point = readonly [number, number];
@@ -11,9 +12,11 @@ export interface ShoreOptions {
   body: { x: number; y: number; radius: number };
   fleet?: number;
   risen?: boolean;
+  roam?: { left: number; top: number; foot: number };
+  beach?: { kite: { x: number; y: number } };
 }
 
-export type ShoreTouch = "sea" | "boat" | "body" | "bell" | "town" | "sky";
+export type ShoreTouch = "sand" | "parasol" | "walker" | "dog" | "kite" | "sea" | "boat" | "body" | "bell" | "town" | "sky";
 
 const clamp = (value: number, low = 0, high = 1) => Math.max(low, Math.min(high, value));
 const smooth = (from: number, to: number, value: number) => {
@@ -89,6 +92,15 @@ function inside(points: readonly Point[], x: number, y: number): boolean {
   return within;
 }
 
+interface Perched {
+  spot: number;
+  x: number;
+  y: number;
+  down: number;
+  beat: number;
+  way: 1 | -1;
+}
+
 export class Shore {
   readonly columns: number;
   readonly rows: number;
@@ -107,6 +119,10 @@ export class Shore {
   readonly meteors: Meteor[] = [];
   readonly rings: number[] = [];
   readonly windows: { cell: number; lit: boolean; glow: number; wall: number; rest: number }[];
+  readonly beach: Beach | null;
+  private readonly roam: { left: number; top: number; foot: number };
+  readonly perched: Perched[] = [];
+  perches: { x: number; y: number }[] = [];
   hand: { x: number; y: number } | null = null;
   time = 0;
   tolls = 0;
@@ -119,6 +135,7 @@ export class Shore {
   private strikes = 0;
   private swing = 0;
   private nextLight = 3;
+  private nextBird = 2.5;
   private seed = 1;
 
   constructor(options: ShoreOptions) {
@@ -158,6 +175,9 @@ export class Shore {
       held: false,
       setting: false,
     };
+    const unit = Math.sqrt(columns * rows) / 220;
+    this.beach = options.beach ? new Beach(columns, rows, horizon, unit, options.beach.kite) : null;
+    this.roam = options.roam ?? { left: -6, top: 4, foot: horizon * 0.7 };
     this.fill(options.fleet ?? 3);
   }
 
@@ -181,9 +201,9 @@ export class Shore {
         });
       }
     }
-    const sky = night ? 2 : 4;
+    const sky = night ? 3 : 6;
     for (let i = 0; i < sky; i++) {
-      const size = (night ? 9 : 12) * unit * (0.7 + 0.7 * scatter(i + 21));
+      const size = (night ? 10 : 15) * unit * (0.7 + 0.7 * scatter(i + 21));
       const puffs: Puff[] = [];
       const many = 5 + Math.floor(3 * scatter(i + 50));
       for (let j = 0; j < many; j++) {
@@ -209,13 +229,13 @@ export class Shore {
       });
     }
     const plans = [
-      { depth: 0.3, size: 24, pace: 1.7, kind: "lateen", at: 0.2 },
-      { depth: 0.05, size: 10, pace: 0.8, kind: "sloop", at: 0.4 },
+      { depth: 0.3, size: 24, pace: 1.7, kind: "lateen", at: 0.36 },
+      { depth: 0.05, size: 10, pace: 0.8, kind: "sloop", at: 0.47 },
       { depth: 0.62, size: 36, pace: -2.1, kind: "sloop", at: 0.86 },
     ] as const;
     for (const plan of plans.slice(0, fleet)) {
       this.boats.push({
-        x: columns * plan.at,
+        x: columns * (this.beach && plan.at > 0.5 ? 0.1 : plan.at),
         depth: plan.depth,
         size: Math.max(11, plan.size * unit),
         heading: plan.pace < 0 ? -1 : 1,
@@ -227,7 +247,10 @@ export class Shore {
         held: false,
       });
     }
-    if (!night) for (let i = 0; i < 4; i++) this.release(columns * (0.45 + 0.1 * i), horizon * (0.3 + 0.08 * (i % 3)), true);
+    if (!night) for (let i = 0; i < 4; i++) {
+        const { left, top, foot } = this.roam;
+        this.release(left + (columns - left) * (0.12 + 0.22 * i), top + (foot - top) * (0.25 + 0.2 * (i % 3)), true);
+      }
   }
 
   private release(x: number, y: number, stays: boolean): void {
@@ -243,7 +266,12 @@ export class Shore {
   }
 
   touches(x: number, y: number): ShoreTouch {
-    const { body, horizon, town, columns } = this;
+    const { body, horizon, town, columns, beach } = this;
+    if (beach?.kiteAt(x, y)) return "kite";
+    if (beach?.dogAt(x, y)) return "dog";
+    if (beach?.walkerAt(x, y)) return "walker";
+    if (beach?.parasolAt(x, y)) return "parasol";
+    if (beach?.isSand(x, y)) return "sand";
     if (this.boatAt(x, y)) return "boat";
     if (Math.hypot(x - body.x, y - body.y) < Math.max(body.radius * 1.15, 6) && y < horizon + 2) return "body";
     const bell = town.belfry;
@@ -373,6 +401,8 @@ export class Shore {
     this.stepSky(dt);
     this.stepBoats(dt);
     this.stepTown(dt);
+    this.beach?.step(dt);
+    this.stepPerched(dt);
     for (let i = this.leaps.length - 1; i >= 0; i--) {
       const leap = this.leaps[i];
       const was = leap.age;
@@ -475,10 +505,16 @@ export class Shore {
       if (gull.stays) {
         if (hand && Math.hypot(hand.x - gull.x, hand.y - gull.y) < 14) gull.vy -= 60 * dt;
         gull.vy += (Math.sin(this.time * 0.7 + gull.beat * 0.1) * 2 - gull.vy) * dt;
-        if (gull.x < -6) gull.x = columns + 5;
-        if (gull.x > columns + 6) gull.x = -5;
-        if (gull.y < 4) gull.vy = 3;
-        if (gull.y > horizon * 0.7) gull.vy = -3;
+        if (gull.x < this.roam.left) {
+          if (this.roam.left > 0) gull.vx = Math.abs(gull.vx);
+          else gull.x = columns + 5;
+        }
+        if (gull.x > columns + 6) {
+          if (this.roam.left > 0) gull.vx = -Math.abs(gull.vx);
+          else gull.x = -5;
+        }
+        if (gull.y < this.roam.top) gull.vy = 3;
+        if (gull.y > this.roam.foot) gull.vy = -3;
       } else {
         gull.vy += 3 * dt;
         if (gull.y < -8 || gull.x < -12 || gull.x > columns + 12 || gull.y > horizon) {
@@ -502,6 +538,55 @@ export class Shore {
     }
   }
 
+  private stepPerched(dt: number): void {
+    const { hand, perched, perches } = this;
+    for (let i = perched.length - 1; i >= 0; i--) {
+      const bird = perched[i];
+      const spot = perches[bird.spot];
+      if (!spot) {
+        perched.splice(i, 1);
+        continue;
+      }
+      bird.beat += dt;
+      bird.down = Math.min(1, bird.down + dt / 1.7);
+      bird.x = spot.x + (1 - bird.down) ** 2 * 46 * bird.way;
+      bird.y = spot.y - (1 - bird.down) ** 2 * 26;
+      if (bird.down === 1 && hand && Math.hypot(hand.x - bird.x, hand.y - bird.y + 3) < 9) {
+        this.release(bird.x, bird.y - 3, false);
+        perched.splice(i, 1);
+        this.nextBird = 5 + 5 * this.chance();
+      }
+    }
+    this.nextBird -= dt;
+    if (this.nextBird > 0 || perched.length >= Math.min(2, perches.length)) return;
+    this.nextBird = 4 + 4 * this.chance();
+    const spot = Math.floor(this.chance() * perches.length);
+    if (perched.some((bird) => bird.spot === spot)) return;
+    perched.push({ spot, x: -99, y: -99, down: 0, beat: this.chance() * 9, way: this.chance() > 0.5 ? 1 : -1 });
+  }
+
+  private printPerched(bird: Perched): void {
+    const { night, horizon } = this;
+    const { x, y, way, down, beat } = bird;
+    const ink = night ? 0.85 : 1;
+    if (down < 1) {
+      const flap = Math.sin(beat * 15);
+      for (const side of [-1, 1]) this.stroke(x, y - 2, x + side * 4, y - 3 - flap * 2.4, ink, ink, 1);
+      return;
+    }
+    const look = Math.sin(beat * 0.9) > 0.5 ? -way : way;
+    const face = -way;
+    for (let i = -2; i <= 2; i++) this.dot(x + i, y - 3, ink, horizon);
+    for (let i = -1; i <= 2; i++) this.dot(x + face * i, y - 4, ink, horizon);
+    this.dot(x - face * 3, y - 3.4, ink, horizon);
+    this.dot(x - face * 4, y - 4, ink, horizon);
+    this.dot(x + face * 2, y - 5, ink, horizon);
+    this.dot(x + face * 2, y - 6, ink, horizon);
+    this.dot(x + face * 2 - look, y - 6, ink, horizon);
+    this.dot(x + face * 2 - look * 2, y - 6, ink * 0.6, horizon);
+    for (const side of [0, 1]) this.dot(x + side, y - 2, ink * 0.7, horizon);
+  }
+
   private stepBoats(dt: number): void {
     const { columns, horizon, seaRows, water } = this;
     for (const boat of this.boats) {
@@ -509,7 +594,17 @@ export class Shore {
       if (!boat.held) {
         boat.x += boat.heading * (boat.pace + boat.gust * 34) * dt;
         if (boat.x > columns + way) boat.x = -way;
-        if (boat.x < -way) boat.x = columns + way;
+        if (boat.x < -way) {
+          boat.x = this.beach ? -way : columns + way;
+          if (this.beach) boat.heading = 1;
+        }
+      }
+      if (this.beach) {
+        const shallow = this.beach.rest(boat.depth) - boat.size * 1.1 - columns * 0.03;
+        if (boat.x > shallow) {
+          boat.x = shallow;
+          boat.heading = -1;
+        }
       }
       boat.gust *= Math.exp(-1.1 * dt);
       const row = clamp(Math.round(boat.depth * seaRows), 0, seaRows - 1) * columns;
@@ -577,8 +672,11 @@ export class Shore {
     this.printTown();
     this.printFlights();
     this.printSea();
+    this.beach?.printSand(this.tone);
     for (const boat of this.boats) this.printBoat(boat);
     this.printLeaps();
+    this.beach?.printLife(this.tone);
+    for (const bird of this.perched) this.printPerched(bird);
     return this.tone;
   }
 

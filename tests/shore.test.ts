@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { Beach } from "../src/lib/beach.ts";
 import { Shore } from "../src/lib/shore.ts";
+import { clearAround } from "../src/lib/type-clearing.ts";
 
 const HORIZON = 86;
 const shoreAt = (night: boolean) =>
@@ -118,4 +120,87 @@ test("the picture is dots, honours reduced motion, and holds the tour while some
   assert.match(scene, /closest\("a, button, input"\)/);
   assert.match(scene, /\(resolution: \$\{window\.devicePixelRatio/);
   assert.match(scene, /density\.removeEventListener\("change", onDensity\);\s+surface/);
+});
+
+const beachOf = (columns = 200) => new Beach(columns, 130, 80, 0.75, { x: 90, y: 50 });
+const walk = (beach: Beach, seconds: number) => {
+  for (let t = 0; t < seconds; t += 1 / 30) beach.step(1 / 30);
+};
+
+test("the beach is sand on the right, sea on the left, and only by day", () => {
+  const beach = beachOf();
+  assert.equal(beach.isSand(195, 120), true);
+  assert.equal(beach.isSand(4, 120), false);
+  assert.equal(beach.isSand(195, 60), false);
+  assert.equal(shoreAt(true).beach, null);
+  const footer = readFileSync(new URL("../src/components/studio/StudioWaterFooter.tsx", import.meta.url), "utf8");
+  assert.ok(footer.indexOf("beach:") > footer.indexOf("if (night)"));
+});
+
+test("a mark stays in dry sand for a while and the sea takes the one it reaches", () => {
+  const beach = beachOf();
+  beach.scratch(150, 120, 185, 120);
+  const fresh = beach.marks();
+  assert.ok(fresh > 30);
+  walk(beach, 8);
+  assert.ok(beach.marks() > fresh * 0.8, "dry sand must keep the drawing");
+  walk(beach, 30);
+  assert.equal(beach.marks(), 0);
+  const edge = Math.ceil(beach.edge(0.8)) + 1;
+  beach.scratch(edge, 120, edge + 1, 120);
+  walk(beach, 11);
+  assert.equal(beach.marks(), 0, "a wave must wash the waterline clean");
+});
+
+test("the dog brings every ball home, wherever it lands", () => {
+  for (const [x, y] of [[190, 90], [199, 129], [120, 125]]) {
+    const beach = beachOf();
+    const { x: homeX, row } = beach.dog;
+    beach.throwTo(x, y);
+    walk(beach, 1.2);
+    assert.ok(Math.hypot(beach.ball.x - homeX, beach.ball.row - row) > 1);
+    walk(beach, 14);
+    assert.ok(Math.hypot(beach.dog.x - homeX, beach.dog.row - row) < 2);
+    assert.ok(Math.abs(beach.ball.x - homeX) < 12 && beach.ball.z < 0.01);
+  }
+});
+
+test("a parasol folds and opens, and a kite let go flies home", () => {
+  const beach = beachOf();
+  const [parasol] = beach.parasols;
+  assert.equal(beach.parasolAt(parasol.x, parasol.row - parasol.size), parasol);
+  parasol.wants = 0;
+  walk(beach, 2);
+  assert.ok(parasol.open < 0.01);
+  beach.kite.x = 20;
+  beach.kite.y = 5;
+  walk(beach, 6);
+  assert.ok(Math.hypot(beach.kite.x - 90, beach.kite.y - 50) < 12);
+});
+
+test("boats never sail up the sand", () => {
+  const shore = new Shore({
+    columns: 200,
+    rows: 130,
+    horizon: 80,
+    night: false,
+    church: { x: 140, height: 60 },
+    body: { x: 40, y: 70, radius: 8 },
+    beach: { kite: { x: 90, y: 50 } },
+  });
+  for (let t = 0; t < 90; t += 1 / 10) {
+    shore.step(1 / 10);
+    for (const boat of shore.boats) assert.ok(boat.x < shore.beach!.rest(boat.depth));
+    if (Math.round(t) % 15 === 0) for (const tone of shore.print()) assert.ok(tone >= 0 && tone <= 1.0001);
+  }
+});
+
+test("ink stops short of a letter and is whole again a few dots away", () => {
+  const ink = new Float32Array(21 * 9).fill(1e6);
+  const keep = new Float32Array(21 * 9);
+  ink[4 * 21 + 10] = 0;
+  clearAround(ink, 21, 9, 5, keep);
+  assert.equal(keep[4 * 21 + 10], 0);
+  assert.ok(keep[4 * 21 + 11] < 0.2);
+  assert.equal(keep[4 * 21 + 14], 1);
 });

@@ -944,6 +944,7 @@ body,
 
 .shore-plate__foot > div {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 0 24px;
 }

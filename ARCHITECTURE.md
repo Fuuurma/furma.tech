@@ -35,7 +35,8 @@ the visual contract.
   the measured dot radii, the reserve model),
   `wave-field.ts` (the hero's wave: a warped, ridged noise field),
   `shore.ts` (the footer's landscape: sea, sky, boats and everything that
-  answers the hand, as one grid of tones) and `sitges.ts` (its town),
+  answers the hand, as one grid of tones) `sitges.ts` (its town),
+  `beach.ts` (its day beach) and `type-clearing.ts` (keeps ink off letters),
   `screen-reserves.ts` (reads the blocks of type the ink
   must avoid), `use-reduced-motion.ts` (SSR-stable reduced-motion
   preference)
