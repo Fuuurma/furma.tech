@@ -50,12 +50,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PeekPage
-      projectId="qart"
-      line="A painting you can scan."
-      state="The studio is open. Accounts and change-after-print links are not hosted yet."
-      fontClassName={spaceGroteskDisplay.variable}
-    >
+    <PeekPage projectId="qart" fontClassName={spaceGroteskDisplay.variable}>
       <PaintScene />
     </PeekPage>
   );

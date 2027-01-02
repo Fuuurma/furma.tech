@@ -50,13 +50,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PeekPage
-      projectId="gambit-deck"
-      line="Chess, but the cards decide how you move."
-      state="Open to everyone. The rules are settled; the deck is still being tuned."
-      openLabel="Play it"
-      fontClassName={syneDisplay.variable}
-    >
+    <PeekPage projectId="gambit-deck" fontClassName={syneDisplay.variable}>
       <GambitScene />
     </PeekPage>
   );

@@ -50,12 +50,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PeekPage
-      projectId="triail"
-      line="Test AI on the questions you care about."
-      state="You can write a test and compare answers on our machines. Hosting comes next."
-      fontClassName={jakartaDisplay.variable}
-    >
+    <PeekPage projectId="triail" fontClassName={jakartaDisplay.variable}>
       <JudgeScene />
     </PeekPage>
   );

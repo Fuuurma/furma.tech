@@ -50,12 +50,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PeekPage
-      projectId="putarenfe"
-      line="How late do Spanish trains really run?"
-      state="Open on bundled official data. The live train feeds are off."
-      fontClassName={geistDisplay.variable}
-    >
+    <PeekPage projectId="putarenfe" fontClassName={geistDisplay.variable}>
       <RailScene />
     </PeekPage>
   );

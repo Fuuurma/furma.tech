@@ -5,6 +5,7 @@ import { PeekCopyLink } from "@/components/peek/PeekCopyLink";
 import { PeekOpenTracker } from "@/components/peek/PeekOpenTracker";
 import { PeekScreen } from "@/components/peek/PeekScreen";
 import { HOME_PROJECTS } from "@/lib/home-projects";
+import { getPeekCopy } from "@/lib/peek-copy";
 import { resolvePeekShareUrl } from "@/lib/peek-link";
 import { getProductScreen } from "@/lib/product-screens";
 import { siteOrigin } from "@/lib/site-origin";
@@ -16,24 +17,21 @@ const STAGES = ["Prototype", "In Development", "Beta"] as const;
 
 interface PeekPageProps {
   projectId: string;
-  line: string;
-  state: string;
-  openLabel?: string;
   fontClassName?: string;
   children: ReactNode;
 }
 
 export async function PeekPage({
   projectId,
-  line,
-  state,
-  openLabel = "Open it",
   fontClassName,
   children,
 }: PeekPageProps) {
   const index = HOME_PROJECTS.findIndex((project) => project.id === projectId);
   const project = HOME_PROJECTS[index];
   if (!project) throw new Error(`PeekPage: unknown project "${projectId}"`);
+  const copy = getPeekCopy(projectId);
+  if (!copy) throw new Error(`PeekPage: no peek copy for "${projectId}"`);
+  const openLabel = copy.openLabel ?? "Open it";
   const next = HOME_PROJECTS[(index + 1) % HOME_PROJECTS.length];
   const screen = getProductScreen(projectId);
   const origin = siteOrigin();
@@ -60,7 +58,7 @@ export async function PeekPage({
           <h1 id="peek-name" className="peek-name">
             {project.name}
           </h1>
-          <p className="peek-line">{line}</p>
+          <p className="peek-line">{copy.line}</p>
         </header>
         <div className="peek-scene">{children}</div>
         <div className="peek-door">
@@ -82,7 +80,7 @@ export async function PeekPage({
               Ask for an early look <span aria-hidden>→</span>
             </Link>
           )}
-          <p className="peek-state">{state}</p>
+          <p className="peek-state">{copy.state}</p>
           <PeekCopyLink projectId={project.id} shareUrl={shareUrl} />
         </div>
       </section>

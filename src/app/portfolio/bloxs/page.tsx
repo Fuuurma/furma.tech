@@ -50,12 +50,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PeekPage
-      projectId="bloxs"
-      line="Interface parts for AI agents. Copy them, own them."
-      state="The library runs. It stays private until we can say where every line came from."
-      fontClassName={geistDisplay.variable}
-    >
+    <PeekPage projectId="bloxs" fontClassName={geistDisplay.variable}>
       <StackScene />
     </PeekPage>
   );

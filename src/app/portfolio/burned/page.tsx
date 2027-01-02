@@ -51,12 +51,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PeekPage
-      projectId="burned"
-      line="Your year with AI, read on your own computer."
-      state="It works on our machines. Putting it online is what is left."
-      fontClassName={anybodyDisplay.variable}
-    >
+    <PeekPage projectId="burned" fontClassName={anybodyDisplay.variable}>
       <BurnScene />
     </PeekPage>
   );

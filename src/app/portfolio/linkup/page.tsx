@@ -42,11 +42,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PeekPage
-      projectId="linkup"
-      line="Meet a stranger. Leave whenever you like."
-      state="It works. It opens once we know how to keep people safe in it."
-    >
+    <PeekPage projectId="linkup">
       <MeetScene />
     </PeekPage>
   );

@@ -50,13 +50,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PeekPage
-      projectId="tic-tac-toe"
-      line="Your fourth move erases your first."
-      state="Open to everyone. No account, on any phone or computer."
-      openLabel="Play it"
-      fontClassName={syneDisplay.variable}
-    >
+    <PeekPage projectId="tic-tac-toe" fontClassName={syneDisplay.variable}>
       <VanishScene />
     </PeekPage>
   );

@@ -42,11 +42,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PeekPage
-      projectId="benxer"
-      line="The best AI depends on what you need."
-      state="It runs today with real published results. It is not online yet."
-    >
+    <PeekPage projectId="benxer">
       <WeighScene />
     </PeekPage>
   );

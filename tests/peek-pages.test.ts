@@ -9,6 +9,7 @@ import { BOARDS } from "../src/components/peek/benxer-boards.ts";
 import { parseAnalyticsEventBody } from "../src/lib/analytics-events.ts";
 import { GAMBIT_PEEK_CARDS } from "../src/lib/gambit-peek-cards.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
+import { getPeekCopy, PEEK_COPY } from "../src/lib/peek-copy.ts";
 import {
   PICTURES,
   currentPaintPicture,
@@ -42,13 +43,13 @@ const pages = HOME_PROJECTS.map((project) => ({
   source: read(`src/app${project.href}/page.tsx`),
 }));
 
-const prop = (source: string, name: string) =>
-  source.match(new RegExp(`\\n\\s+${name}="([^"]*)"`))?.[1] ?? "";
-
 test("every advertised product has its own peek, palette and scene", () => {
   const scenes = new Set<string>();
   for (const { project, source } of pages) {
-    assert.equal(prop(source, "projectId"), project.id);
+    assert.ok(
+      source.includes(`projectId="${project.id}"`),
+      `${project.id} page must pass its own projectId`,
+    );
     assert.match(styles, new RegExp(`\\.peek--${project.id} \\{ --paper:`));
     const scene = source.match(/@\/components\/peek\/scenes\/(\w+)"/)?.[1];
     assert.ok(scene, `${project.id} needs a scene`);
@@ -57,12 +58,32 @@ test("every advertised product has its own peek, palette and scene", () => {
   assert.equal(scenes.size, HOME_PROJECTS.length);
 });
 
+test("every advertised product has exactly one peek copy entry", () => {
+  assert.deepEqual(
+    Object.keys(PEEK_COPY).sort(),
+    HOME_PROJECTS.map((project) => project.id).sort(),
+  );
+  for (const { project, source } of pages) {
+    assert.doesNotMatch(
+      source,
+      /\s(?:line|state|openLabel)=/,
+      `${project.id} must take its copy from the registry`,
+    );
+  }
+});
+
 test("a peek stays short", () => {
   for (const { project, source } of pages) {
-    const line = prop(source, "line");
-    const state = prop(source, "state");
-    assert.ok(line.length > 0 && line.length <= 60, `${project.id} line`);
-    assert.ok(state.length > 0 && state.length <= 90, `${project.id} state`);
+    const copy = getPeekCopy(project.id);
+    assert.ok(copy, `${project.id} needs a peek copy entry`);
+    assert.ok(
+      copy.line.length > 0 && copy.line.length <= 60,
+      `${project.id} line`,
+    );
+    assert.ok(
+      copy.state.length > 0 && copy.state.length <= 90,
+      `${project.id} state`,
+    );
     assert.doesNotMatch(source, /ProjectSection|ProjectFeatures|ProjectCTA/);
   }
 });

@@ -11,6 +11,7 @@ import {
   transpileModule,
 } from "typescript";
 import { registerTestHooks } from "./harness.ts";
+import { PEEK_COPY } from "../src/lib/peek-copy.ts";
 import {
   BYTE_MODE_EC_M_CAPACITY,
   deriveOwnTextVersion,
@@ -583,5 +584,5 @@ test("no portfolio page mounts the panel through an example slot", () => {
   assert.ok(qart);
   assert.doesNotMatch(qart, /QArtOwnText/);
   assert.match(qart, /<PaintScene \/>/);
-  assert.match(qart, /line="A painting you can scan\."/);
+  assert.equal(PEEK_COPY.qart?.line, "A painting you can scan.");
 });
