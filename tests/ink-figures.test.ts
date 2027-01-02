@@ -10,7 +10,7 @@ import {
   figureTone,
   turnMatrix,
 } from "../src/lib/ink-figures.ts";
-import { STUDIO_KINDS, projectsOfKind } from "../src/lib/studio-kinds.ts";
+import { STUDIO_KINDS } from "../src/lib/studio-kinds.ts";
 
 const read = (path: string): string =>
   readFileSync(new URL(path, import.meta.url), "utf8");
@@ -85,7 +85,7 @@ test("seats stay on the stage and apart from one another", () => {
 
 test("a still page prints every figure at once and clears the wave around it", () => {
   const figures = new InkFigures(ids);
-  figures.choose(-1, new Set(ids.keys()));
+  figures.choose(-1);
   const cell = 10;
   const columns = 144;
   const rows = 80;
@@ -117,19 +117,57 @@ test("choosing a product repaints a still page and enlarges only that figure", (
     figures.fill(144, 80, 10, true);
     return figures.tone.filter((tone) => tone > 0.7).length;
   };
-  figures.choose(-1, new Set());
+  figures.choose(-1);
   const resting = count();
-  figures.choose(ids.indexOf("bloxs"), new Set());
+  figures.choose(ids.indexOf("bloxs"));
   assert.equal(repaints, 2);
   assert.ok(count() > resting);
   unwatch();
-  figures.choose(-1, new Set());
+  figures.choose(-1);
   assert.equal(repaints, 2);
 });
 
+test("choosing a product leaves every other object as it was", () => {
+  const figures = new InkFigures(ids);
+  const cell = 10;
+  const columns = 144;
+  const print = () => {
+    figures.fill(columns, 80, cell, true);
+    return figures.tone.slice();
+  };
+  figures.choose(-1);
+  const before = print();
+  const chosen = ids.indexOf("qart");
+  figures.choose(chosen);
+  const after = print();
+  const radius = figureSpan(columns * cell, 800, false) / 2;
+  const own = FIGURE_SEATS.qart.wide;
+  let compared = 0;
+  before.forEach((tone, at) => {
+    const dx = ((at % columns) + 0.5) * cell - (own.x / 100) * columns * cell;
+    const dy = (Math.floor(at / columns) + 0.5) * cell - (own.y / 100) * 800;
+    if (Math.hypot(dx, dy) < radius * 2) return;
+    compared++;
+    assert.equal(after[at], tone);
+  });
+  assert.ok(compared > 8000);
+});
+
+test("the background and the kinds keep their own time under a hand", () => {
+  const home = read("../src/components/home/PlasticHome.tsx");
+  const index = home.slice(home.indexOf("function PortfolioIndexSlide("));
+  const wave = index.slice(index.indexOf("<DitherWave"), index.indexOf("/>"));
+  assert.doesNotMatch(wave, /interactive/);
+  assert.match(field, /KIND_HOLD,\n    \);\n    return [^\n]*\n  \}, \[isActive, reduceMotion\]\);/);
+});
+
 test("the headline's kinds cover each product exactly once", () => {
-  const seen = STUDIO_KINDS.flatMap((_, kind) => [...projectsOfKind(HOME_PROJECTS, kind)]);
-  assert.deepEqual(seen.sort((a, b) => a - b), [...ids.keys()]);
+  for (const { id, category } of HOME_PROJECTS) {
+    const kinds = STUDIO_KINDS.filter(({ categories }) =>
+      (categories as readonly string[]).includes(category),
+    );
+    assert.equal(kinds.length, 1, `${id} belongs to one kind`);
+  }
 });
 
 test("figures are named buttons and the field leaves the tour its gestures", () => {

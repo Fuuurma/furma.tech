@@ -204,3 +204,15 @@ test("the case-page cover tries a real screen before film or hero art", () => {
     "the cover must try screen, then film, then hero art",
   );
 });
+
+test("product pictures cannot be dragged, and print at the size they are shown", () => {
+  for (const path of [
+    "src/components/home/PrintedPicture.tsx",
+    "src/components/peek/PeekScreen.tsx",
+    "src/components/portfolio/PortfolioListItem.tsx",
+  ]) {
+    assert.match(readFileSync(root(path), "utf8"), /draggable=\{false\}/, path);
+  }
+  const print = readFileSync(root("src/components/home/PrintedPicture.tsx"), "utf8");
+  assert.doesNotMatch(print, /createPattern\(image/);
+});

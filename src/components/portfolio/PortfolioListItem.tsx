@@ -35,6 +35,7 @@ function PreviewVisual({
     return (
       <span className="portfolio-list-page__preview-art">
         <img
+          draggable={false}
           src={screen.src}
           alt={screen.alt}
           width={screen.width}

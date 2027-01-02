@@ -38,6 +38,7 @@ export function PeekScreen({
         width={screen.width}
         height={screen.height}
         loading="lazy"
+        draggable={false}
         className="peek-real__screen"
         style={still ? undefined : { scale, rotateX, y }}
       />

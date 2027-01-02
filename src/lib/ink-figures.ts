@@ -501,9 +501,15 @@ interface Actor {
   weight: SpringState;
   arrival: number;
   phase: number;
+  pace: number;
+  spin: number;
 }
 
-const SWELL = { stiffness: 120, damping: 17, mass: 0.8 } as const;
+const SWELL = { stiffness: 90, damping: 19, mass: 0.9 } as const;
+const SPIN_SECONDS = 2.6;
+const SPIN_GAP = { least: 1.2, most: 4.2 } as const;
+const CHOSEN_SIZE = 1.25;
+const RESTING_WEIGHT = 0.82;
 const GAZE = { stiffness: 40, damping: 12, mass: 0.8 } as const;
 const ARRIVAL_SECONDS = 1.1;
 const ARRIVAL_STAGGER = 0.09;
@@ -520,14 +526,16 @@ export class InkFigures implements InkOverlay {
   private glowing = false;
   private actors: Actor[];
   private chosen = -1;
-  private group: ReadonlySet<number> = new Set();
+  private nextSpin = 0;
+  private random: () => number;
   private pointer: { x: number; y: number } | null = null;
   private gazeX: SpringState = { value: 0, velocity: 0 };
   private gazeY: SpringState = { value: 0, velocity: 0 };
   private present = false;
   private last = 0;
 
-  constructor(ids: readonly string[]) {
+  constructor(ids: readonly string[], random: () => number = Math.random) {
+    this.random = random;
     this.actors = ids.flatMap((id, index) => {
       const figure = INK_FIGURES[id];
       const seats = FIGURE_SEATS[id];
@@ -537,16 +545,18 @@ export class InkFigures implements InkOverlay {
           figure,
           seats,
           size: { value: 1, velocity: 0 },
-          weight: { value: 1, velocity: 0 },
+          weight: { value: RESTING_WEIGHT, velocity: 0 },
           arrival: 0,
           phase: index * 1.9,
+          pace: 0.75 + ((index * 0.37) % 0.6),
+          spin: 1,
         },
       ];
     });
   }
 
   get awake(): boolean {
-    return this.present && (this.chosen >= 0 || this.actors.some((actor) => actor.arrival < 1));
+    return this.present && (this.chosen >= 0 || this.actors.some((actor) => actor.arrival < 1 || actor.spin < 1));
   }
 
   enter(present: boolean): void {
@@ -558,9 +568,8 @@ export class InkFigures implements InkOverlay {
     this.present = present;
   }
 
-  choose(index: number, group: ReadonlySet<number>): void {
+  choose(index: number): void {
     this.chosen = index;
-    this.group = group;
     this.repaint?.();
   }
 
@@ -601,19 +610,27 @@ export class InkFigures implements InkOverlay {
     this.gazeX = stepSpring(this.gazeX, still ? 0 : (this.pointer?.x ?? 0), GAZE, dt).state;
     this.gazeY = stepSpring(this.gazeY, still ? 0 : (this.pointer?.y ?? 0), GAZE, dt).state;
 
+    if (!still && this.present && now >= this.nextSpin) {
+      const ready = this.actors.filter((actor, index) => actor.spin >= 1 && actor.arrival >= 1 && index !== this.chosen);
+      const next = ready[Math.floor(this.random() * ready.length)];
+      if (next && this.nextSpin > 0) next.spin = 0;
+      this.nextSpin = now + SPIN_GAP.least + this.random() * (SPIN_GAP.most - SPIN_GAP.least);
+    }
+
     const order = this.actors.map((_, index) => index);
     if (this.chosen >= 0) order.sort((a, b) => Number(a === this.chosen) - Number(b === this.chosen));
 
     for (const index of order) {
       const actor = this.actors[index];
-      const grouped = this.chosen < 0 && this.group.has(index);
-      const size = this.chosen === index ? 1.4 : grouped ? 1.1 : this.chosen >= 0 ? 0.84 : 0.94;
-      const weight = this.chosen === index || grouped ? 1 : this.chosen >= 0 ? 0.42 : 0.66;
+      const size = this.chosen === index ? CHOSEN_SIZE : 1;
+      const weight = this.chosen === index ? 1 : RESTING_WEIGHT;
       if (still) {
         actor.size = { value: size, velocity: 0 };
         actor.weight = { value: weight, velocity: 0 };
         actor.arrival = 1;
+        actor.spin = 1;
       } else {
+        actor.spin = min(1, actor.spin + dt / SPIN_SECONDS);
         actor.size = stepSpring(actor.size, size, SWELL, dt).state;
         actor.weight = stepSpring(actor.weight, weight, SWELL, dt).state;
         if (this.present) actor.arrival = min(1, actor.arrival + dt / ARRIVAL_SECONDS);
@@ -650,15 +667,22 @@ export class InkFigures implements InkOverlay {
     const { figure, phase } = actor;
     const { radius, halo, arrival, time } = stage;
     const seat = stage.compact ? actor.seats.compact : actor.seats.wide;
-    const room = max(0, actor.size.value - 1.1) * 3.4;
+    const room = max(0, actor.size.value - 1) * 4;
     const inset = radius * 1.25 * min(1, room);
     const centreX = clamp((seat.x / 100) * stage.width, inset, stage.width - inset);
     const centreY =
       clamp((seat.y / 100) * stage.height, inset, stage.height - inset) +
-      (time ? sin(time * 0.6 + phase) * radius * 0.03 : 0);
+      (time ? sin(time * 0.6 * actor.pace + phase) * radius * 0.03 : 0);
+    const held = clamp((actor.size.value - 1) / (CHOSEN_SIZE - 1), 0, 1);
+    const turn = actor.spin * actor.spin * (3 - 2 * actor.spin);
     const matrix = turnMatrix({
-      yaw: figure.yaw + figure.swing * sin(time * 0.45 + phase) + this.gazeX.value * 0.4 + (1 - arrival) * 1.8,
-      pitch: figure.pitch + this.gazeY.value * 0.2,
+      yaw:
+        figure.yaw +
+        figure.swing * sin(time * 0.45 * actor.pace + phase) +
+        this.gazeX.value * held * 0.4 +
+        (1 - arrival) * 1.8 +
+        Math.PI * 2 * turn,
+      pitch: figure.pitch + this.gazeY.value * held * 0.2,
       roll: figure.roll,
     });
     const weight = clamp(actor.weight.value, 0, 1);

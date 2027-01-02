@@ -28,7 +28,6 @@ const AUDITED = [
   ".plastic-letter__receipt",
   ".plastic-letter__label",
   ".plastic-letter__lede",
-  ".plastic-entry-kind",
   ".plastic-reel__portfolio",
   ".plastic-reel__project-meta",
   ".studio-chrome__views-label",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTheme } from "@/components/ThemeProvider";
 import { PRINT_SECONDS, dryHeat, inkDot, printedDot } from "@/lib/picture-print";
 import { getPeekScreenImage, type ProductScreen } from "@/lib/product-screens";
@@ -39,7 +39,6 @@ export function PrintedPicture({
 }) {
   const imageRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [printing, setPrinting] = useState(false);
   const picture = getPeekScreenImage(projectId, screen);
   const still = useStableReducedMotion();
   const { theme } = useTheme();
@@ -47,8 +46,10 @@ export function PrintedPicture({
   useEffect(() => {
     const image = imageRef.current;
     const canvas = canvasRef.current;
+    const frameBox = canvas?.parentElement;
     const context = canvas?.getContext("2d");
-    if (!image || !canvas || !context || !isActive || still) return;
+    if (!image || !canvas || !frameBox || !context || !isActive || still) return;
+    frameBox.dataset.printing = "true";
     const glowing = theme === "dark";
     let frame = 0;
     let last = 0;
@@ -75,10 +76,12 @@ export function PrintedPicture({
       rows = Math.ceil(height / CELL);
       light = luminanceOf(image, columns, rows);
       heat = new Float32Array(columns * rows);
-      sheet = context.createPattern(image, "no-repeat");
-      sheet?.setTransform(
-        new DOMMatrix().scale(width / image.naturalWidth, height / image.naturalHeight),
-      );
+      const print = document.createElement("canvas");
+      print.width = canvas.width;
+      print.height = canvas.height;
+      print.getContext("2d")?.drawImage(image, 0, 0, print.width, print.height);
+      sheet = context.createPattern(print, "no-repeat");
+      sheet?.setTransform(new DOMMatrix().scale(width / print.width, height / print.height));
     };
 
     const arrive = (progress: number) => {
@@ -143,7 +146,7 @@ export function PrintedPicture({
         arrive(progress);
         if (progress >= 1) {
           done = true;
-          setPrinting(false);
+          delete frameBox.dataset.printing;
         }
         frame = requestAnimationFrame(step);
         return;
@@ -172,12 +175,15 @@ export function PrintedPicture({
       try {
         await image.decode();
       } catch {
+        delete frameBox.dataset.printing;
         return;
       }
       if (cancelled) return;
       measure();
-      if (!sheet) return;
-      setPrinting(true);
+      if (!sheet) {
+        delete frameBox.dataset.printing;
+        return;
+      }
       await new Promise((resolve) => window.setTimeout(resolve, PRINT_DELAY));
       if (!cancelled) frame = requestAnimationFrame(step);
     };
@@ -194,12 +200,12 @@ export function PrintedPicture({
       resize.disconnect();
       image.removeEventListener("pointermove", rub);
       context.clearRect(0, 0, width, height);
-      setPrinting(false);
+      delete frameBox.dataset.printing;
     };
   }, [isActive, still, theme, from]);
 
   return (
-    <div className="printed-picture" data-printing={printing || undefined}>
+    <div className="printed-picture">
       <img
         ref={imageRef}
         src={picture.src}
@@ -210,6 +216,7 @@ export function PrintedPicture({
         height={screen.height}
         loading={isActive ? "eager" : "lazy"}
         decoding="async"
+        draggable={false}
         fetchPriority={isActive ? "high" : undefined}
         className="printed-picture__image"
       />

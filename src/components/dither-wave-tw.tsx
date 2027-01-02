@@ -125,6 +125,10 @@ const INVITE_DELAY = 1400;
 /** The most frames a second a screen nobody is touching will print. */
 const IDLE_FPS = 30;
 
+const RESERVE_EASE = 0.12;
+
+const START_RANGE = 600;
+
 /** The longest frame the hand's ink is advanced by, in seconds. */
 const INK_MAX_STEP = 1 / 20;
 
@@ -309,10 +313,12 @@ function useDitherWaveScreen({
     let reserveAge = 0;
     /** The type's halo for every cell, worked out when the type is read. */
     let reserveKeep = new Float32Array(0);
+    let reserveGoal = new Float32Array(0);
     let reserveDirty = true;
     let reserveShape = "";
 
     let clock = 0;
+    const startsAt = Math.random() * START_RANGE;
     let frame = 0;
     let lastDraw = 0;
     let visible = true;
@@ -488,10 +494,15 @@ function useDitherWaveScreen({
       if (reserveDirty || reserveShape !== shape) {
         if (reserveKeep.length < columns * rows) {
           reserveKeep = new Float32Array(columns * rows);
+          reserveGoal = new Float32Array(columns * rows);
         }
-        fillReserveMap(reserveKeep, reserves, columns, rows, cell);
+        fillReserveMap(reserveGoal, reserves, columns, rows, cell);
+        if (reduceMotion || reserveShape !== shape) reserveKeep.set(reserveGoal);
         reserveDirty = false;
         reserveShape = shape;
+      }
+      for (let i = 0; i < columns * rows; i++) {
+        reserveKeep[i] += (reserveGoal[i] - reserveKeep[i]) * RESERVE_EASE;
       }
 
       // The radii are measured for the cell as it is printed.
@@ -653,7 +664,7 @@ function useDitherWaveScreen({
       }
       lastDraw = now;
 
-      clock = now / 1000;
+      clock = startsAt + now / 1000;
       syncReserves();
       paint(clock * speed);
       schedule();

@@ -36,6 +36,8 @@ not the default public face until a deliberate cutover.
   and it is a theme, not a hue on the page
 - The opening hero carries no scroll cue: the wave is the cue. The project index
   does carry one, "Scroll to see each one" (Furma, 2026-12-31)
+- The index runs on its own clock. The wave, the changing word and the objects'
+  random turns ignore the hand; touching an object moves that object only
 - Projects on the index are objects printed in the wave's own dots, never cards,
   boxes or thumbnails. The big word names the one being touched
 - Full-bleed plates follow the theme: the hero, the case-study cover and the
@@ -82,8 +84,8 @@ The palettes live in `src/components/peek/peek.css`.
 
 ### Public opening
 
-The first viewport is one centred line on the wave: the studio's name, the kind
-of studio under it, and the two ways in at the foot of the plate — See projects
+The first viewport is one centred line on the wave: the studio's name alone,
+with no line under it (Furma, 2027-01-02), and the two ways in at the foot of the plate — See projects
 and Contact, right aligned over a hairline. No project shares the opening; the
 work begins one section later, in the index. The wave stays the
 picture, and the swell still waits for an idle reader. The entry is a scroll

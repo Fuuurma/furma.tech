@@ -83,7 +83,7 @@ test("the entry is server markup with real anchors, not handlers", () => {
     /hello@furma\.tech/,
     "the fallback must not show the email address as the action label",
   );
-  assert.match(fallback, /Furma&apos;s own products/, "the entry says whose products these are");
+  assert.doesNotMatch(fallback, /own products/, "the opening is the name alone");
   assert.match(fallback, /furma\.tech/, "the entry carries the studio name");
   assert.doesNotMatch(
     fallback,

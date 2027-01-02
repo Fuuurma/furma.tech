@@ -10,10 +10,11 @@ import {
 
 import type { HomeProject } from "@/lib/home-projects";
 import { FIGURE_SEATS, FIGURE_SPAN, type InkFigures } from "@/lib/ink-figures";
-import { STUDIO_KINDS, projectsOfKind } from "@/lib/studio-kinds";
+import { STUDIO_KINDS } from "@/lib/studio-kinds";
 import { useStableReducedMotion } from "@/lib/use-reduced-motion";
 
-const KIND_HOLD = 2600;
+const KIND_HOLD = 3200;
+const RELEASE_HOLD = 420;
 
 const FIELD_STYLE = {
   "--figure-wide": `min(${FIGURE_SPAN.wide.width}cqw, ${FIGURE_SPAN.wide.height}cqh, ${FIGURE_SPAN.most}px)`,
@@ -59,7 +60,7 @@ export function InkProductField({
   };
   const release = () => {
     if (leaving.current !== null) window.clearTimeout(leaving.current);
-    leaving.current = window.setTimeout(() => setChosen(-1), 140);
+    leaving.current = window.setTimeout(() => setChosen(-1), RELEASE_HOLD);
   };
 
   useEffect(
@@ -74,21 +75,17 @@ export function InkProductField({
   }, [figures, isActive]);
 
   useEffect(() => {
-    const everything = new Set(projects.keys());
-    figures.choose(
-      chosen,
-      reduceMotion ? everything : projectsOfKind(projects, kind),
-    );
-  }, [figures, projects, chosen, kind, reduceMotion]);
+    figures.choose(chosen);
+  }, [figures, chosen]);
 
   useEffect(() => {
-    if (!isActive || reduceMotion || chosen >= 0) return;
+    if (!isActive || reduceMotion) return;
     const id = window.setInterval(
       () => setKind((current) => (current + 1) % STUDIO_KINDS.length),
       KIND_HOLD,
     );
     return () => window.clearInterval(id);
-  }, [isActive, reduceMotion, chosen]);
+  }, [isActive, reduceMotion]);
 
   useEffect(() => {
     const surface = surfaceRef.current;

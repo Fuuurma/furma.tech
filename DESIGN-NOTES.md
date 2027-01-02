@@ -76,6 +76,8 @@ When a decision changes, edit its section; do not append a new one.
 - **On dark, the lit faces carry the ink**, because there ink is light.
 - **A pointer that has not moved chooses nothing**, so arriving does not open
   whatever sits under the cursor.
+- **A hover used to move everything**: the wave bent, every object turned, eight
+  shrank and the word rolled. It read as the page restarting (Furma, 2027-01-02).
 - **An object is at most 300px.** Cost follows its area.
 
 ## The travelling object
@@ -97,6 +99,10 @@ When a decision changes, edit its section; do not append a new one.
   grey mounts dropped the site's material for most of the tour (2027-01-02).
 - **It prints with the 2080px masters in `public/peek`.** The 1040px files blur at
   this size.
+- **Colour dots are cut from a copy at the shown size.** A canvas pattern uses the
+  file's real pixels while `naturalWidth` is corrected by `srcset`, so the print
+  appeared zoomed in and then jumped.
+- **Product pictures cannot be dragged.**
 - **A dot needs a radius over 0.71 of its cell to close the sheet**, so colour dots
   grow to 0.75 and the real image takes over without a jump.
 - **No type over a picture.** An overlay layout was removed for it.

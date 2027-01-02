@@ -219,9 +219,6 @@ function HeroSlide({
               soft halo, not as a box behind a label. */}
           <div className="plastic-entry-name" data-screen-reserve>
             <LetterSpacedTitle text="furma.tech" reserve={false} />
-            <p className="plastic-entry-kind plastic-entry-kind--under-name">
-              Furma&apos;s own products
-            </p>
           </div>
         </div>
         <div className="plastic-entry-foot">
@@ -290,7 +287,6 @@ function PortfolioIndexSlide({
         composition="field"
         cell={compact ? 4 : 7}
         overlay={figures}
-        interactive
       />
       <InkProductField
         projects={HOME_PROJECTS}
