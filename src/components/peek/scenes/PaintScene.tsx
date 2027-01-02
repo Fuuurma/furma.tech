@@ -76,7 +76,16 @@ export function PaintScene() {
             <img src={`/peek/thumb-${picture.id}.webp`} alt="" width={96} height={96} />
           </button>
         ))}
-        <p>Point your phone at it. It works.</p>
+        <p className="paint__scan">Point your phone at it. It works.</p>
+      </div>
+      <div className="paint__take">
+        <a className="paint__save" href={`/peek/qart-${current.id}.webp`} download>
+          Save painting
+        </a>
+        <p>
+          This phone cannot scan its own screen. Save the painting — or open the
+          studio.
+        </p>
       </div>
     </div>
   );

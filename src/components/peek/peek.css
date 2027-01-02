@@ -326,6 +326,7 @@
 .paint__choice button:focus-visible { outline-color: var(--ink); }
 .paint__choice img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .paint__choice p { flex: 1 1 0; min-width: 0; margin: 0 0 0 10px; font-size: 17px; }
+.paint__take { display: none; }
 
 .peek--bloxs .peek-stage { background: radial-gradient(circle at 1px 1px, #ffffff14 1px, transparent 0) 0 0 / 24px 24px; }
 .stack { display: flex; flex-direction: column; align-items: center; gap: 28px; perspective: 1600px; }
@@ -416,6 +417,31 @@
   .stack__file { line-height: 1.2; padding-bottom: 4px; pointer-events: none; }
   .stack__space--apart { transform: rotateX(24deg); row-gap: 28px; padding-top: 24px; }
   .stack__space--apart .stack__part { transform: translateZ(calc(var(--depth) * 12px - 12px)); box-shadow: 0 0 24px #000a; }
+  .paint__scan { display: none; }
+  .paint__take {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .paint__take p {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .paint__save {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--quiet);
+    font-size: 15px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .paint__save:hover { color: var(--ink); }
   .peek-next { flex-wrap: wrap; gap: 8px 20px; }
   .peek-next__label { width: 100%; }
 }
@@ -509,6 +535,7 @@
 
   .peek--qart .paint__code { width: min(100%, 34svh); }
   .peek--qart .paint__choice { margin-top: 6px; }
+  .paint__take { margin-top: 6px; }
 
   .peek--bloxs .stack { gap: 8px; }
   .peek--bloxs .stack__part { padding: 6px 12px; font-size: 14px; }

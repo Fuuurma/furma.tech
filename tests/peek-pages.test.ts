@@ -194,6 +194,36 @@ test("the QArt scene opens on a credited painted working code", async () => {
   assert.doesNotMatch(markup, /qart-plain/);
 });
 
+test("the QArt peek lets a phone take the painting it cannot scan", async () => {
+  const markup = await renderPaintScene();
+  const scene = read("src/components/peek/scenes/PaintScene.tsx");
+
+  const save =
+    markup.match(/<a[^>]*href="\/peek\/qart-fuji\.webp"[^>]*>/)?.[0] ?? "";
+  assert.match(save, /download/, "the painting downloads through a plain anchor");
+  assert.match(
+    scene,
+    /href=\{`\/peek\/qart-\$\{current\.id\}\.webp`\}/,
+    "the download follows the chosen painting",
+  );
+
+  assert.ok(markup.includes("Point your phone at it. It works."));
+  assert.ok(
+    markup.includes("This phone cannot scan its own screen"),
+    "the phone instruction names the real limit",
+  );
+  assert.ok(markup.includes("or open the studio"));
+
+  const mobileStart = styles.indexOf("@media (max-width: 860px)");
+  const mobileEnd = styles.indexOf("@media (max-height:");
+  const mobile = styles.slice(mobileStart, mobileEnd);
+  assert.match(mobile, /\.paint__scan\s*\{[^}]*display:\s*none/);
+  assert.match(mobile, /\.paint__take\s*\{[^}]*display:\s*flex/);
+
+  const base = styles.slice(0, mobileStart);
+  assert.match(base, /\.paint__take\s*\{[^}]*display:\s*none/);
+});
+
 test("two different fonts never share a generated family name", () => {
   const files = new Map<string, string>();
   for (const { source } of pages) {
