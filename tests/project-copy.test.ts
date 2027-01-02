@@ -16,6 +16,7 @@ import { readFileSync } from "node:fs";
 import { V2_PROJECTS } from "../src/lib/v2-projects.ts";
 import { HOME_PROJECTS } from "../src/lib/home-projects.ts";
 import { PRODUCT_SCREENS } from "../src/lib/product-screens.ts";
+import { PEEK_COPY } from "../src/lib/peek-copy.ts";
 
 const indexNote = V2_PROJECTS.find((p) => p.id === "tic-tac-toe")?.note ?? "";
 const homeDescription =
@@ -50,6 +51,13 @@ test("QArt index badge says beta", () => {
 
 test("QArt home card says Beta", () => {
   assert.equal(qartHome?.status, "Beta");
+});
+
+test("QArt peek state says the open studio needs no account", () => {
+  assert.equal(
+    PEEK_COPY.qart?.state,
+    "The studio is open. No account needed to make one.",
+  );
 });
 
 // FT-CONTENT-03: numeric marketing claims must not stand as bare facts.
@@ -203,7 +211,7 @@ const EXPECTED_HOME_DESCRIPTIONS: Record<string, string> = {
   triail:
     "Find out which AI gets your questions right. Write a question that matters in your work, test the setups you already use, and grade the answers side by side.",
   qart:
-    "QR codes drawn into a picture and scanned in the browser before you download them, so the art never costs you the scan. Links you can change after print are being built.",
+    "QR codes drawn into a picture and scanned in the browser before you download them, so the art never costs you the scan. Make one without an account.",
   bloxs:
     "A React component library you copy into your project and own, including the parts agent interfaces need: prompts, approvals, traces and review.",
   linkup:

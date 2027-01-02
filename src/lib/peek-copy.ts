@@ -32,8 +32,7 @@ const COPY: Record<string, PeekCopy> = {
   },
   qart: {
     line: "A painting you can scan.",
-    state:
-      "The studio is open. Accounts and change-after-print links are not hosted yet.",
+    state: "The studio is open. No account needed to make one.",
   },
   bloxs: {
     line: "Interface parts for AI agents. Copy them, own them.",

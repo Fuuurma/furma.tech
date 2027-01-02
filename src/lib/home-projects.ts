@@ -78,7 +78,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     name: "QArt",
     category: "Marketing",
     description:
-      "QR codes drawn into a picture and scanned in the browser before you download them, so the art never costs you the scan. Links you can change after print are being built.",
+      "QR codes drawn into a picture and scanned in the browser before you download them, so the art never costs you the scan. Make one without an account.",
     status: "Beta",
     href: "/portfolio/qart",
     live: "https://qart.sergiformatjer1999.workers.dev",
